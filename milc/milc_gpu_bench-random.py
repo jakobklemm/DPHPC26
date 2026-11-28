@@ -16,7 +16,9 @@ import sys
 import time
 from pathlib import Path
 
-from filter_milc_performance_flags import NEEDS, NO_EFFECT, compiles, cpu_info
+import platform
+
+from filter_milc_performance_flags import NEEDS, NO_EFFECT, compiles, cpu_info as team_cpu_info
 
 ROOT = Path(__file__).resolve().parent
 SEED = 20261021
@@ -29,12 +31,14 @@ save_json, positive_int = cpu.save_json, cpu.positive_int
 
 
 def filter_catalog(catalog, architecture, features):
-    """Like filter_milc_performance_flags.filter_catalog, for the CUDA device and the QUDA sections."""
-    if architecture not in {"x86_64", "amd64"}:
-        raise ValueError("an x86-64 host is required")
+    """Like filter_milc_performance_flags.filter_catalog, for the CUDA device and the QUDA sections.
+    x86-64 hosts: the team's CPU feature checks; aarch64 hosts (GB10): flags only have to compile."""
+    if architecture not in {"x86_64", "amd64", "aarch64"}:
+        raise ValueError("an x86-64 or aarch64 host is required")
+    needs = NEEDS if architecture != "aarch64" else {}
     compiler = {}
     for name, values in catalog["compiler"].items():
-        kept = [v for v in values if v == "default" or (NEEDS.get(v, set()) <= features and compiles(v))]
+        kept = [v for v in values if v == "default" or (needs.get(v, set()) <= features and compiles(v))]
         if not kept or kept[0] != values[0]:
             raise ValueError(f"baseline of {name} is not supported here")
         compiler[name] = kept
@@ -45,6 +49,15 @@ def filter_catalog(catalog, architecture, features):
     names = set().union(*(o.keys() for o in options.values()))
     options["invalid_combinations"] = [r for r in catalog.get("invalid_combinations", []) if r.keys() <= names]
     return options
+
+
+def cpu_info():
+    """The team's lscpu reader; on ARM hosts whose lscpu lists no flags, /proc/cpuinfo "Features"."""
+    try:
+        return team_cpu_info()
+    except RuntimeError:
+        line = next(l for l in Path("/proc/cpuinfo").read_text().splitlines() if l.startswith("Features"))
+        return platform.machine().lower(), set(line.partition(":")[2].lower().split())
 
 
 def flat(config):
@@ -121,6 +134,7 @@ def main():
     p.add_argument("--warmup", type=int, default=1)
     p.add_argument("--repetitions", type=positive_int, default=3)
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--skip-failed", action="store_true", help="on resume, do not retry failed entries")
     args = p.parse_args()
     results = args.results_dir.resolve()
     architecture, features = cpu_info()
@@ -168,7 +182,7 @@ def main():
             "GPU": {"name": name, "driver": driver, "memory": memory}})
     for index, item in enumerate(plan):
         previous = records[index] if index < len(records) else None
-        if previous and previous["status"] == "completed":
+        if previous and (previous["status"] == "completed" or args.skip_failed):
             continue
         changed = [f"{n}={v}" for k in KINDS for n, v in item["config"][k].items() if v != options[k][n][0]]
         print(f"\n{'Retrying' if previous else 'Execution'} {index + 1}/{total}: "

@@ -138,7 +138,22 @@ def build_quda(quda, cuda_flags, arch, build, workers, log, record):
         "run_id": record["run_id"], "build_time_seconds": info["build_time_seconds"],
         "compile_commands_checked": len(cuda), "options": quda, "cuda_flags": cuda_flags,
         "toolchain": tools, "quda_commit": git_head(QUDA_SRC)}, indent=2) + "\n")
+    info["gpu_code"] = gpu_code(target / "install")
     return target / "install"
+
+
+def gpu_code(install):
+    """Size and md5 of libquda.so's GPU code (.nv_fatbin): equal md5 = identical GPU kernels."""
+    try:   # informational only: never fails the configuration
+        lib = next(install.rglob("libquda.so"))
+        dump = install.parent / "nv_fatbin.bin"
+        subprocess.run([f"{LLVM_BIN}/llvm-objcopy", "--dump-section", f".nv_fatbin={dump}", str(lib), "/dev/null"],
+                       check=True, capture_output=True)
+        data = dump.read_bytes()
+        dump.unlink()
+        return {"nv_fatbin_bytes": len(data), "nv_fatbin_md5": hashlib.md5(data).hexdigest()}
+    except (OSError, StopIteration, subprocess.CalledProcessError) as error:
+        return {"error": str(error)[:300]}
 
 
 def needed_libraries(binary):
@@ -182,6 +197,16 @@ def main():
 
     save()
     build = args.build_dir.resolve()
+    try:
+        return run(args, config, cmake, flags, cuda_flags, output, record, save, build)
+    finally:
+        # Without reuse nobody needs the install again: delete it (~3500 files, scratch has a file quota).
+        install = record.get("quda", {}).get("install")
+        if install and not QUDA_REUSE and not record["quda"].get("reused"):
+            shutil.rmtree(Path(install).parent, ignore_errors=True)
+
+
+def run(args, config, cmake, flags, cuda_flags, output, record, save, build):
     try:
         build.mkdir(parents=True, exist_ok=True)
         record["toolchain"] = toolchain()
