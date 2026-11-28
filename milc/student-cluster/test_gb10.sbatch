@@ -41,8 +41,10 @@ import json
 c = json.load(open("flags-1080ti-clang.json"))
 cmake = {n: v[0] for n, v in {**c["device"]["CUDA"], **c["cpu"]}.items()}
 flags = {n: v[0] for n, v in c["compiler"].items() if n != "-march"}
+# QUDA_VECTORIZE_SINGLE (default ON for sm_100+) uses __ffma2_rn & co., declared only in CUDA's
+# crt/sm_100_rt.h, which clang's CUDA wrapper does not include -> "use of undeclared identifier" (job 6571).
 quda = {n: v[0] for n, v in c["quda"].items()} | {"QUDA_GPU_ARCH": "sm_121", "QUDA_FPMP_FLOATFLOAT": "ON",
-                                                  "QUDA_DSLASH_DOUBLE_STORE": "ON"}
+                                                  "QUDA_DSLASH_DOUBLE_STORE": "ON", "QUDA_VECTORIZE_SINGLE": "OFF"}
 cuda = {n: v[0] for n, v in c["cuda_compiler"].items()}
 A = {"device": "cuda", "compiler": "clang++", "cmake": cmake, "compiler_flags": flags, "quda": quda, "cuda_flags": cuda}
 B = json.loads(json.dumps(A)); B["cuda_flags"]["cuda:-finline-functions"] = "-fno-inline-functions"
