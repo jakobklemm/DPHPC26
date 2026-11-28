@@ -29,7 +29,10 @@ share() { chmod o+x /scratch/users/$USER 2>/dev/null; chmod -R o+rX $W 2>/dev/nu
 share; trap "share; rm -rf $TMP" EXIT
 export QUDA_CACHE=$TMP/quda                            # every configuration builds QUDA fresh; installs deleted
 cp -r $S/cpm-cache $TMP/cpm-cache && export CPM_SOURCE_CACHE=$TMP/cpm-cache   # CPM wants a writable cache
-CORES=$(lscpu -p=CORE | grep -v '^#' | sort -u | wc -l)
+# Physical cores among the CPUs this job may use (lscpu alone lists the whole node).
+CORES=$(python3 -c "import os, subprocess; core = dict(l.split(',') for l in subprocess.check_output(
+    ['lscpu', '-p=CPU,CORE'], text=True).splitlines() if not l.startswith('#'))
+print(len({core[str(c)] for c in os.sched_getaffinity(0)}))")
 COMMON=(--arch $ARCH --lattice 16 --build-dir $BUILD --workers $(nproc) --threads $CORES --steps 10 --warmup 1
         --repetitions 3)
 FLAGS=(--flags-file $S/milc/flags-$HW-clang.json)
