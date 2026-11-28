@@ -14,17 +14,19 @@ Your job: submit, keep it running until done, report. Not: change the benchmark.
 - One campaign = 120 measurements: sweep (~40: baseline + each option alone), then random (~80), then 2 baseline
   repeats. Each configuration builds QUDA + MILC from scratch and runs the benchmark (1 warmup + 3 runs).
 
-| GPU | per configuration | whole campaign | GPU-h needed |
-|---|---|---|---|
-| 2080ti | ~16 min (some builds ~1 h) | ~35 h -> 2 jobs | ~40 |
-| 5060ti | ~20 min (estimate) | ~40 h -> 2 jobs | ~45 |
-| gb10 | ~6 min (some builds ~50 min) | ~15 h -> 1 job | ~20 |
+| GPU | per configuration (measured) | whole campaign | jobs of 24 h | GPU-h needed |
+|---|---|---|---|---|
+| 2080ti | ~15 min (QUDA build 12 min on 4 CPUs) | ~32 h | 2 | ~40 |
+| 5060ti | ~26 min (QUDA build 23 min on 3 CPUs) | ~55 h | 3 | ~60 |
+| gb10 | ~5 min (QUDA build 2 min on 20 CPUs) | ~11 h | 1 | ~15 |
+
+A few configurations take much longer (e.g. `cuda:-fno-inline-functions`: ~1 h builds); the totals include that.
 
 ## Do
 
 1. Check budget: `limits` -> `dphpc` hours left must be above "GPU-h needed". If not, stop and tell the user.
 2. Submit (once): `bash /scratch/users/tlemagnan/milc-campaign/milc/student-cluster/submit_milc.sh <gpu>`
-   (queues 2 chained 24 h jobs; the 2nd resumes where the 1st stopped).
+   (queues the chained 24 h jobs from the table; each resumes where the previous stopped).
 3. Check: `bash /scratch/users/tlemagnan/milc-campaign/milc/student-cluster/status_milc.sh`
    (jobs, progress per step, failed configurations with their error, newest log lines, budget).
 4. If no job is queued or running and the log has no final `done` line, resume with one more job:

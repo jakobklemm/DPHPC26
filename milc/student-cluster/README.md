@@ -17,7 +17,9 @@ the GPU code. Each GPU type is measured from one student account; the toolchain 
 bash /scratch/users/tlemagnan/milc-campaign/milc/student-cluster/submit_milc.sh <2080ti|5060ti|gb10> [total=120] [jobs=2]
 ```
 
-This queues `jobs` jobs of 24 h (the cluster maximum); each continues where the previous one stopped.
+This queues `jobs` jobs of 24 h (the cluster maximum; default 2080ti 2, 5060ti 3, gb10 1); each continues where the
+previous one stopped. Smoke tests (2026-11-28, one baseline each): 2080 Ti QUDA build 706 s, 12.71 s/trajectory;
+5060 Ti 1405 s, 8.75 s; GB10 128 s, 12.72 s (same GPU-code md5 as an earlier GB10 build: builds are reproducible).
 Logs: `/scratch/users/$USER/milc-gpu/logs/`, results: `/scratch/users/$USER/milc-gpu/results/<hw>-gpu-{sweep,random,baseline}`
 (made readable for others, so the results can be collected without your login). Smoke test (one baseline build +
 benchmark): `sbatch -A dphpc --gpus=<hw>:1 -t 1:30:00 campaign_node.sbatch <hw> 120 test`.
