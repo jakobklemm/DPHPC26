@@ -6,10 +6,11 @@ clang compiles everything: MILC (C), QUDA host code (C++) and QUDA's CUDA kernel
 compiler, so `cuda_flags` reach the GPU code). The catalog's CPU compiler flags go to MILC only;
 QUDA host code is always -O3.
 
-QUDA builds take ~30 min on 2 cores, MILC builds ~20 s. A QUDA build depends only on the QUDA
-options, the CUDA flags, the QUDA commit and the toolchain, so each distinct QUDA build is made once
-from scratch and installed into QUDA_CACHE/<key>; configurations that differ only in MILC options
-reuse it (build.json records `quda.reused`). MILC is always rebuilt from scratch.
+QUDA builds take ~30 min on 2 cores, MILC builds ~20 s. Every configuration builds QUDA and MILC
+from scratch; QUDA is installed into QUDA_CACHE/<key> (key = QUDA options, CUDA flags, QUDA commit,
+toolchain). QUDA_REUSE=1 instead reuses a complete install with the same key, for configurations
+that differ only in MILC options (build.json records `quda.reused`); the sweep's MILC-only entries
+were measured that way, with the baseline's QUDA build.
 """
 
 import argparse
@@ -33,6 +34,7 @@ _spec.loader.exec_module(cpu)
 SRC, DATA, LLVM_BIN, SUBDIR, TARGET = cpu.SRC, cpu.DATA, cpu.LLVM_BIN, cpu.SUBDIR, cpu.TARGET
 QUDA_SRC = os.environ.get("QUDA_SRC", "/opt/src/quda")
 QUDA_CACHE = Path(os.environ.get("QUDA_CACHE", "/tmp/quda-cache"))
+QUDA_REUSE = os.environ.get("QUDA_REUSE", "0") == "1"   # default: fresh QUDA build every configuration
 CUDA_HOME = os.environ.get("CUDA_HOME", "/usr/local/cuda")
 # What su3_rhmd_hisq needs from QUDA (staggered operators + MILC interface); the same in every build.
 QUDA_FIXED = {"CMAKE_BUILD_TYPE": "RELEASE", "QUDA_TARGET_TYPE": "CUDA", "QUDA_DIRAC_DEFAULT_OFF": "ON",
@@ -69,13 +71,13 @@ def cache_values(build):
 
 
 def build_quda(quda, cuda_flags, arch, build, workers, log, record):
-    """Build QUDA from scratch into the cache, or reuse the cached install of the same QUDA build."""
+    """Build QUDA from scratch into the cache (or, with QUDA_REUSE=1, reuse a cached install of the same build)."""
     tools = toolchain()
     key = quda_key(quda, cuda_flags, tools)
     QUDA_CACHE.mkdir(parents=True, exist_ok=True)
     target = QUDA_CACHE / key
     info = {"key": key, "options": quda, "cuda_flags": cuda_flags, "install": str(target / "install")}
-    if (target / "quda-build.json").exists():   # complete install of the same QUDA build
+    if QUDA_REUSE and (target / "quda-build.json").exists():   # complete install of the same QUDA build
         built = json.loads((target / "quda-build.json").read_text())
         record["quda"] = info | {"reused": True, "build_time_seconds": built["build_time_seconds"],
                                  "built_in_run": built.get("run_id"), "compile_commands_checked":
