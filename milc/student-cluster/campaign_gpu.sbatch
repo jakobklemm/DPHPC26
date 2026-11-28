@@ -10,7 +10,10 @@
 # Usage: sbatch -t HH:MM:SS campaign_gpu.sbatch <random-count>
 #   1. sweep  2. random <count> --min-flags 1  3. baseline x2 (drift check; reuses the baseline QUDA)
 # QUDA builds (~30 min on 2 cores) are cached per QUDA configuration in $M/quda-cache and reused.
-# Resumable: resubmit the same command.
+# Resumable: resubmit the same command (the cluster caps jobs at 24 h). A finished sweep is skipped.
+# Catalog rules added after the sweep ran (it still has those configurations, recorded as failed):
+#   GPU_GA=ON + GPU_GF=OFF does not link (MILC CMake compiles gauge_action_imp_gpu.c only with GPU_GF),
+#   GPU_FF=OFF aborts in QUDA ("t_boundary does not match -1 1", CPU force with GPU links).
 set -o pipefail
 M=/scratch/users/tlemagnan/milc-campaign
 source $M/env-milc-gpu.sh
@@ -24,6 +27,7 @@ nvidia-smi --query-gpu=name,compute_cap,driver_version --format=csv,noheader; cl
 cd $M/milc
 COMMON=(--arch sm_61 --lattice 16 --build-dir $BUILD --workers 2 --threads 2 --steps 10 --warmup 1 --repetitions 3)
 echo "=== sweep $(date)"
+[ "$(python3 -c "import json; print(len(json.load(open('$R/1080ti-gpu-sweep/sweep-executions.json'))))" 2>/dev/null)" = 42 ] ||
 python3 milc_gpu_bench-random.py sweep "${COMMON[@]}" --results-dir $R/1080ti-gpu-sweep \
     | grep --line-buffered -E "^(sweep|Execution|Retrying|Results|Failed|# reusing)"
 echo "=== random $(date)"
@@ -31,7 +35,8 @@ python3 milc_gpu_bench-random.py random --count $COUNT --min-flags 1 "${COMMON[@
     | grep --line-buffered -E "^(random|Execution|Retrying|Results|Failed|# reusing)"
 echo "=== baseline end $(date)"
 mkdir -p $R/1080ti-gpu-baseline
-C=$(python3 milc_gpu_bench-random.py sweep "${COMMON[@]}" --results-dir $R/1080ti-gpu-sweep --dry-run | tail -n +2 \
+# baseline = sweep entry 0 (dry run in an empty dir: the sweep list may predate catalog changes)
+C=$(python3 milc_gpu_bench-random.py sweep "${COMMON[@]}" --results-dir /tmp/tlemagnan-milc-dry-$SLURM_JOB_ID --dry-run | tail -n +2 \
     | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)[0]['config']))")
 have=$(ls -d $R/1080ti-gpu-baseline/2026* 2>/dev/null | wc -l)
 for i in $(seq $((have + 1)) 2); do
