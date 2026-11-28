@@ -23,9 +23,10 @@ S=/scratch/users/tlemagnan/milc-campaign
 source $S/env-milc-node.sh
 W=/scratch/users/$USER/milc-gpu; R=$W/results; mkdir -p $R
 TMP=/tmp/$USER-milc-$SLURM_JOB_ID; BUILD=$TMP/build; mkdir -p $BUILD
-# Readable for the teammate collecting the results (directory traversal only on the scratch root).
+# Readable for the teammate collecting the results (directory traversal only on the scratch root). At the
+# start, so runs can be followed live (new files are world-readable with the default umask 022), and again at the end.
 share() { chmod o+x /scratch/users/$USER 2>/dev/null; chmod -R o+rX $W 2>/dev/null; }
-trap "share; rm -rf $TMP" EXIT
+share; trap "share; rm -rf $TMP" EXIT
 export QUDA_CACHE=$TMP/quda                            # every configuration builds QUDA fresh; installs deleted
 cp -r $S/cpm-cache $TMP/cpm-cache && export CPM_SOURCE_CACHE=$TMP/cpm-cache   # CPM wants a writable cache
 CORES=$(lscpu -p=CORE | grep -v '^#' | sort -u | wc -l)
