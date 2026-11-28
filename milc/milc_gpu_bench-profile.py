@@ -35,6 +35,8 @@ SRC, DATA, LLVM_BIN, SUBDIR, TARGET = cpu.SRC, cpu.DATA, cpu.LLVM_BIN, cpu.SUBDI
 QUDA_SRC = os.environ.get("QUDA_SRC", "/opt/src/quda")
 QUDA_CACHE = Path(os.environ.get("QUDA_CACHE", "/tmp/quda-cache"))
 QUDA_REUSE = os.environ.get("QUDA_REUSE", "0") == "1"   # default: fresh QUDA build every configuration
+# Toolchain workarounds added to every CUDA compile (e.g. CCCL defines for CUDA 13 headers); empty on the 1080 Ti.
+QUDA_CUDA_EXTRA = os.environ.get("QUDA_CUDA_EXTRA", "").strip()
 CUDA_HOME = os.environ.get("CUDA_HOME", "/usr/local/cuda")
 # What su3_rhmd_hisq needs from QUDA (staggered operators + MILC interface); the same in every build.
 QUDA_FIXED = {"CMAKE_BUILD_TYPE": "RELEASE", "QUDA_TARGET_TYPE": "CUDA", "QUDA_DIRAC_DEFAULT_OFF": "ON",
@@ -58,6 +60,8 @@ def toolchain():
 def quda_key(quda, cuda_flags, tools):
     identity = {"quda": quda, "cuda_flags": cuda_flags, "fixed": QUDA_FIXED, "commit": git_head(QUDA_SRC),
                 "toolchain": tools}
+    if QUDA_CUDA_EXTRA:   # absent when empty: keys of existing builds stay valid
+        identity["cuda_extra"] = QUDA_CUDA_EXTRA
     return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:20]
 
 
@@ -77,6 +81,8 @@ def build_quda(quda, cuda_flags, arch, build, workers, log, record):
     QUDA_CACHE.mkdir(parents=True, exist_ok=True)
     target = QUDA_CACHE / key
     info = {"key": key, "options": quda, "cuda_flags": cuda_flags, "install": str(target / "install")}
+    if QUDA_CUDA_EXTRA:
+        info["cuda_extra"] = QUDA_CUDA_EXTRA
     if QUDA_REUSE and (target / "quda-build.json").exists():   # complete install of the same QUDA build
         built = json.loads((target / "quda-build.json").read_text())
         record["quda"] = info | {"reused": True, "build_time_seconds": built["build_time_seconds"],
@@ -99,7 +105,7 @@ def build_quda(quda, cuda_flags, arch, build, workers, log, record):
         f"-DCUDAToolkit_ROOT={CUDA_HOME}",
         # clang as CUDA compiler: arch + CUDA path for CMake's compiler check, then our GPU flags.
         f"-DCMAKE_CUDA_FLAGS=--cuda-gpu-arch={arch} --cuda-path={CUDA_HOME} --no-offload-new-driver "
-        "-Wno-unknown-cuda-version",
+        "-Wno-unknown-cuda-version" + (f" {QUDA_CUDA_EXTRA}" if QUDA_CUDA_EXTRA else ""),
         # Replaces QUDA's nvcc-style default (-O3 -Xcompiler ...), which clang does not understand.
         f"-DCMAKE_CUDA_FLAGS_RELEASE={tail}",
         f"-DCMAKE_INSTALL_PREFIX={target / 'install'}",
