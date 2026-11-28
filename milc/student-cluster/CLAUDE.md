@@ -32,7 +32,7 @@ A few configurations take much longer (e.g. `cuda:-fno-inline-functions`: ~1 h b
 4. If no job is queued or running and the log has no final `done` line, resume with one more job:
    `bash .../submit_milc.sh <gpu> 120 1`. Resuming is always safe: finished configurations are skipped.
 5. Done = newest log ends with `done`, `<gpu>-gpu-baseline` has 2 runs. Tell the user to send tlemagnan their
-   username; tlemagnan copies `/scratch/users/$USER/milc-gpu/results/` himself (it is readable for others).
+   username; tlemagnan copies `/scratch/users/$USER/milc-gpu/results/` with the tlemagnan account (the folder is readable for others).
 
 ## Normal
 
