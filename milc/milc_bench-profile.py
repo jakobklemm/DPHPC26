@@ -17,11 +17,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+# Docker image paths by default; outside the image (e.g. the student cluster) set them in the environment.
+SRC = os.environ.get("MILC_SRC", "/opt/src/milc")
+DATA = os.environ.get("MILC_DATA", "/opt/data")
+LLVM_BIN = os.environ.get("LLVM_BIN", "/usr/bin")
 # The application is hardcoded: ks_imp_rhmc / su3_rhmd_hisq.
 SUBDIR, TARGET = "ks_imp_rhmc", "su3_rhmd_hisq"
 FIXED = {"SUBDIR": SUBDIR, "MPP": "OFF", "CMAKE_BUILD_TYPE": "Release", "CMAKE_C_COMPILER": "clang",
-         "CMAKE_CXX_COMPILER": "clang++", "CMAKE_AR": "/usr/bin/llvm-ar",
-         "CMAKE_RANLIB": "/usr/bin/llvm-ranlib"}
+         "CMAKE_CXX_COMPILER": "clang++", "CMAKE_AR": f"{LLVM_BIN}/llvm-ar",
+         "CMAKE_RANLIB": f"{LLVM_BIN}/llvm-ranlib"}
 # The LTO link runs the optimizer again and ignores these clang switches, so repeat them for lld.
 LTO_LINK = {"-fno-vectorize": ["-vectorize-loops=false"],
             "-fno-slp-vectorize": ["-vectorize-slp=false"],
@@ -132,7 +136,7 @@ def main():
     (output / "source.yml").write_text("project_name: milc\n")
     record = {"run_timestamp_utc": started.isoformat(), "run_id": output.name, "device": "cpu",
               "source_git": {n: subprocess.check_output(
-                  ["git", "-C", f"/opt/src/{n}", "rev-parse", "HEAD"], text=True).strip()
+                  ["git", "-C", SRC, "rev-parse", "HEAD"], text=True).strip()
                   for n in ("milc",)},
               "cmake": cmake, "compiler_flags": flags, "stages": {"benchmark": "pending"},
               "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
@@ -156,7 +160,7 @@ def main():
         link = " ".join(link)
         (build / "lto").mkdir(parents=True)
         configure = [
-            "cmake", "-G", "Ninja", "-S", "/opt/src/milc", "-B", str(build),
+            "cmake", "-G", "Ninja", "-S", SRC, "-B", str(build),
             *[f"-D{n}={v}" for n, v in (FIXED | cmake).items()],
             # In the release flags so the link step sees them, and again LAST on every compile.
             f"-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG {tail}", f"-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG {tail}",
@@ -183,9 +187,9 @@ def main():
                             "OMP_PROC_BIND": "close"}
         work = build / "run"
         work.mkdir()
-        inputs = (ROOT / "inputs_bench.template").read_text()
+        inputs = (ROOT / "inputs_bench.template").read_text().replace("/opt/src/milc", SRC)
         for key, value in {"@WARMS@": "0", "@STEPS@": str(args.steps), "@SAVE@": "forget",
-                           "@LOAD@": "reload_serial /opt/data/lattice.l8888"}.items():
+                           "@LOAD@": f"reload_serial {DATA}/lattice.l8888"}.items():
             inputs = inputs.replace(key, value)
         (work / "bench.in").write_text(inputs)
         bench = [str(binary), "bench.in"]
