@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Replay every cold and historical/local policy on llama.cpp benchmark pools.
+"""Replay every cold and historical/local policy on the benchmark pools of one application.
+
+llama.cpp by default; --app gromacs/warpx/milc for the others.
 
 Portable version of the temporary dphpc_fullgrid.py experiment runner.
 Run from the repository root. See replay_experiments.md for commands.
@@ -26,7 +28,7 @@ import pandas as pd
 from joblib import Parallel, delayed
 from ml.active_sampling import _session
 from ml.evaluation_trace import save_tables
-from ml.load import HW, app_options, columns, load_table, strip
+from ml.load import DEFAULT_RESULTS, HW, app_options, columns, load_table, strip
 from ml.models import MODEL_TYPES
 from ml.models.common import configs
 
@@ -58,8 +60,10 @@ def run_case(local, pool, source, source_name, steps, initial, seed, compact):
     result = _session(local, pool, steps, initial, seed, source, evaluation=True)
     for step in range(1, initial + 1):
         del result[f'best@{step}']
+    # Only llama.cpp records a workload (pp/tg phases); the other applications have a fixed one.
+    workload = pool.workload.iloc[0] if 'workload' in pool else ''
     return dict(result, platform=pool.platform.iloc[0],
-                pretrained=source_name, application='llama.cpp', workload=pool.workload.iloc[0])
+                pretrained=source_name, application=pool.application.iloc[0], workload=workload)
 
 
 def git_state():
@@ -109,9 +113,13 @@ def sanitized_paths(paths, temporary):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--data', nargs='+', default=[str(ROOT / 'llama/results')])
+    parser.add_argument('--app', default='llama.cpp', choices=sorted(DEFAULT_RESULTS),
+                        help='application to replay (default: llama.cpp)')
+    parser.add_argument('--data', nargs='+', help="result folders/ZIPs; default: the application's results folder")
     parser.add_argument('--output', type=Path,
-                        default=ROOT / 'active-sampling/llama-all-policies-replay.csv')
+                        help='default: active-sampling/<app>-all-policies-replay.csv')
+    parser.add_argument('--exclude-platform', nargs='+', default=[], metavar='PLATFORM',
+                        help='platform names (exact) left out entirely: neither target nor training data')
     parser.add_argument('--seeds', type=int, default=3,
                         help='cold-start sessions per policy; historical policies run once')
     parser.add_argument('--steps', type=int, default=25)
@@ -133,22 +141,42 @@ def main():
     if args.compact_bayes:
         from compact_bayes import activate
         activate()
+    args.data = args.data or [str(DEFAULT_RESULTS[args.app])]
+    name = 'llama' if args.app == 'llama.cpp' else args.app
+    args.output = args.output or ROOT / f'active-sampling/{name}-all-policies-replay.csv'
     with tempfile.TemporaryDirectory(prefix='llama-replay-') as temporary:
-        table = load_table(sanitized_paths(args.data, temporary), 'llama.cpp', skip_invalid_json=True,
+        table = load_table(sanitized_paths(args.data, temporary), args.app, skip_invalid_json=True,
                            prompt=args.prompt, generate=args.generate)
+    for platform in args.exclude_platform:
+        print(f'{platform}: excluded ({(table.platform == platform).sum()} builds)', flush=True)
+    table = table[~table.platform.isin(args.exclude_platform)]
     pools = [(platform, app_options(pool).reset_index(drop=True))
              for platform, pool in table.groupby('platform')]
-    if any(len(pool) <= args.steps for _, pool in pools):
-        parser.error('every target pool must contain more builds than --steps')
+    # A pool with no more builds than the budget would be measured completely: it is no target,
+    # but its builds still train the historical models of the other targets.
+    small = [(platform, len(pool)) for platform, pool in pools if len(pool) <= args.steps]
+    for platform, size in small:
+        print(f'{platform}: only {size} builds (<= --steps {args.steps}): not a target, '
+              f'still used to train historical models', flush=True)
+    pools = [(platform, pool) for platform, pool in pools if len(pool) > args.steps]
+    if not pools:
+        parser.error('no target pool contains more builds than --steps')
     local_models = args.model or list(MODEL_TYPES)
+    platforms = table.platform.nunique()
+    if args.pretrained is None and platforms < 2:
+        # Historical models are fitted on the other machines: with one machine only cold starts are possible.
+        print(f'{args.app}: data from one machine only: running cold-start policies only', flush=True)
+        args.pretrained = ['none']
     sources = args.pretrained or ['none'] + [m for m in MODEL_TYPES if m != 'random']
-    if any(s != 'none' for s in sources) and len(pools) < 2:
-        parser.error('historical fitting requires at least two target platforms')
+    if any(s != 'none' for s in sources) and platforms < 2:
+        parser.error('historical fitting requires data from at least two platforms')
 
     # A sidecar prevents resuming an output with different data or sampling rules.
     canonical = table.reindex(columns=sorted(table.columns)).sort_values(
         ['application', 'platform'] + sorted(c for c in table if c.startswith('cfg.')))
     metadata = {'evaluation_schema': 9, 'budget': args.steps,  # new schema requires a fresh output
+                **({} if args.app == 'llama.cpp' else {'application': args.app}),
+                **({'excluded_platforms': sorted(args.exclude_platform)} if args.exclude_platform else {}),
                 'initial': args.initial, 'prompt': args.prompt, 'generate': args.generate,
                 # Start builds: the pretrained model's top picks (earlier outputs: half random)
                 'start': 'pretrained-top-initial',

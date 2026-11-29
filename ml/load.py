@@ -12,7 +12,7 @@ Only four small files of each folder are used:
 
 What is application specific (how to read the build configuration and the
 performance, options that depend on the hardware) lives in one module per
-application: load_llama.py, load_gromacs.py, load_warpx.py. To add an application, write such
+application: load_llama.py, load_gromacs.py, load_warpx.py, load_milc.py. To add an application, write such
 a module and add it to APPS below.
 
 The result is a table with one row per distinct build and platform:
@@ -28,7 +28,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import load_gromacs, load_llama, load_warpx
+from . import load_gromacs, load_llama, load_milc, load_warpx
 from .validation import COMMON_SCHEMA, catalog_errors, discovery_features, flag_catalog, schema_errors, toolchain_errors
 
 HW = "hw."
@@ -36,7 +36,7 @@ CFG = "cfg."
 DEFAULT = "default"
 
 # project_name in source.yml -> module that knows how to read that application
-APPS = {app.APPLICATION: app for app in [load_llama, load_gromacs, load_warpx]}
+APPS = {app.APPLICATION: app for app in [load_llama, load_gromacs, load_warpx, load_milc]}
 
 # Resolve default data folders relative to the repository, not the working directory.
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
@@ -44,6 +44,7 @@ DEFAULT_RESULTS = {
     "llama.cpp": REPOSITORY_ROOT / "llama" / "results",
     "gromacs": REPOSITORY_ROOT / "gromacs" / "results",
     "warpx": REPOSITORY_ROOT / "warpx" / "results",
+    "milc": REPOSITORY_ROOT / "milc" / "results",
 }
 
 # Options whose value follows from the hardware, as {option: rule(hardware) -> value}, learning them would not work.
@@ -203,6 +204,8 @@ def parse_run(files, app=None):
     app = selected
     if app not in APPS:
         print(f"skipping run {build.get('run_id', '?')}: no loader for application {app!r}")
+        return None
+    if getattr(APPS[app], "excluded", lambda build: False)(build):
         return None
     benchmark = json.loads(files["benchmark.json"])
     row = {
