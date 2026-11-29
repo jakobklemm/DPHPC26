@@ -120,6 +120,9 @@ def main():
                         help='default: active-sampling/<app>-all-policies-replay.csv')
     parser.add_argument('--exclude-platform', nargs='+', default=[], metavar='PLATFORM',
                         help='platform names (exact) left out entirely: neither target nor training data')
+    parser.add_argument('--gpu-compiler', choices=['clang'],
+                        help='on CUDA platforms keep only builds whose GPU code this compiler built '
+                             '(nvcc builds pass the flags to the CPU code only); CPU platforms are kept')
     parser.add_argument('--seeds', type=int, default=3,
                         help='cold-start sessions per policy; historical policies run once')
     parser.add_argument('--steps', type=int, default=25)
@@ -150,6 +153,15 @@ def main():
     for platform in args.exclude_platform:
         print(f'{platform}: excluded ({(table.platform == platform).sum()} builds)', flush=True)
     table = table[~table.platform.isin(args.exclude_platform)]
+    if args.gpu_compiler:
+        gpu = table.platform.str.contains('+ CUDA device', regex=False)
+        compiler = table['cfg.gpu_compiler'] if 'cfg.gpu_compiler' in table else 'default'
+        dropped = gpu & (compiler != args.gpu_compiler)
+        for platform, count in table[dropped].platform.value_counts().sort_index().items():
+            print(f'{platform}: {count} builds without --gpu-compiler {args.gpu_compiler} left out', flush=True)
+        table = table[~dropped].copy()
+        # Relative performance against the best build that remains
+        table['relative'] = table.performance / table.groupby('platform').performance.transform('max')
     pools = [(platform, app_options(pool).reset_index(drop=True))
              for platform, pool in table.groupby('platform')]
     # A pool with no more builds than the budget would be measured completely: it is no target,
@@ -177,6 +189,7 @@ def main():
     metadata = {'evaluation_schema': 9, 'budget': args.steps,  # new schema requires a fresh output
                 **({} if args.app == 'llama.cpp' else {'application': args.app}),
                 **({'excluded_platforms': sorted(args.exclude_platform)} if args.exclude_platform else {}),
+                **({'gpu_compiler': args.gpu_compiler} if args.gpu_compiler else {}),
                 'initial': args.initial, 'prompt': args.prompt, 'generate': args.generate,
                 # Start builds: the pretrained model's top picks (earlier outputs: half random)
                 'start': 'pretrained-top-initial',
