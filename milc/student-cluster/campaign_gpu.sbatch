@@ -7,7 +7,9 @@
 # clang 22.1.8 compiles MILC, QUDA host code and QUDA CUDA kernels (CUDA 12.8), catalog
 # milc/flags-1080ti-clang.json. Benchmark: su3_rhmd_hisq, 16^4 thermalized lattice, 1 trajectory of
 # 10 MD steps, 1 warmup (QUDA autotuning) + 3 measured runs, 2 OpenMP threads.
-# Usage: sbatch -t HH:MM:SS campaign_gpu.sbatch <random-count>
+# Usage: sbatch -t HH:MM:SS campaign_gpu.sbatch <random-count> [random-results-name] [random runner args...]
+#   e.g. resume with fewer entries, without the 2.3 h cuda no-inline builds (budget, 2026-11-29):
+#   campaign_gpu.sbatch 50 1080ti-gpu-random60 --skip-config cuda:-finline-functions=-fno-inline-functions
 #   1. sweep  2. random <count> --min-flags 1  3. baseline x2 (drift check; reuses the baseline QUDA)
 # QUDA builds (~30 min on 2 cores) are cached per QUDA configuration in $M/quda-cache and reused.
 # Resumable: resubmit the same command (the cluster caps jobs at 24 h). A finished sweep is skipped.
@@ -18,7 +20,7 @@ set -o pipefail
 M=/scratch/users/tlemagnan/milc-campaign
 source $M/env-milc-gpu.sh
 export QUDA_CACHE=$M/quda-cache
-COUNT=${1:?random count}
+COUNT=${1:?random count}; RNAME=${2:-1080ti-gpu-random$COUNT}; EXTRA=("${@:3}")
 R=$M/results
 BUILD=/tmp/tlemagnan-milcgpu-campaign/build; mkdir -p $BUILD; trap "rm -rf $(dirname $BUILD)" EXIT
 echo "node $(hostname), $(nproc) CPUs, random $COUNT, start $(date)"; lscpu | grep "Model name"
@@ -31,8 +33,8 @@ echo "=== sweep $(date)"
 python3 milc_gpu_bench-random.py sweep "${COMMON[@]}" --results-dir $R/1080ti-gpu-sweep \
     | grep --line-buffered -E "^(sweep|Execution|Retrying|Results|Failed|# reusing)"
 echo "=== random $(date)"
-python3 milc_gpu_bench-random.py random --count $COUNT --min-flags 1 "${COMMON[@]}" --results-dir $R/1080ti-gpu-random$COUNT \
-    | grep --line-buffered -E "^(random|Execution|Retrying|Results|Failed|# reusing)"
+python3 milc_gpu_bench-random.py random --count $COUNT --min-flags 1 "${COMMON[@]}" --results-dir $R/$RNAME "${EXTRA[@]}" \
+    | grep --line-buffered -E "^(random|Execution|Retrying|Skipping|Results|Failed|# reusing)"
 echo "=== baseline end $(date)"
 mkdir -p $R/1080ti-gpu-baseline
 # baseline = sweep entry 0 (dry run in an empty dir: the sweep list may predate catalog changes)

@@ -15,10 +15,12 @@ for d in sorted(p for p in root.iterdir() if p.is_dir()):
     files = list(d.glob("*-executions.json"))
     if files:
         recs = json.loads(files[0].read_text())
-        ok = sum(r["status"] == "completed" for r in recs)
-        print(f"{d.name}: {len(recs)} recorded, {ok} completed, {len(recs) - ok} failed")
+        ok = sum(r["status"] == "completed" for r in recs); sk = sum(r["status"] == "skipped" for r in recs)
+        print(f"{d.name}: {len(recs)} recorded, {ok} completed, {len(recs) - ok - sk} failed, {sk} skipped")
         for r in recs:
-            if r["status"] != "completed":
+            if r["status"] == "skipped":
+                print(f"   skipped: {r.get('skip_reason', '')}")
+            elif r["status"] != "completed":
                 b = json.loads((d / r["results_directory"] / "build.json").read_text())
                 print(f"   failed {r['results_directory']}: {b.get('error', '?')[:160]}")
     elif runs:

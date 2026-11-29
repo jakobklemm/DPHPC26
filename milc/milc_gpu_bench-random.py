@@ -135,6 +135,9 @@ def main():
     p.add_argument("--repetitions", type=positive_int, default=3)
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--skip-failed", action="store_true", help="on resume, do not retry failed entries")
+    p.add_argument("--skip-config", action="append", default=[], metavar="NAME=VALUE",
+                   help="record entries with this option value as skipped instead of running them (budget); "
+                        "the plan itself does not change")
     args = p.parse_args()
     results = args.results_dir.resolve()
     architecture, features = cpu_info()
@@ -152,8 +155,9 @@ def main():
         if record["config"] != plan[i]["config"]:
             p.error(f"Execution {i + 1} differs from this run: {record_file}")
     done = sum(r["status"] == "completed" for r in records)
-    print(f"{args.mode}: {total} configurations, {done} completed, {len(records) - done} failed "
-          f"(seed {SEED})", flush=True)
+    skipped = sum(r["status"] == "skipped" for r in records)
+    print(f"{args.mode}: {total} configurations, {done} completed, {len(records) - done - skipped} failed, "
+          f"{skipped} skipped (seed {SEED})", flush=True)
     if args.dry_run:
         print(json.dumps(plan, indent=2))
         return 0
@@ -182,9 +186,24 @@ def main():
             "GPU": {"name": name, "driver": driver, "memory": memory}})
     for index, item in enumerate(plan):
         previous = records[index] if index < len(records) else None
-        if previous and (previous["status"] == "completed" or args.skip_failed):
+        if previous and (previous["status"] in ("completed", "skipped") or args.skip_failed):
             continue
         changed = [f"{n}={v}" for k in KINDS for n, v in item["config"][k].items() if v != options[k][n][0]]
+        values = flat(item["config"])
+        skip = [s for s in args.skip_config if values.get(s.partition("=")[0]) == s.partition("=")[2]]
+        if skip:
+            record = {"phase": args.mode, "config": item["config"], "status": "skipped",
+                      "skip_reason": "not run (GPU budget): " + ", ".join(skip)}
+            if previous:
+                record["previous_attempts"] = [*previous.get("previous_attempts", []), {
+                    k: previous[k] for k in ("results_directory", "elapsed_seconds", "status", "exit_code")
+                    if k in previous}]
+                records[index] = record
+            else:
+                records.append(record)
+            save_json(record_file, records)
+            print(f"\nSkipping {index + 1}/{total}: {', '.join(changed)} ({', '.join(skip)})", flush=True)
+            continue
         print(f"\n{'Retrying' if previous else 'Execution'} {index + 1}/{total}: "
               f"{', '.join(changed) or 'baseline'}", flush=True)
         command = [sys.executable, str(ROOT / "milc_gpu_bench-profile.py"),
@@ -220,7 +239,9 @@ def main():
             records.append(record)
         save_json(record_file, records)
     failed = sum(r["status"] == "failed" for r in records)
-    print(f"{args.mode} finished: {len(records) - failed}/{total} completed, {failed} failed; "
+    skipped = sum(r["status"] == "skipped" for r in records)
+    print(f"{args.mode} finished: {len(records) - failed - skipped}/{total} completed, {failed} failed, "
+          f"{skipped} skipped; "
           f"execution list: {record_file}", flush=True)
     return 1 if failed else 0
 
