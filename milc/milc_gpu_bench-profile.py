@@ -243,7 +243,8 @@ def run(args, config, cmake, flags, cuda_flags, output, record, save, build):
         cpu.verify_build(milc, cmake, flags, record)
         binary = (milc / SUBDIR / TARGET).resolve(strict=True)
         needed = needed_libraries(binary)
-        if any("libomp" in n for n in needed) != (cmake["OMP"] == "ON"):
+        # libomp is linked when MILC uses OpenMP, or through libquda's link interface when QUDA_OPENMP=ON.
+        if any("libomp" in n for n in needed) != (cmake["OMP"] == "ON" or config["quda"].get("QUDA_OPENMP") == "ON"):
             raise RuntimeError("flags did not take effect: OMP")
         resolved = subprocess.check_output(["ldd", str(binary)], text=True)
         if "libquda.so" not in needed or str(install) not in resolved:
