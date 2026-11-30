@@ -60,3 +60,21 @@ def filter_catalog(catalog, architecture, features):
     names = cmake.keys() | compiler.keys()
     rules = [r for r in catalog.get("invalid_combinations", []) if r.keys() <= names]
     return {"cmake": cmake, "compiler": compiler, "invalid_combinations": rules + INERT}
+
+
+def cuda_catalog(catalog, cuda_arch, architecture, features):
+    cpu = filter_catalog(catalog, architecture, features)
+    cmake = dict(cpu["cmake"])
+    # This option is inert on CPU, but affects GPU indexing.
+    cmake["AMReX_ARRAY4_64BIT_INDEX"] = catalog["cpu"]["AMReX_ARRAY4_64BIT_INDEX"]
+    cmake.update({"WarpX_COMPUTE": ["CUDA"], "CMAKE_CUDA_ARCHITECTURES": [cuda_arch],
+                  "AMReX_GPU_MAX_THREADS": catalog["device"]["CUDA"]["AMReX_GPU_MAX_THREADS"]})
+    # AMReX explicitly disables device IPO for non-NVIDIA CUDA compilers.
+    cmake["WarpX_IPO"] = ["OFF"]
+    gpu = {"cuda:-O": ["-O3", "-O2", "-O1"],
+           "cuda:-finline-functions": ["-finline-functions", "-fno-inline-functions"],
+           "cuda:-funroll-loops": ["-funroll-loops", "-fno-unroll-loops"]}
+    compiler = cpu["compiler"] | gpu
+    rules = cpu["invalid_combinations"] + [
+        r for r in catalog.get("invalid_combinations", []) if r.keys() <= (cmake.keys() | compiler.keys())]
+    return {"cmake": cmake, "compiler": compiler, "invalid_combinations": rules}

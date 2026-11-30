@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build one WarpX CPU configuration from scratch, prove its flags took effect, benchmark it."""
+"""Build and benchmark one WarpX CPU or CUDA configuration from scratch."""
 
 import argparse
 import hashlib
@@ -105,6 +105,26 @@ def verify_build(build, cmake, flags, record):
         raise RuntimeError("flags did not take effect: " + "; ".join(problems))
 
 
+def verify_cuda_build(build, cmake, host_flags, gpu_flags, record):
+    cache = (build / "CMakeCache.txt").read_text()
+    for name, value in cmake.items():
+        kind = r"[^=]+" if name == "BUILD_SHARED_LIBS" else r"(?!UNINITIALIZED)[^=]+"
+        if not re.search(rf"^{re.escape(name)}:{kind}={re.escape(value)}$", cache, re.M):
+            raise RuntimeError(f"CUDA CMake option {name}={value} not applied")
+    config = next(build.rglob("AMReX_Config_3D.H"), None)
+    if not config or not re.search(r"^#define AMREX_USE_CUDA\b", config.read_text(), re.M):
+        raise RuntimeError("AMReX CUDA backend was not enabled")
+    if not re.search(rf"^#define AMREX_GPU_MAX_THREADS {re.escape(cmake['AMReX_GPU_MAX_THREADS'])}$",
+                     config.read_text(), re.M):
+        raise RuntimeError("AMReX GPU block size was not applied")
+    commands = json.loads((build / "compile_commands.json").read_text())
+    commands = [c["command"] for c in commands if "clang++" in c["command"] and "-x cuda" in c["command"]]
+    if not commands or any(flag not in command for command in commands for flag in host_flags + gpu_flags):
+        raise RuntimeError("CUDA compiler flags missing from compile commands")
+    record["compile_commands_checked"] = len(commands)
+    record["sample_compile_command"] = commands[0]
+
+
 def parse_run(text):
     step = re.findall(r"^STEP (\d+) ends", text, re.M)
     evolve = re.search(r"^Total Time\s*:\s*([\d.eE+-]+)", text, re.M)
@@ -128,18 +148,22 @@ def main():
     args = p.parse_args()
     config = json.loads(args.config)
     cmake = config["cmake"]
-    flags = [v for v in config["compiler_flags"].values() if v != "default"]
+    cuda = config.get("device", "cpu") == "cuda"
+    if cuda != (cmake.get("WarpX_COMPUTE") == "CUDA"):
+        p.error("device and WarpX_COMPUTE disagree")
+    flags = [v for k, v in config["compiler_flags"].items() if not k.startswith("cuda:") and v != "default"]
+    gpu_flags = [v for k, v in config["compiler_flags"].items() if k.startswith("cuda:") and v != "default"]
     started = datetime.now(timezone.utc)
     output = args.results_dir.resolve() / started.strftime("%Y%m%dT%H%M%S%fZ")
     output.mkdir(parents=True)
     print(f"Run directory: {output}", flush=True)
     shutil.copy(args.system_info, output / "system.json")
     (output / "source.yml").write_text("project_name: warpx\n")
-    record = {"run_timestamp_utc": started.isoformat(), "run_id": output.name, "device": "cpu",
+    record = {"run_timestamp_utc": started.isoformat(), "run_id": output.name, "device": "cuda" if cuda else "cpu",
               "source_git": {n: subprocess.check_output(
                   ["git", "-C", f"/opt/src/{n}", "rev-parse", "HEAD"], text=True).strip()
                   for n in ("warpx", "amrex", "picsar", "vir-simd")},
-              "cmake": cmake, "compiler_flags": flags, "stages": {"benchmark": "pending"},
+              "cmake": cmake, "compiler_flags": flags, "cuda_compiler_flags": gpu_flags, "stages": {"benchmark": "pending"},
               "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
 
     def save():
@@ -154,16 +178,35 @@ def main():
             shutil.rmtree(build)
         tail = " ".join(flags)
         link = ["-fuse-ld=lld"]
-        if cmake["WarpX_IPO"] == "ON":
+        if not cuda and cmake["WarpX_IPO"] == "ON":
             # Fresh per build: only keeps the native objects of every link, for code_hash().
             link.append(f"-Wl,--thinlto-cache-dir={build}/lto,--thinlto-cache-policy=prune_after=0s:cache_size=0%")
             link += [f"-Wl,-mllvm,{o}" for f in flags for o in LTO_LINK.get(f, [])]
         link = " ".join(link)
+        fixed = FIXED
         configure = [
             "cmake", "-G", "Ninja", "-S", "/opt/src/warpx", "-B", str(build),
             "-DWarpX_amrex_src=/opt/src/amrex", "-DWarpX_picsar_src=/opt/src/picsar",
-            *[f"-D{n}={v}" for n, v in (FIXED | cmake).items()],
+            *[f"-D{n}={v}" for n, v in (fixed | cmake).items()],
             "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+        ]
+        if cuda:
+            nvcc = shutil.which("nvcc")
+            if not nvcc:
+                raise RuntimeError("nvcc is required to locate the CUDA toolkit")
+            arch = cmake["CMAKE_CUDA_ARCHITECTURES"]
+            if not re.fullmatch(r"[0-9]+", arch):
+                raise ValueError("Clang CUDA requires a numeric --cuda-arch")
+            cuda_root = Path(nvcc).resolve().parent.parent
+            cuda_base = f"--cuda-path={cuda_root} --cuda-gpu-arch=sm_{arch} --no-offload-new-driver -Wno-unknown-cuda-version -I{cuda_root / 'include/cccl'}"
+            targeted = " ".join(f"-Xarch_host {f}" for f in flags) + " " + " ".join(f"-Xarch_device {f}" for f in gpu_flags)
+            configure += [f"-DCMAKE_CUDA_COMPILER={shutil.which('clang++')}", f"-DCUDAToolkit_ROOT={cuda_root}",
+                          f"-DCMAKE_CUDA_FLAGS={cuda_base}", f"-DCMAKE_CUDA_FLAGS_RELEASE=-DNDEBUG {targeted}",
+                          f"-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG {tail}", f"-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG {tail}",
+                          "-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> "
+                          f"{tail} -o <OBJECT> -c <SOURCE>"]
+        else:
+            configure += [
             # In the release flags so the link step sees them, and again LAST on every compile so
             # that nothing a dependency adds (-ffast-math, ...) can override the catalog's choice.
             f"-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG {tail}", f"-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG {tail}",
@@ -177,18 +220,23 @@ def main():
         run_logged(configure, output / "build.log")
         run_logged(command, output / "build.log")
         record["build_time_seconds"] = round(time.monotonic() - start, 3)
-        verify_build(build, cmake, flags, record)
+        if cuda:
+            verify_cuda_build(build, cmake, flags, gpu_flags, record)
+        else:
+            verify_build(build, cmake, flags, record)
         binary = (build / "bin/warpx.3d").resolve(strict=True)
         linked = subprocess.check_output(["ldd", str(binary)], text=True)
         own = sorted({Path(m) for m in re.findall(r"=> (\S+)", linked) if m.startswith(str(build))})
         if bool(own) != (cmake["BUILD_SHARED_LIBS"] == "ON"):
             raise RuntimeError("flags did not take effect: BUILD_SHARED_LIBS")
-        if ("libomp" in linked) != (cmake["WarpX_COMPUTE"] == "OMP"):
+        if not cuda and ("libomp" in linked) != (cmake["WarpX_COMPUTE"] == "OMP"):
             raise RuntimeError("flags did not take effect: WarpX_COMPUTE")
-        code, objects = code_hash(build, cmake["WarpX_IPO"] == "ON")
+        code, objects = code_hash(build, not cuda and cmake["WarpX_IPO"] == "ON")
         record["binary"] = {"name": binary.name, "linked_build_libraries": [f.name for f in own],
                             "size_bytes": sum(f.stat().st_size for f in [binary, *own]),
-                            "code_sha256": code, "hashed_objects": objects}
+                             "code_sha256": code, "hashed_objects": objects}
+        if cuda:
+            record["binary"]["code_hash_scope"] = "host object disassembly; excludes CUDA device code"
         threads = args.threads if cmake["WarpX_COMPUTE"] == "OMP" else 1
         env = os.environ | {"OMP_NUM_THREADS": str(threads), "OMP_PLACES": "cores",
                             "OMP_PROC_BIND": "close"}
@@ -214,7 +262,7 @@ def main():
                 totals.append(total)
         particles = 64 ** 3 * 8
         (output / "benchmark.json").write_text(json.dumps([{
-            "backends": "CPU", "n_threads": threads, "steps": args.steps, "particles": particles,
+            "backends": "CUDA" if cuda else "CPU", "n_threads": threads, "steps": args.steps, "particles": particles,
             "samples_evolve_seconds": samples, "samples_total_seconds": totals,
             "avg_evolve_seconds": statistics.mean(samples),
             "stddev_evolve_seconds": statistics.stdev(samples) if len(samples) > 1 else 0.0,

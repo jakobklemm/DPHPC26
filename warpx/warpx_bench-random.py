@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WarpX version of llama/llama_gpu_bench-random.py (CPU only): same seed, harmonic toggle counts,
+"""WarpX benchmark: same seed, harmonic toggle counts,
 resampling of invalid configurations, execution list and resume behaviour."""
 
 import argparse
@@ -11,7 +11,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from filter_warpx_performance_flags import cpu_info, filter_catalog
+from filter_warpx_performance_flags import cpu_info, filter_catalog, cuda_catalog
 
 ROOT = Path(__file__).resolve().parent
 SEED = 20261021
@@ -32,7 +32,8 @@ def space(options):
 
 
 def configuration(base, changes):
-    config = {"device": "cpu", "compiler": "clang++", "cmake": base["cmake"].copy(),
+    cuda = base["cmake"].get("WarpX_COMPUTE") == "CUDA"
+    config = {"device": "cuda" if cuda else "cpu", "compiler": "clang++", "cmake": base["cmake"].copy(),
               "compiler_flags": base["compiler_flags"].copy()}
     for (kind, name), value in changes:
         config[kind][name] = value
@@ -48,9 +49,10 @@ def sweep_configurations(options):
     avx = [(("compiler_flags", "-march"), "-march=x86-64-v3")]
     lto = [(("cmake", "WarpX_IPO"), "ON")]
     widths = [("compiler_flags", "-mprefer-vector-width")]
-    groups += [avx + [(c, v)] for c in widths for v in catalogs["compiler_flags"][c[1]][1:]]
-    groups += [lto + [(("compiler_flags", n), options["compiler"][n][1])] for n in options["compiler"]
-               if n != "-mprefer-vector-width"]
+    if "-mprefer-vector-width" in catalogs["compiler_flags"] and base["cmake"].get("WarpX_COMPUTE") != "CUDA":
+        groups += [avx + [(c, v)] for c in widths for v in catalogs["compiler_flags"][c[1]][1:]]
+        groups += [lto + [(("compiler_flags", n), options["compiler"][n][1])] for n in options["compiler"]
+                   if n != "-mprefer-vector-width" and len(options["compiler"][n]) > 1]
     for group in groups:
         config = configuration(base, group)
         if valid(config, options["invalid_combinations"]):
@@ -94,6 +96,8 @@ def positive_int(value):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("mode", choices=("sweep", "random"))
+    p.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
+    p.add_argument("--cuda-arch", help="numeric CUDA architecture, e.g. 75")
     p.add_argument("--count", type=positive_int, default=DEFAULT_COUNT, help="random mode only")
     p.add_argument("--flags-file", type=Path, default=ROOT / "flags.json")
     p.add_argument("--build-dir", type=Path, default=Path("/tmp/warpx-build"))
@@ -104,9 +108,13 @@ def main():
     p.add_argument("--repetitions", type=positive_int, default=3)
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
+    if args.device == "cuda" and (not args.cuda_arch or not args.cuda_arch.isdecimal()):
+        p.error("--device cuda requires a numeric --cuda-arch, e.g. 75")
     results = args.results_dir.resolve()
     architecture, features = cpu_info()
-    options = filter_catalog(json.loads(args.flags_file.read_text()), architecture, features)
+    catalog = json.loads(args.flags_file.read_text())
+    options = (filter_catalog(catalog, architecture, features) if args.device == "cpu"
+               else cuda_catalog(catalog, args.cuda_arch, architecture, features))
     plan = list(sweep_configurations(options) if args.mode == "sweep"
                 else random_configurations(options, args.count))
     total = len(plan)
@@ -123,7 +131,7 @@ def main():
     if args.dry_run:
         print(json.dumps(plan, indent=2))
         return 0
-    settings = {"device": "cpu", "threads": args.threads, "steps": args.steps,
+    settings = {"device": args.device, "threads": args.threads, "steps": args.steps,
                 "repetitions": args.repetitions, "workers": args.workers,
                 "inputs": (ROOT / "inputs_bench_3d").read_text(),
                 "sampling": "harmonic-toggle-count-v1", "seed": SEED, "options": options}
@@ -131,15 +139,24 @@ def main():
     if settings_file.exists() and json.loads(settings_file.read_text()) != settings:
         p.error(f"Run settings changed: use a different --results-dir or remove {settings_file}")
     save_json(settings_file, settings)
-    system_file = results / "host-system-cpu.json"
+    system_file = results / f"host-system-{args.device}.json"
     if not system_file.exists():
         lscpu = subprocess.check_output(["lscpu"], text=True)
         model = next((l.partition(":")[2].strip() for l in lscpu.splitlines()
                       if l.lower().startswith("model name")), "")
+        gpu = {}
+        if args.device == "cuda":
+            for name, command in {"nvidia-smi": ["nvidia-smi"], "nvcc": ["nvcc", "--version"]}.items():
+                try:
+                    gpu[name] = subprocess.check_output(command, text=True, stderr=subprocess.STDOUT).strip()
+                except (OSError, subprocess.CalledProcessError) as error:
+                    p.error(f"CUDA requires {name}: {error}")
         save_json(system_file, {
             "CPU Info": {"Architecture": architecture, "Model Name": model, "Flags": sorted(features)},
-            "Compilers": {"c": {"clang": "installed"}, "cxx": {"clang++": "installed"}},
-            "GPU Backends": {}, "Accelerators": {"Accelerators": {}}})
+            "Compilers": ({"c": {"clang": "installed"}, "cxx": {"clang++": "installed"}}
+                          if args.device == "cpu" else {"cuda": {"clang++": subprocess.check_output(
+                              ["clang++", "--version"], text=True).strip(), "toolkit_nvcc": gpu["nvcc"]}}),
+            "GPU Backends": gpu, "Accelerators": {"Accelerators": {}}})
     for index, item in enumerate(plan):
         previous = records[index] if index < len(records) else None
         if previous and previous["status"] == "completed":
