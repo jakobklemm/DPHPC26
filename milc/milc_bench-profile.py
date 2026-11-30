@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import re
 import shlex
 import shutil
@@ -17,11 +18,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+# Docker image paths by default; outside the image (e.g. the student cluster) set them in the environment.
+SRC = os.environ.get("MILC_SRC", "/opt/src/milc")
+DATA = os.environ.get("MILC_DATA", "/opt/data")
+LLVM_BIN = os.environ.get("LLVM_BIN", "/usr/bin")
+# macOS (Apple clang, CPU-only ARM runs): Apple's linker and binutils instead of lld/llvm-ar/ldd.
+DARWIN = platform.system() == "Darwin"
+OBJDUMP = "objdump" if DARWIN else "llvm-objdump"   # Apple's objdump is llvm-objdump
 # The application is hardcoded: ks_imp_rhmc / su3_rhmd_hisq.
 SUBDIR, TARGET = "ks_imp_rhmc", "su3_rhmd_hisq"
 FIXED = {"SUBDIR": SUBDIR, "MPP": "OFF", "CMAKE_BUILD_TYPE": "Release", "CMAKE_C_COMPILER": "clang",
-         "CMAKE_CXX_COMPILER": "clang++", "CMAKE_AR": "/usr/bin/llvm-ar",
-         "CMAKE_RANLIB": "/usr/bin/llvm-ranlib"}
+         "CMAKE_CXX_COMPILER": "clang++",
+         "CMAKE_AR": "/usr/bin/ar" if DARWIN else f"{LLVM_BIN}/llvm-ar",
+         "CMAKE_RANLIB": "/usr/bin/ranlib" if DARWIN else f"{LLVM_BIN}/llvm-ranlib"}
 # The LTO link runs the optimizer again and ignores these clang switches, so repeat them for lld.
 LTO_LINK = {"-fno-vectorize": ["-vectorize-loops=false"],
             "-fno-slp-vectorize": ["-vectorize-slp=false"],
@@ -38,7 +47,7 @@ def run_logged(command, log):
 
 
 def object_hash(path):
-    text = subprocess.run(["llvm-objdump", "-dr", "--no-show-raw-insn", str(path)],
+    text = subprocess.run([OBJDUMP, "-dr", "--no-show-raw-insn", str(path)],
                           capture_output=True, text=True, check=True).stdout
     lines = [l for l in text.splitlines() if "file format" not in l]
     return hashlib.sha256("\n".join(lines).encode()).hexdigest() if len(lines) > 3 else ""
@@ -48,7 +57,10 @@ def code_hash(build, lto):
     """Hash the disassembly of all objects: the linked binary embeds strings that shift addresses.
     Under LTO the objects hold bitcode, so use the native code the linker generated. show_generic*
     only prints the option names."""
-    files = list((build / "lto").glob("obj*")) if lto else list(build.rglob("*.o"))
+    if lto and DARWIN:  # ld64 -object_path_lto: one file (full LTO) or a directory of objects (thin)
+        files = [f for f in (build / "lto").rglob("*") if f.is_file()]
+    else:
+        files = list((build / "lto").glob("obj*")) if lto else list(build.rglob("*.o"))
     files = [f for f in files if "show_generic" not in f.name]
     with ThreadPoolExecutor() as pool:
         hashes = sorted(h for h in pool.map(object_hash, files) if h)
@@ -132,7 +144,7 @@ def main():
     (output / "source.yml").write_text("project_name: milc\n")
     record = {"run_timestamp_utc": started.isoformat(), "run_id": output.name, "device": "cpu",
               "source_git": {n: subprocess.check_output(
-                  ["git", "-C", f"/opt/src/{n}", "rev-parse", "HEAD"], text=True).strip()
+                  ["git", "-C", SRC, "rev-parse", "HEAD"], text=True).strip()
                   for n in ("milc",)},
               "cmake": cmake, "compiler_flags": flags, "stages": {"benchmark": "pending"},
               "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
@@ -147,16 +159,16 @@ def main():
         if build.exists():
             shutil.rmtree(build)
         tail = " ".join(flags)
-        link = ["-fuse-ld=lld"]
+        link = [] if DARWIN else ["-fuse-ld=lld"]
         lto = config["compiler_flags"]["-flto"] != "-fno-lto"
         if lto:
             # Keeps the native objects of the link, for code_hash().
-            link.append(f"-Wl,--lto-obj-path={build}/lto/obj")
+            link.append(f"-Wl,-object_path_lto,{build}/lto/obj" if DARWIN else f"-Wl,--lto-obj-path={build}/lto/obj")
             link += [f"-Wl,-mllvm,{o}" for f in flags for o in LTO_LINK.get(f, [])]
         link = " ".join(link)
         (build / "lto").mkdir(parents=True)
         configure = [
-            "cmake", "-G", "Ninja", "-S", "/opt/src/milc", "-B", str(build),
+            "cmake", "-G", "Ninja", "-S", SRC, "-B", str(build),
             *[f"-D{n}={v}" for n, v in (FIXED | cmake).items()],
             # In the release flags so the link step sees them, and again LAST on every compile.
             f"-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG {tail}", f"-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG {tail}",
@@ -172,7 +184,7 @@ def main():
         record["build_time_seconds"] = round(time.monotonic() - start, 3)
         verify_build(build, cmake, flags, record)
         binary = (build / SUBDIR / TARGET).resolve(strict=True)
-        linked = subprocess.check_output(["ldd", str(binary)], text=True)
+        linked = subprocess.check_output([*(["otool", "-L"] if DARWIN else ["ldd"]), str(binary)], text=True)
         if ("libomp" in linked) != (cmake["OMP"] == "ON"):
             raise RuntimeError("flags did not take effect: OMP")
         code, objects = code_hash(build, lto)
@@ -183,9 +195,9 @@ def main():
                             "OMP_PROC_BIND": "close"}
         work = build / "run"
         work.mkdir()
-        inputs = (ROOT / "inputs_bench.template").read_text()
+        inputs = (ROOT / "inputs_bench.template").read_text().replace("/opt/src/milc", SRC)
         for key, value in {"@WARMS@": "0", "@STEPS@": str(args.steps), "@SAVE@": "forget",
-                           "@LOAD@": "reload_serial /opt/data/lattice.l8888"}.items():
+                           "@LOAD@": f"reload_serial {DATA}/lattice.l8888"}.items():
             inputs = inputs.replace(key, value)
         (work / "bench.in").write_text(inputs)
         bench = [str(binary), "bench.in"]
