@@ -6,7 +6,7 @@ Safe to interrupt and rerun: a session counts as done once all its timing rows a
 (timings.csv is written last), and half-written sessions are removed from test-subset-rest/ at start.
 
 From the repository root:
-    nohup .venv/bin/python evaluation/results/resume_test_subset.py > evaluation/results/llama.cpp/test-subset-rest.log 2>&1 &
+    nohup .venv/bin/python evaluation/results/resume_test_subset.py > evaluation/results/llama/test-subset-rest.log 2>&1 &
 """
 import sys
 from pathlib import Path
@@ -24,8 +24,8 @@ from ml.models import MODEL_TYPES  # noqa: E402
 # The original command: ml.main evaluate --app llama.cpp --data llama/results --prompt 512 --generate 128
 #   --steps 25 --initial 2 --seeds 3 --jobs 3 --model bayes-pairs no-hardware-gaussian-process sparse-bayes random
 #   --pretrained none no-hardware-interactions support-vector small-mlp hardware --output .../test-subset
-DONE = ROOT / "evaluation/results/llama.cpp/test-subset"
-OUT = ROOT / "evaluation/results/llama.cpp/test-subset-rest"
+DONE = ROOT / "evaluation/results/llama/test-subset"
+OUT = ROOT / "evaluation/results/llama/test-subset-rest"
 MODELS = ["bayes-pairs", "no-hardware-gaussian-process", "sparse-bayes", "random"]
 HISTORICAL = ["none", "no-hardware-interactions", "support-vector", "small-mlp", "hardware"]
 SEEDS, STEPS, INITIAL, JOBS = range(0, 3), 25, 2, 3
