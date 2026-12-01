@@ -41,14 +41,15 @@ docker run --rm -it --entrypoint bash -v ~/dphpc-data:/data dphpc26:cpu         
 # Inside the container: prepare the work folder (once per work folder / machine)
 runner setup --skip-train
 
-# Inside the container: run a session
-runner active-sampling --steps 10                             # cold start
-runner active-sampling --steps 10 --pretrained hardware       # transfer learning from the other machines
+# Inside the container: run a CPU session
+runner active-sampling --steps 10 --device cpu
+runner active-sampling --steps 10 --device cpu --pretrained hardware
 ```
 
 - `runner setup` detects the hardware (`system.json`), clones llama.cpp and downloads the GGUF weights; a repeated run reuses them.
 - `/data/llama/results/` must hold the historical benchmarks (flag values, pretraining).
 - After code changes: rebuild the image; cached layers mean only `ml/` and `runner.sh` are copied again.
+- Live builds use Clang for host code and Clang for GPU code on CUDA. For CUDA, use the [campaign toolchain](../clang-cuda/README.md#toolchain-what-is-needed-and-why) with the NVIDIA toolkit and a llama.cpp checkout prepared with `llama/clang-cuda.patch`. Pass that checkout with `--source` or set `LLAMA_CLANG_SRC`. Set `CUDA_HOME` or put the toolkit's `nvcc` on `PATH` so the sampler can locate the toolkit.
 
 | Option | Meaning |
 | --- | --- |
@@ -59,6 +60,7 @@ runner active-sampling --steps 10 --pretrained hardware       # transfer learnin
 | `--initial N` | Start builds before the local model takes over (default 2, minimum 2; counted in `--steps`): the pretrained model's top picks, or random without `--pretrained` |
 | `--seed` | Start builds and candidate search (default 0) |
 | `--device` | `cpu` or `cuda`; default: `cuda` if an NVIDIA GPU and the CUDA toolkit are found |
+| `--source` | llama.cpp source tree; defaults to `$LLAMA_CLANG_SRC` on CUDA when set, otherwise `<workdir>/llama.cpp` |
 | `--output` | Results folder; default `/data/llama/results` |
 | `--space` | JSON flag → allowed values, may include values never benchmarked; default: values in the results |
 
@@ -69,9 +71,9 @@ runner active-sampling --steps 10 --pretrained hardware       # transfer learnin
 
 ### GROMACS
 
-`--app gromacs` runs the same session for GROMACS (`ml/live_gromacs.py`). Each build is
-configured, compiled and benchmarked exactly like `gromacs/gromacs_gpu_bench-profile.py --no-profile`
-(same CMake settings, `mdrun` arguments, 1 warmup + 3 measured runs, `benchmark.json`), so the
+`--app gromacs` runs the same session for GROMACS (`ml/live_gromacs.py`). Each build uses the
+Clang CUDA setup of `gromacs/gromacs_gpu_bench-profile.py --cuda-compiler clang --no-profile`
+and the same `mdrun` arguments, 1 warmup + 3 measured runs, and `benchmark.json` format, so the
 session folders load as training data next to the campaign runs. Performance is ns/day.
 
 ```bash
@@ -92,12 +94,13 @@ Work folder (`--workdir`, default `$DATA_DIR` or `/data`); the paths can be over
 | --- | --- | --- |
 | `gromacs/gromacs-src/` | `--source` | GROMACS source tree (the campaigns used 2026.4) |
 | `gromacs/fftw-3.3.10.tar.gz` | `--fftw` | FFTW tarball, built by GROMACS for `GMX_FFT_LIBRARY=fftw3` |
+| `gromacs/cccl-3.4.3/` | `--cccl` | CCCL headers used by Clang CUDA. The `CCCL_DIR` environment variable also sets the path |
 | `gromacs/inputs/water_0096.tpr` | `--tpr` | benchmark input, made once with `gromacs/prepare_input.sh`; must be the same input as in the history |
 | `gromacs/flags.json` | — | flag catalog (read from `$DATA_DIR` if set) |
 | `gromacs/results/` | `--output` | session results (default) |
 
 - `--threads` (OpenMP threads of `mdrun` and build jobs, default: all available cores) is GROMACS-only.
-- Compiler: clang/clang++; `cuda` also needs `nvcc` (on `PATH` or `CUDACXX`).
+- The Clang CUDA toolchain also needs `libomp.so`, which must be discoverable by `clang++`.
 - `GMX_BUILD_OWN_FFTW` and `GMX_SIMD_ARM_SVE_LENGTH` are not tuning options: as in the harness, they follow from
   `GMX_FFT_LIBRARY` and from the CPU's SVE length. The loader leaves them out of the build configuration, so
   `predict`/`suggest` do not print them either. `CMAKE_CUDA_ARCHITECTURES` follows from the GPU, like for llama.cpp.

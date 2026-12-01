@@ -10,6 +10,7 @@ There is one benchmark, the same as in the history (see "The benchmark" below).
 Work folder layout (DATA_DIR, default /data); every path can be overridden:
   gromacs/gromacs-src/            GROMACS source tree (the campaigns used 2026.4)
   gromacs/fftw-3.3.10.tar.gz      FFTW tarball; GROMACS builds it for GMX_FFT_LIBRARY=fftw3
+  gromacs/cccl-3.4.3/           CCCL headers for Clang CUDA
   gromacs/inputs/water_0096.tpr   benchmark input (gromacs/prepare_input.sh)
   build/                          build directories, one per session
 """
@@ -28,7 +29,8 @@ from pathlib import Path
 from .load import DEFAULT
 from .load_gromacs import APPLICATION, CUDA_FLAGS, DERIVED_OPTIONS, HARNESS_OPTIONS
 from .live import write_json
-from .validation import compiler_flags
+from .live_clang import MANAGED_COMPILER_OPTIONS, cuda_configure_args, cuda_toolchain
+from .validation import CLANG_CUDA_FLAGS, compiler_flags
 
 
 UNIT = "ns/day"
@@ -54,7 +56,8 @@ FIXED_CMAKE = {"GMX_OPENMP": "ON", "GMX_MPI": "OFF", "GMX_HWLOC": "OFF", "GMX_NN
                "GMX_EXTERNAL_LAPACK": "OFF", "GMX_BUILD_UNITTESTS": "OFF", "GMXAPI": "OFF",
                "GMX_INSTALL_NBLIB_API": "OFF", "GMX_ENABLE_CCACHE": "OFF", "BUILD_TESTING": "OFF"}
 # Options that only exist for CUDA builds
-CUDA_OPTIONS = {"CMAKE_CUDA_ARCHITECTURES", "GMX_CUDA_NB_SINGLE_COMPILATION_UNIT", *CUDA_FLAGS}
+CUDA_OPTIONS = {"CMAKE_CUDA_ARCHITECTURES", "GMX_CUDA_NB_SINGLE_COMPILATION_UNIT", *CLANG_CUDA_FLAGS}
+MANAGED_OPTIONS = MANAGED_COMPILER_OPTIONS | {"GMX_CLANG_CUDA", *CUDA_FLAGS}
 # gmx --version line -> build.json build_facts key (what GROMACS really built)
 VERSION_FIELDS = {"GROMACS version": "gromacs_version", "Precision": "precision",
                   "SIMD instructions": "simd", "CPU FFT library": "cpu_fft",
@@ -87,15 +90,7 @@ def sve_bits():
         return None
 
 
-def find_cuda_compiler():
-    try:
-        executable = shlex.split(os.environ.get("CUDACXX", "nvcc"))[0]
-    except (IndexError, ValueError):
-        return None
-    return shutil.which(executable)
-
-
-def prepare(work, device, *, source=None, fftw=None, tpr=None, threads=None):
+def prepare(work, device, *, source=None, fftw=None, tpr=None, threads=None, cccl=None):
     """Check the work folder and toolchain once; return the benchmark context."""
     if device != DEVICE:
         raise ValueError(f"the GROMACS benchmark runs on --device {DEVICE}, got {device!r}")
@@ -103,6 +98,7 @@ def prepare(work, device, *, source=None, fftw=None, tpr=None, threads=None):
     source = Path(source or folder / "gromacs-src").expanduser().resolve()
     fftw = Path(fftw or folder / "fftw-3.3.10.tar.gz").expanduser().resolve()
     tpr = Path(tpr or folder / "inputs" / INPUT).expanduser().resolve()
+    cccl = Path(cccl or os.environ.get("CCCL_DIR") or folder / "cccl-3.4.3").expanduser().resolve()
     problems = []
     if not (source / "CMakeLists.txt").is_file():
         problems.append(f"GROMACS source tree missing: {source} (pass --source)")
@@ -112,16 +108,24 @@ def prepare(work, device, *, source=None, fftw=None, tpr=None, threads=None):
         problems.append(f"benchmark input missing: {tpr} (make it with gromacs/prepare_input.sh, or pass --tpr)")
     if not shutil.which("clang") or not shutil.which("clang++"):
         problems.append("clang and clang++ are required")
-    if device == "cuda" and not find_cuda_compiler():
-        problems.append("CUDA builds require nvcc on PATH or CUDACXX=/absolute/path/to/nvcc")
+    if device == "cuda" and not (cccl / "cub" / "cub").is_dir():
+        problems.append(f"CCCL source tree missing: {cccl} (pass --cccl or set CCCL_DIR)")
     if problems:
         raise ValueError("cannot run GROMACS live sampling:\n  " + "\n  ".join(problems))
     threads = threads or available_cores()
     if threads <= 0:
         raise ValueError("threads must be positive")
-    return {"source": source, "fftw": fftw, "fftw_md5": hashlib.md5(fftw.read_bytes()).hexdigest(),
-            "tpr": tpr, "tpr_sha256": sha256_file(tpr), "nsteps": NSTEPS, "threads": threads,
-            "workers": threads}
+    context = {"source": source, "fftw": fftw, "fftw_md5": hashlib.md5(fftw.read_bytes()).hexdigest(),
+               "tpr": tpr, "tpr_sha256": sha256_file(tpr), "nsteps": NSTEPS, "threads": threads,
+               "workers": threads}
+    if device == "cuda":
+        toolchain = cuda_toolchain()
+        libomp = subprocess.run([toolchain[0], "-print-file-name=libomp.so"], capture_output=True,
+                                text=True, check=True).stdout.strip()
+        if not Path(libomp).is_file():
+            raise ValueError("GROMACS Clang CUDA builds require clang++ to find libomp.so")
+        context.update(cuda_toolchain=toolchain, cccl=cccl, libomp=libomp)
+    return context
 
 
 def workload(context):
@@ -134,9 +138,11 @@ def sampling_space(values, device, hardware=None):
 
     CMAKE_CUDA_ARCHITECTURES follows from the GPU (load_gromacs.HARDWARE_DETERMINED).
     """
-    values = {name: list(choices) for name, choices in values.items() if name not in DERIVED_OPTIONS}
+    values = {name: list(choices) for name, choices in values.items()
+              if name not in DERIVED_OPTIONS and name not in MANAGED_OPTIONS}
     if device == "cuda":
         values["GMX_GPU"] = ["CUDA"]
+        values["gpu_compiler"] = ["clang"]
     else:
         values = {name: choices for name, choices in values.items() if name not in CUDA_OPTIONS}
         values["GMX_GPU"] = ["OFF"]
@@ -148,18 +154,19 @@ def sampling_space(values, device, hardware=None):
 
 
 def split_config(config):
-    """(CMake definitions, derived definitions, compiler flags, nvcc flags) of one configuration."""
+    """(CMake definitions, derived definitions, host and CUDA Clang flags) of a build."""
     compiler = compiler_flags(APPLICATION)
     cmake, flags, cuda = {}, [], []
     cpu_build = str(config.get("GMX_GPU", "OFF")).upper() == "OFF"
     for name, value in config.items():
         value = str(value)
-        if value == DEFAULT or name in DERIVED_OPTIONS or (cpu_build and name in CUDA_OPTIONS):
+        if (value == DEFAULT or name in DERIVED_OPTIONS or name in MANAGED_OPTIONS
+                or (cpu_build and name in CUDA_OPTIONS)):
             continue
         if name == "compiler":
             if value != "clang":
                 raise ValueError(f"live GROMACS builds use clang, not {value}")
-        elif name in CUDA_FLAGS:
+        elif name in CLANG_CUDA_FLAGS:
             cuda.append(value)
         elif name in compiler:
             flags.append(value)
@@ -194,8 +201,16 @@ def commands(config, context, build, device="cuda"):
         configure.extend([f"-DGMX_BUILD_OWN_FFTW_URL={context['fftw']}",
                           f"-DGMX_BUILD_OWN_FFTW_MD5={context['fftw_md5']}"])
     if device == "cuda":
-        configure.extend(["-DCMAKE_CUDA_HOST_COMPILER=clang++",
-                          "-DCMAKE_CUDA_FLAGS=" + " ".join(["-lineinfo", *cuda])])
+        if not (arch := cmake.get("CMAKE_CUDA_ARCHITECTURES")):
+            raise ValueError("cannot determine the CUDA architecture of the target GPU")
+        arch = arch.split(";")[0].split("-")[0]
+        cccl = context["cccl"]
+        cuda_options = [*(f"-I{cccl / part}" for part in ("cub", "thrust", "libcudacxx/include")),
+                        "-DCCCL_DISABLE_NVFP4_SUPPORT", "-DCCCL_DISABLE_NVFP6_SUPPORT",
+                        "-DCCCL_DISABLE_NVFP8_SUPPORT"]
+        configure.extend(cuda_configure_args(context["cuda_toolchain"], arch, cuda, extra_flags=cuda_options))
+        configure.extend(["-DGMX_CLANG_CUDA=ON", "-DOpenMP_CUDA_FLAGS=-fopenmp=libomp",
+                          "-DOpenMP_CUDA_LIB_NAMES=omp", f"-DOpenMP_omp_LIBRARY={context['libomp']}"])
     compile_command = ["cmake", "--build", str(build), "--target", "gmx", "-j", str(context["workers"])]
     return configure, compile_command, cmake, derived, flags, cuda
 
@@ -287,19 +302,23 @@ def benchmark(config, context, build, output, system, device="cuda", *, timings=
     (output / "source.yml").write_text("project_name: gromacs\n")
     try:
         configure, compile_command, cmake, derived, flags, cuda = commands(config, context, build, device)
+        # The loader reads the flattened options from this field.
+        options = {**cmake, **derived, "compiler": "clang"}
+        tuned_flags = set(compiler_flags(APPLICATION))
+        if device == "cuda":
+            options["gpu_compiler"] = "clang"
+            tuned_flags.update(CLANG_CUDA_FLAGS)
+        options.update({k: str(v) for k, v in config.items() if k in tuned_flags and str(v) != DEFAULT})
         record.update(cmake_definitions_in_order=[f"-D{k}={v}" for k, v in {**cmake, **derived}.items()],
                       cmake=cmake, compiler_flags=flags, cuda_flags=cuda,
-                      # options = the build as one flat dict, read by ml/load_gromacs.py
-                      options={**cmake, **derived, "compiler": "clang",
-                               **{k: str(v) for k, v in config.items() if str(v) != DEFAULT and (
-                                   k in compiler_flags(APPLICATION) or (k in CUDA_FLAGS and cuda))}},
-                      configure_command=configure, build_command=compile_command)
+                      options=options, configure_command=configure, build_command=compile_command)
         write_json(output / "build.json", record)
         # Fresh tree each time: a reused tree can keep a stale gmx next to a new gmx_d.
         shutil.rmtree(build, ignore_errors=True)
         # The bundled FFTW build reads CFLAGS etc. from the environment: keep it clean
         environment = {name: value for name, value in os.environ.items()
                        if name not in {"CFLAGS", "CXXFLAGS", "CPPFLAGS", "LDFLAGS"}}
+        environment.update(CC="clang", CXX="clang++")
         with (output / "build.log").open("w") as log:
             for key, command in (("configure_seconds", configure), ("compile_seconds", compile_command)):
                 print("+", shlex.join(command), flush=True)

@@ -50,7 +50,7 @@ from .validation import flag_catalog
 # Live build + benchmark module per application
 LIVE = {LLAMA: live_llama, GROMACS: live_gromacs}
 # Options of GROMACS live sampling only
-GROMACS_LIVE_OPTIONS = ("source", "fftw", "tpr", "threads")
+GROMACS_LIVE_OPTIONS = ("fftw", "tpr", "threads", "cccl")
 
 
 def model_path(models, app, kind="hardware"):
@@ -262,13 +262,15 @@ def simulate(args):
 def active_sampling(args, *, evaluation=False):
     app = args.app or LLAMA
     system = json.loads(Path(args.system).read_text()) if args.system else discover()
-    options = {}
+    source = getattr(args, "source", None)
+    options = {"source": source} if source is not None else {}
     if app == GROMACS:
         # One benchmark with a fixed device, the same as in the history (live_gromacs.py)
         if args.device not in (None, live_gromacs.DEVICE):
             raise ValueError(f"the GROMACS benchmark runs on --device {live_gromacs.DEVICE}, got {args.device}")
         device = live_gromacs.DEVICE
-        options = {name: getattr(args, name) for name in GROMACS_LIVE_OPTIONS if getattr(args, name) is not None}
+        options.update({name: getattr(args, name) for name in GROMACS_LIVE_OPTIONS
+                        if getattr(args, name, None) is not None})
     else:
         device = args.device or detect_device(hardware_features(system))
     table = load_table(args.data, app, skip_invalid_json=True,
@@ -401,13 +403,15 @@ def main():
                                     help="llama.cpp generated tokens to select (default: 128)")
     for command in ("active-sampling", "evaluate"):
         command_parser = sub.choices[command]
+        command_parser.add_argument("--source", help="live source tree (defaults: $LLAMA_CLANG_SRC for llama.cpp CUDA "
+                                                    "if set, <workdir>/llama.cpp, or <workdir>/gromacs/gromacs-src)")
         group = command_parser.add_argument_group("GROMACS live sampling")
-        group.add_argument("--source", help="GROMACS source tree (default: <workdir>/gromacs/gromacs-src)")
         group.add_argument("--fftw", help="FFTW tarball (default: <workdir>/gromacs/fftw-3.3.10.tar.gz)")
         group.add_argument("--tpr", help="benchmark input, the same as in the history "
                                          "(default: <workdir>/gromacs/inputs/water_0096.tpr)")
         group.add_argument("--threads", type=int, help="OpenMP threads of mdrun and build jobs "
                                                         "(default: all available cores)")
+        group.add_argument("--cccl", help="Clang CUDA CCCL headers (default: $CCCL_DIR or <workdir>/gromacs/cccl-3.4.3)")
 
     args = parser.parse_args()
     if hasattr(args, "prompt"):
@@ -416,9 +420,11 @@ def main():
         live = args.command == "active-sampling" or (args.command == "evaluate" and args.mode == "live")
         if live and (args.app or LLAMA) == LLAMA and (args.prompt, args.generate) != (512, 128):
             parser.error("live sampling uses pp512/tg128; require --prompt 512 --generate 128")
+        if getattr(args, "source", None) is not None and (not live or (args.app or LLAMA) not in LIVE):
+            parser.error("--source requires live sampling with llama.cpp or GROMACS")
         if ((not live or args.app != GROMACS) and
                 any(getattr(args, name, None) is not None for name in GROMACS_LIVE_OPTIONS)):
-            parser.error("--source, --fftw, --tpr and --threads require live sampling with --app gromacs")
+            parser.error("--fftw, --tpr, --threads and --cccl require live sampling with --app gromacs")
         if getattr(args, "threads", None) is not None and args.threads <= 0:
             parser.error("--threads must be positive")
     if args.command == "predict" and args.space and (args.search != "bounded" or args.model == "random"):

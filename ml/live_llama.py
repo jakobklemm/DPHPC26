@@ -12,14 +12,17 @@ Work folder layout (container setup creates it; DATA_DIR, default /data):
 import json
 import math
 import os
+import re
 import shlex
 import subprocess
 import time
+from pathlib import Path
 
 from .load import DEFAULT
 from .load_llama import APPLICATION, performance
 from .live import write_json
-from .validation import compiler_flags
+from .live_clang import MANAGED_COMPILER_OPTIONS, cuda_configure_args, cuda_toolchain
+from .validation import CLANG_CUDA_FLAGS, compiler_flags
 
 
 GGUF_NAME = "qwen2.5-3b-instruct-q4_k_m.gguf"
@@ -28,12 +31,22 @@ RESULTS = "llama"   # results folder: <workdir>/llama/results
 WORKLOAD = json.dumps([[0, 128], [512, 0]])  # pp512/tg128, as the loader writes it
 
 
-def prepare(work, device):
-    """The work folder holds the source and the weights; the benchmark context is the folder itself."""
-    if not (work / "llama.cpp" / "CMakeLists.txt").is_file() or not (work / "gguf" / GGUF_NAME).is_file():
-        raise ValueError(f"llama.cpp source or gguf/{GGUF_NAME} missing in {work}; "
-                         "run container setup or pass --workdir")
-    return work
+def prepare(work, device, *, source=None):
+    if source is None and device == "cuda":
+        source = os.environ.get("LLAMA_CLANG_SRC")
+    source = Path(source or work / "llama.cpp").expanduser().resolve()
+    model = work / "gguf" / GGUF_NAME
+    if not (source / "CMakeLists.txt").is_file() or not model.is_file():
+        raise ValueError(f"llama.cpp source at {source} or model at {model} missing; "
+                         "run container setup or pass --workdir and --source")
+    context = {"source": source, "model": model}
+    if device == "cuda":
+        cmake = source / "ggml" / "src" / "ggml-cuda" / "CMakeLists.txt"
+        if not cmake.is_file() or 'CMAKE_CUDA_COMPILER_ID STREQUAL "Clang"' not in cmake.read_text():
+            raise ValueError("live CUDA sampling requires a llama.cpp tree with llama/clang-cuda.patch; "
+                             "pass the prepared checkout with --source")
+        context["cuda_toolchain"] = cuda_toolchain()
+    return context
 
 
 def workload(context):
@@ -42,11 +55,15 @@ def workload(context):
 
 def sampling_space(values, device, hardware=None):
     """Keep learned tuning choices, but fix the backend for this session."""
-    values = {name: list(choices) for name, choices in values.items()}
+    values = {name: list(choices) for name, choices in values.items()
+              if name not in MANAGED_COMPILER_OPTIONS}
     if device == "cpu":
         values = {name: choices for name, choices in values.items()
                   if not name.startswith(("CMAKE_CUDA_", "GGML_CUDA_", "CMAKE_VULKAN_",
-                                          "GGML_VULKAN_", "GGML_VK_"))}
+                                          "GGML_VULKAN_", "GGML_VK_", "cuda:"))}
+    else:
+        values["gpu_compiler"] = ["clang"]
+    values.update(CMAKE_C_COMPILER=["clang"], CMAKE_CXX_COMPILER=["clang++"])
     values.update(GGML_CPU=["ON"], GGML_CUDA=["ON" if device == "cuda" else "OFF"],
                   GGML_VULKAN=["OFF"], GGML_HIP=["OFF"], GGML_SYCL=["OFF"], GGML_METAL=["OFF"])
     return values
@@ -61,17 +78,19 @@ def build_jobs():
         return os.cpu_count() or 1
 
 
-def commands(config, data, build, device="cuda"):
+def commands(config, context, build, device="cuda"):
     compiler = compiler_flags(APPLICATION)
     cmake = {name: str(value) for name, value in config.items()
-             if name not in compiler and value != DEFAULT}
+             if name not in compiler and name not in MANAGED_COMPILER_OPTIONS
+             and name not in CLANG_CUDA_FLAGS and value != DEFAULT}
     flags = [str(value) for name, value in config.items()
              if name in compiler and value != DEFAULT]
+    cuda_flags = []
     # Match llama_gpu_bench-profile.py, called by the training-data subset runner.
     optimization = [] if any(flag.startswith("-O") for flag in flags) else ["-O3"]
     release_flags = " ".join(["-g", "-DNDEBUG", *optimization, *flags])
     # fresh_args = ["--fresh"] if DEFAULT in config.values() else []
-    configure = ["cmake", "-S", str(data / "llama.cpp"), "-B", str(build),
+    configure = ["cmake", "-S", str(context["source"]), "-B", str(build),
                  "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_C_COMPILER=clang",
                  "-DCMAKE_CXX_COMPILER=clang++", f"-DCMAKE_C_FLAGS_RELEASE={release_flags}",
                  f"-DCMAKE_CXX_FLAGS_RELEASE={release_flags}",
@@ -79,15 +98,25 @@ def commands(config, data, build, device="cuda"):
                  "-DLLAMA_BUILD_SERVER=OFF"]
     configure.extend(f"-D{name}={value}" for name, value in cmake.items())
     if device == "cuda":
-        configure.extend(["-DCMAKE_CUDA_HOST_COMPILER=clang++", "-DCMAKE_CUDA_FLAGS=-lineinfo"])
+        cuda_flags = [str(value) for name, value in config.items()
+                      if name in CLANG_CUDA_FLAGS and value != DEFAULT]
+        if not (arch := cmake.get("CMAKE_CUDA_ARCHITECTURES")):
+            raise ValueError("cannot determine the CUDA architecture of the target GPU")
+        arch = arch.split(";")[0].split("-")[0]
+        # ggml uses the architecture-specific targets for Blackwell.
+        if re.fullmatch(r"12[0-9]", arch):
+            arch += "a"
+        toolchain = context["cuda_toolchain"]
+        configure.extend(cuda_configure_args(toolchain, arch, cuda_flags,
+                                             extra_flags=[f"-I{toolchain[1] / 'include' / 'cccl'}"]))
     compile_command = ["cmake", "--build", str(build), "--target", "llama-bench", "-j", str(build_jobs())]
-    benchmark = [str(build / "bin" / "llama-bench"), "-m", str(data / "gguf" / GGUF_NAME),
+    benchmark = [str(build / "bin" / "llama-bench"), "-m", str(context["model"]),
                  "-ngl", "99" if device == "cuda" else "0",
                  "-p", "512", "-n", "128", "-r", "3", "-o", "json"]
-    return configure, compile_command, benchmark, flags
+    return configure, compile_command, benchmark, cmake, flags, cuda_flags
 
 
-def benchmark(config, data, build, output, system, device="cuda", *, timings=None):
+def benchmark(config, context, build, output, system, device="cuda", *, timings=None):
     timings = timings if timings is not None else {}
     timings.update(configure_seconds=None, compile_seconds=None, benchmark_execution_seconds=None)
 
@@ -98,18 +127,19 @@ def benchmark(config, data, build, output, system, device="cuda", *, timings=Non
         finally:
             timings[key] = time.perf_counter() - start
 
-    configure, compile_command, bench, flags = commands(config, data, build, device)
     record = {"run_id": f"{output.parent.name}-{output.name}", "config": config,
-              "device": device, "source": str(data / "llama.cpp"), "model": str(data / "gguf" / GGUF_NAME),
-              "cmake_definitions_in_order": [f"-D{k}={v}" for k, v in config.items()
-                                             if k not in compiler_flags(APPLICATION) and v != DEFAULT],
-              "compiler_flags": flags, "configure_command": configure,
-              "build_command": compile_command, "build_jobs": int(compile_command[-1]),
-              "benchmark_command": bench, "status": "running"}
+              "device": device, "source": str(context["source"]), "model": str(context["model"]),
+              "status": "running"}
     write_json(output / "system.json", system)
     (output / "source.yml").write_text("project_name: llama.cpp\n")
-    write_json(output / "build.json", record)
     try:
+        configure, compile_command, bench, cmake, flags, cuda_flags = commands(config, context, build, device)
+        record.update(cmake_definitions_in_order=[f"-D{k}={v}" for k, v in cmake.items()],
+                      compiler_flags=flags, configure_command=configure, build_command=compile_command,
+                      build_jobs=int(compile_command[-1]), benchmark_command=bench)
+        if device == "cuda":
+            record.update(cuda_compiler="clang", cuda_flags=cuda_flags)
+        write_json(output / "build.json", record)
         build_start = time.perf_counter()
         with (output / "build.log").open("w") as log:
             for key, command in (("configure_seconds", configure), ("compile_seconds", compile_command)):
