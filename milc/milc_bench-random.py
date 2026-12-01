@@ -11,7 +11,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from filter_milc_performance_flags import cpu_info, filter_catalog
+from filter_milc_performance_flags import cpu_info, cpu_model_name, filter_catalog
 
 ROOT = Path(__file__).resolve().parent
 SEED = 20261021
@@ -41,11 +41,13 @@ def configuration(base, changes):
 
 def sweep_configurations(options):
     """Baseline, then every alternative value alone, to show that each flag changes the code. The
-    compiler flags are repeated with AVX2, for this CPU and under each LTO mode."""
+    compiler flags are repeated with AVX2 (x86) or -mcpu=native (ARM), for this CPU and under each
+    LTO mode."""
     base, catalogs, candidates = space(options)
     groups = [[]] + [[((k, n), v)] for k, n in candidates for v in catalogs[k][n][1:]]
-    for name, value in (("-march", "-march=x86-64-v3"), ("-march", "-march=native"),
-                        ("-flto", "-flto=thin"), ("-flto", "-flto=full")):
+    pairs = (("-march", "-march=x86-64-v3"), ("-march", "-march=native"), ("-mcpu", "-mcpu=native"),
+             ("-flto", "-flto=thin"), ("-flto", "-flto=full"))
+    for name, value in ((n, v) for n, v in pairs if n in options["compiler"]):  # x86 plans unchanged
         groups += [[(("compiler_flags", name), value), (("compiler_flags", n), v)]
                    for n in options["compiler"] if n != name for v in options["compiler"][n][1:]]
     seen = []
@@ -132,9 +134,7 @@ def main():
     save_json(settings_file, settings)
     system_file = results / "host-system-cpu.json"
     if not system_file.exists():
-        lscpu = subprocess.check_output(["lscpu"], text=True)
-        model = next((l.partition(":")[2].strip() for l in lscpu.splitlines()
-                      if l.lower().startswith("model name")), "")
+        model = cpu_model_name()
         save_json(system_file, {
             "CPU Info": {"Architecture": architecture, "Model Name": model, "Flags": sorted(features)},
             "Compilers": {"c": {"clang": "installed"}, "cxx": {"clang++": "installed"}},
