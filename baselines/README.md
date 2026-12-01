@@ -133,7 +133,7 @@ clang campaign build uses.
 ## Benchmark (unchanged, so results compare with the campaigns)
 
 - MILC: thermalized 16^4 lattice, 1 trajectory of 10 MD steps, 1 warmup (QUDA autotuning) + 3 measured runs,
-  OpenMP threads = physical cores of the job (`milc/milc_gpu_bench-profile.py` on branch `milc-cluster`).
+  OpenMP threads = physical cores of the job (`milc/milc_gpu_bench-profile.py`).
 - GROMACS: `water_0096.tpr`, 50000 steps, GPU-resident (`-nb gpu -pme gpu -bonded cpu -update gpu`),
   `-resethway -notunepme`, 1 warmup + 3 measured runs (`gromacs/gromacs_gpu_bench-profile.py`).
 - Two separate builds per GPU (noise between builds), results in `<app>/results/<gpu>-doc-baseline-{nvcc,clang}/`.
