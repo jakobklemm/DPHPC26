@@ -53,7 +53,16 @@ NO_EFFECT = {
 
 
 def cpu_info():
+    architecture = platform.machine().lower()
     if platform.system() == "Darwin":  # no lscpu on macOS
+        if architecture in X86:
+            output = subprocess.run(["sysctl", "-n", "machdep.cpu.features", "machdep.cpu.leaf7_features"],
+                                    capture_output=True, text=True).stdout
+            aliases = {"sse3": "pni", "avx1_0": "avx"}
+            features = {aliases.get(flag, flag) for flag in output.lower().replace(".", "_").split()}
+            if not features:
+                raise RuntimeError("sysctl machdep.cpu did not report CPU features")
+            return architecture, features
         features = set()
         for line in subprocess.check_output(["sysctl", "hw.optional"], text=True).splitlines():
             key, _, value = line.partition(":")
@@ -62,15 +71,15 @@ def cpu_info():
                 features.update(names)
         if not features:
             raise RuntimeError("sysctl hw.optional did not report CPU features")
-        return platform.machine().lower(), features
+        return architecture, features
     features = set()
     for line in subprocess.check_output(["lscpu"], text=True).splitlines():
         key, _, value = line.partition(":")
-        if key.strip().lower() == "flags":
+        if key.strip().lower() in {"flags", "features"}:
             features.update(value.lower().split())
     if not features:
         raise RuntimeError("lscpu did not report CPU flags")
-    return platform.machine().lower(), features
+    return architecture, features
 
 
 def cpu_model_name():

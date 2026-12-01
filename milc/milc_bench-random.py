@@ -47,7 +47,7 @@ def sweep_configurations(options):
     groups = [[]] + [[((k, n), v)] for k, n in candidates for v in catalogs[k][n][1:]]
     pairs = (("-march", "-march=x86-64-v3"), ("-march", "-march=native"), ("-mcpu", "-mcpu=native"),
              ("-flto", "-flto=thin"), ("-flto", "-flto=full"))
-    for name, value in ((n, v) for n, v in pairs if n in options["compiler"]):  # x86 plans unchanged
+    for name, value in ((n, v) for n, v in pairs if v in options["compiler"].get(n, ())):
         groups += [[(("compiler_flags", name), value), (("compiler_flags", n), v)]
                    for n in options["compiler"] if n != name for v in options["compiler"][n][1:]]
     seen = []
@@ -103,6 +103,7 @@ def main():
     p.add_argument("--threads", type=positive_int, default=8)
     p.add_argument("--steps", type=positive_int, default=10)
     p.add_argument("--repetitions", type=positive_int, default=5)
+    p.add_argument("--stop-file", type=Path, help="stop between configurations when this file exists")
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
     results = args.results_dir.resolve()
@@ -140,6 +141,8 @@ def main():
             "Compilers": {"c": {"clang": "installed"}, "cxx": {"clang++": "installed"}},
             "GPU Backends": {}, "Accelerators": {"Accelerators": {}}})
     for index, item in enumerate(plan):
+        if args.stop_file is not None and args.stop_file.exists():
+            return 0
         previous = records[index] if index < len(records) else None
         if previous and previous["status"] == "completed":
             continue

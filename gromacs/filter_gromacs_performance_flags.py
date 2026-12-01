@@ -124,7 +124,17 @@ def profile_prerequisite_error(device, cpu_perf=True):
 
 def cpu_info() -> tuple[str, set[str]]:
     """Read the full CPU feature set."""
+    architecture = platform.machine().lower()
     if platform.system() == "Darwin":   # no lscpu on macOS
+        if architecture in X86:
+            output = subprocess.run(["sysctl", "-n", "machdep.cpu.features", "machdep.cpu.leaf7_features"],
+                                    capture_output=True, text=True).stdout
+            features = set(output.lower().replace(".", "_").split())
+            if not features:
+                raise RuntimeError("sysctl machdep.cpu did not report CPU features")
+            if "avx1_0" in features:
+                features.add("avx")
+            return architecture, features
         output = subprocess.check_output(["sysctl", "hw.optional"], text=True)
         features = set()
         for line in output.splitlines():
@@ -134,7 +144,7 @@ def cpu_info() -> tuple[str, set[str]]:
                 features.update(names)
         if not features:
             raise RuntimeError("sysctl hw.optional did not report CPU features")
-        return platform.machine().lower(), features
+        return architecture, features
     output = subprocess.check_output(["lscpu"], text=True)
     features = set()
     for line in output.splitlines():
@@ -143,7 +153,7 @@ def cpu_info() -> tuple[str, set[str]]:
             features.update(value.lower().split())
     if not features:
         raise RuntimeError("lscpu did not report CPU flags/features")
-    return platform.machine().lower(), features
+    return architecture, features
 
 
 def cpu_model_name() -> str:

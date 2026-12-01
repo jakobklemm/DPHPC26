@@ -11,19 +11,27 @@ set -euo pipefail
 GMX="$1"
 SIZE="${2:-0096}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-OUT="$(realpath -m "${3:-$HERE/bench.tpr}")"
-DL="$HERE/download"
+OUT="${3:-$HERE/bench.tpr}"
+DL="${GROMACS_DOWNLOAD_DIR:-$HERE/download}"
 SRC="$DL/water-cut1.0_GMX50_bare/$SIZE"
 WATER_SHA256="2219c10acb97787f80f6638132bad3ff2ca1e68600eef1bc8b89d9560e74c66a"
 
 mkdir -p "$DL"
-if [ ! -f "$DL/water_GMX50_bare.tar.gz" ]; then
-    curl -sSfL -o "$DL/water_GMX50_bare.tar.gz" https://ftp.gromacs.org/pub/benchmarks/water_GMX50_bare.tar.gz
+checksum=(sha256sum)
+command -v sha256sum >/dev/null || checksum=(shasum -a 256)
+archive="$DL/water_GMX50_bare.tar.gz"
+if [ ! -f "$archive" ]; then
+    curl -sSfL -o "$archive.part" https://ftp.gromacs.org/pub/benchmarks/water_GMX50_bare.tar.gz
+    printf '%s  %s\n' "$WATER_SHA256" "$archive.part" | "${checksum[@]}" -c -
+    mv -f "$archive.part" "$archive"
+else
+    printf '%s  %s\n' "$WATER_SHA256" "$archive" | "${checksum[@]}" -c -
 fi
-echo "$WATER_SHA256  $DL/water_GMX50_bare.tar.gz" | sha256sum -c -
-[ -d "$SRC" ] || tar -xzf "$DL/water_GMX50_bare.tar.gz" -C "$DL"
+if [ ! -s "$SRC/conf.gro" ] || [ ! -s "$SRC/topol.top" ]; then
+    tar -xzf "$archive" -C "$DL"
+fi
 
 "$GMX" grompp -f "$HERE/bench.mdp" -c "$SRC/conf.gro" -p "$SRC/topol.top" \
     -o "$OUT" -po "$DL/mdout_$SIZE.mdp" -maxwarn 0 > "$DL/grompp_$SIZE.log" 2>&1
 echo "water_GMX50_bare/$SIZE" > "$OUT.info"
-(cd "$(dirname "$OUT")" && sha256sum "$(basename "$OUT")") | tee "$OUT.sha256"
+(cd "$(dirname "$OUT")" && "${checksum[@]}" "$(basename "$OUT")") | tee "$OUT.sha256"

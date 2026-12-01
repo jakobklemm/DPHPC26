@@ -206,6 +206,7 @@ def main():
                         help="hpcprof without hpcstruct (gpu-metrics.json only needs run totals)")
     common.add_argument("--no-profile", action="store_true",
                         help="benchmark only: no perf, no HPCToolkit (implies both --skip-* options)")
+    common.add_argument("--stop-file", type=Path, help="stop between configurations when this file exists")
     common.add_argument("--dry-run", action="store_true")
     commands.add_parser("sweep", parents=[common], help="Baseline + each non-baseline value alone")
     subset = commands.add_parser("subset", parents=[common], help="Random N-option subsets")
@@ -320,6 +321,8 @@ def main():
             ]
         save_json(system_file, system)
     for index in range(len(plan)):
+        if args.stop_file is not None and args.stop_file.exists():
+            return 0
         if index < len(records) and records[index]["status"] == "completed":
             directory = results / records[index]["results_directory"]
             required = ["benchmark.json", "build.json"] + (["benchmark-cpu.json"] if cpu_tpr else [])
