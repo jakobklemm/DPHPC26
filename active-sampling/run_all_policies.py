@@ -53,6 +53,11 @@ class FrozenPoolPredictions:
         return np.asarray([self.values[self.key(build)] for build in builds]).T
 
 
+def is_gpu(platforms):
+    """GPU platforms are named "<CPU> + <GPU> device" (ml.load.platform_name), CPU-only ones by the CPU alone."""
+    return platforms.str.contains(' + ', regex=False)
+
+
 def run_case(local, pool, source, source_name, steps, initial, seed, compact):
     if compact:
         from compact_bayes import activate
@@ -123,6 +128,10 @@ def main():
     parser.add_argument('--gpu-compiler', choices=['clang'],
                         help='on CUDA platforms keep only builds whose GPU code this compiler built '
                              '(nvcc builds pass the flags to the CPU code only); CPU platforms are kept')
+    parser.add_argument('--train-on', choices=['all', 'gpu'], default='all',
+                        help='platforms the historical models are fitted on, always without the target: '
+                             'all (default) or only GPU platforms ("<CPU> + <GPU> device"); '
+                             'every platform stays a target')
     parser.add_argument('--seeds', type=int, default=3,
                         help='cold-start sessions per policy; historical policies run once')
     parser.add_argument('--steps', type=int, default=25)
@@ -182,6 +191,8 @@ def main():
     sources = args.pretrained or ['none'] + [m for m in MODEL_TYPES if m != 'random']
     if any(s != 'none' for s in sources) and platforms < 2:
         parser.error('historical fitting requires data from at least two platforms')
+    if args.train_on == 'gpu' and not is_gpu(table.platform).any():
+        parser.error('--train-on gpu: the data has no GPU platform')
 
     # A sidecar prevents resuming an output with different data or sampling rules.
     canonical = table.reindex(columns=sorted(table.columns)).sort_values(
@@ -190,6 +201,7 @@ def main():
                 **({} if args.app == 'llama.cpp' else {'application': args.app}),
                 **({'excluded_platforms': sorted(args.exclude_platform)} if args.exclude_platform else {}),
                 **({'gpu_compiler': args.gpu_compiler} if args.gpu_compiler else {}),
+                **({'train_on': args.train_on} if args.train_on != 'all' else {}),
                 'initial': args.initial, 'prompt': args.prompt, 'generate': args.generate,
                 # Start builds: the pretrained model's top picks (earlier outputs: half random)
                 'start': 'pretrained-top-initial',
@@ -225,7 +237,14 @@ def main():
                     continue
                 prior = None
                 if source_name != 'none':
-                    training = app_options(table[table.platform != platform])
+                    training = table[table.platform != platform]
+                    if args.train_on == 'gpu':
+                        training = training[is_gpu(training.platform)]
+                    if training.empty:
+                        print(f'{platform}: no other GPU platform to fit historical={source_name} on: skipped',
+                              flush=True)
+                        continue
+                    training = app_options(training)
                     prior = FrozenPoolPredictions(MODEL_TYPES[source_name]().fit(training), pool)
                 print(f'{platform}: historical={source_name}, {len(pending)} sessions', flush=True)
                 results = parallel(delayed(run_case)(local, pool, prior, source_name,

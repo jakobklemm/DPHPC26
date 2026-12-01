@@ -207,6 +207,8 @@ def parse_run(files, app=None):
         return None
     if getattr(APPS[app], "excluded", lambda build: False)(build):
         return None
+    # an application may complete what its harness left out of system.json (load_warpx.system_info)
+    system = getattr(APPS[app], "system_info", lambda system, build: system)(system, build)
     benchmark = json.loads(files["benchmark.json"])
     row = {
         "run_id": build.get("run_id", ""),
