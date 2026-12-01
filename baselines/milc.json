@@ -1,0 +1,156 @@
+{
+  "application": "MILC su3_rhmd_hisq (ks_imp_rhmc) with QUDA",
+  "versions": {
+    "milc": "551dc47950876bda2ff784dde86eff0d861b6997",
+    "quda": "af7e15080"
+  },
+  "status": "documented configuration only; not built or measured yet (2026-12-01)",
+  "sources": {
+    "quda_for_milc": "https://github.com/lattice/quda/wiki/MILC-with-QUDA",
+    "milc_build_script": "https://github.com/milc-qcd/milc_qcd/blob/develop/ks_imp_rhmc/compile_su3_rhmd_hisq_quda.sh",
+    "milc_makefile_defaults": "milc_qcd Makefile at 551dc479: COMPILER ?= gnu, OPT ?= -O3 -g",
+    "quda_release_flags": "quda CMakeLists.txt + lib/targets/cuda/target_cuda.cmake at af7e150",
+    "quda_runtime": "https://github.com/lattice/quda/wiki/QUDA-Environment-Variables",
+    "not_used_cmake_route": "https://github.com/milc-qcd/milc_qcd/blob/develop/README_CMAKE.md (PRECISION=1 example, no build type -> no -O)"
+  },
+  "documented_multi_node": {
+    "quda_cmake": [
+      "-DCMAKE_BUILD_TYPE=RELEASE",
+      "-DQUDA_GPU_ARCH=sm_XX",
+      "-DQUDA_DIRAC_DEFAULT_OFF=ON",
+      "-DQUDA_DIRAC_STAGGERED=ON",
+      "-DQUDA_QMP=ON",
+      "-DQUDA_QIO=ON",
+      "-DQUDA_DOWNLOAD_USQCD=ON"
+    ],
+    "milc_make": {
+      "MY_CC": "mpicc",
+      "MY_CXX": "mpicxx",
+      "WANTQUDA": "true",
+      "WANT_FN_CG_GPU": "true",
+      "WANT_FL_GPU": "true",
+      "WANT_GF_GPU": "true",
+      "WANT_FF_GPU": "true",
+      "WANT_GA_GPU": "true",
+      "WANT_MIXED_PRECISION_GPU": "2",
+      "PRECISION": "2",
+      "MPP": "true",
+      "OMP": "true",
+      "WANTQIO": "true",
+      "WANTQMP": "true"
+    }
+  },
+  "single_gpu_changes": "one GPU = one rank: MPP=false (Makefile then uses gcc/g++), no QUDA_QMP/QUDA_QIO/QUDA_DOWNLOAD_USQCD, no WANTQIO/WANTQMP",
+  "toolchains": {
+    "nvcc": {
+      "compilers": {
+        "c": "gcc",
+        "cxx": "g++",
+        "cuda": "nvcc"
+      },
+      "quda_cmake": [
+        "-DCMAKE_BUILD_TYPE=RELEASE",
+        "-DQUDA_GPU_ARCH=sm_{sm}",
+        "-DQUDA_DIRAC_DEFAULT_OFF=ON",
+        "-DQUDA_DIRAC_STAGGERED=ON",
+        "-DCMAKE_INSTALL_PREFIX={quda_install}"
+      ],
+      "quda_build": [
+        "make -j {N}",
+        "make install"
+      ],
+      "milc_make": {
+        "CUDA_HOME": "{cuda_home}",
+        "QUDA_HOME": "{quda_install}",
+        "WANTQUDA": "true",
+        "WANT_FN_CG_GPU": "true",
+        "WANT_FL_GPU": "true",
+        "WANT_GF_GPU": "true",
+        "WANT_FF_GPU": "true",
+        "WANT_GA_GPU": "true",
+        "WANT_MIXED_PRECISION_GPU": "2",
+        "PRECISION": "2",
+        "MPP": "false",
+        "OMP": "true"
+      },
+      "milc_build": [
+        "cd {milc}/ks_imp_rhmc",
+        "cp ../Makefile .",
+        "make su3_rhmd_hisq <milc_make variables>"
+      ],
+      "effective_flags": {
+        "milc": "-O3 -g -fopenmp (Makefile OPT default; INLINEOPT -DC_GLOBAL_INLINE)",
+        "quda_host": {
+          "x86_64": "-O3 -mtune=native",
+          "aarch64": "-O3"
+        },
+        "quda_cuda": {
+          "x86_64": "-O3 -Xcompiler -mtune=native",
+          "aarch64": "-O3"
+        }
+      }
+    },
+    "clang": {
+      "compilers": {
+        "c": "clang",
+        "cxx": "clang++",
+        "cuda": "clang++ (22.1.8)"
+      },
+      "quda_cmake_extra": [
+        "-DCMAKE_C_COMPILER=clang",
+        "-DCMAKE_CXX_COMPILER=clang++",
+        "-DCMAKE_CUDA_COMPILER=clang++",
+        "-DCMAKE_CUDA_FLAGS=--cuda-gpu-arch=sm_{sm} --cuda-path={cuda_home} --no-offload-new-driver -Wno-unknown-cuda-version",
+        "-DCMAKE_CUDA_FLAGS_RELEASE={quda_cuda_release}",
+        "-DQUDA_VECTORIZE_SINGLE=OFF",
+        "-DLDG256={ldg256}"
+      ],
+      "quda_cuda_release": {
+        "x86_64": "-O3 -mtune=native",
+        "aarch64": "-O3"
+      },
+      "ldg256_by_cuda": {
+        "12.8": "OFF",
+        "13.1.1": "ON"
+      },
+      "milc_make_extra": {
+        "COMPILER": "gnu",
+        "MY_CC": "clang",
+        "MY_CXX": "clang++"
+      },
+      "why": "only switches clang needs to compile CUDA; VECTORIZE_SINGLE/LDG256 pinned to the values QUDA picks with nvcc and the same CUDA (QUDA reads clang's version 22 as a CUDA version)"
+    }
+  },
+  "runtime": {
+    "QUDA_RESOURCE_PATH": "per-build tune cache",
+    "warmup_runs": 1,
+    "OMP_NUM_THREADS": "physical cores of the job",
+    "QUDA_MILC_HISQ_RECONSTRUCT": "default (18)"
+  },
+  "gpus": {
+    "1080ti": {
+      "gpu": "GTX 1080 Ti",
+      "sm": "61",
+      "host": "x86_64",
+      "cuda": "12.8"
+    },
+    "2080ti": {
+      "gpu": "RTX 2080 Ti",
+      "sm": "75",
+      "host": "x86_64",
+      "cuda": "12.8"
+    },
+    "5060ti": {
+      "gpu": "RTX 5060 Ti",
+      "sm": "120",
+      "host": "x86_64",
+      "cuda": "12.8"
+    },
+    "gb10": {
+      "gpu": "GB10",
+      "sm": "121",
+      "host": "aarch64",
+      "cuda": "13.1.1"
+    }
+  }
+}

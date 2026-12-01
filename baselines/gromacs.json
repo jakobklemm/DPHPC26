@@ -1,0 +1,91 @@
+{
+  "application": "GROMACS 2026.4 gmx mdrun, GPU-resident",
+  "versions": {
+    "gromacs": "2026.4",
+    "fftw": "3.3.10 (md5 8ccbf6a5ea78a16dbc3e1306e234cc5c)"
+  },
+  "status": "documented configuration only; not built or measured yet (2026-12-01)",
+  "sources": {
+    "install_guide": "https://manual.gromacs.org/2026.4/install-guide/index.html",
+    "build_type_default": "GROMACS CMakeLists.txt: if(NOT CMAKE_BUILD_TYPE) -> Release"
+  },
+  "documented": {
+    "quick_install": "cmake .. -DGMX_BUILD_OWN_FFTW=ON -DREGRESSIONTEST_DOWNLOAD=ON; make",
+    "cuda": "cmake .. -DGMX_GPU=CUDA -DCUDAToolkit_ROOT=/usr/local/cuda",
+    "compiler": "We recommend gcc",
+    "cuda_architectures": "most common CUDA architectures by default",
+    "clang_cuda": "experimental, -DGMX_CLANG_CUDA=ON"
+  },
+  "offline_fftw": [
+    "-DGMX_BUILD_OWN_FFTW_URL={fftw_tarball}",
+    "-DGMX_BUILD_OWN_FFTW_MD5=8ccbf6a5ea78a16dbc3e1306e234cc5c"
+  ],
+  "toolchains": {
+    "nvcc": {
+      "compilers": {
+        "c": "gcc",
+        "cxx": "g++",
+        "cuda": "nvcc"
+      },
+      "generator": "Unix Makefiles",
+      "cmake": [
+        "-DGMX_BUILD_OWN_FFTW=ON",
+        "-DGMX_GPU=CUDA",
+        "-DCUDAToolkit_ROOT={cuda_home}"
+      ],
+      "build": "make -j {N} gmx"
+    },
+    "clang": {
+      "compilers": {
+        "c": "clang",
+        "cxx": "clang++",
+        "cuda": "clang++ (22.1.8)"
+      },
+      "generator": "Unix Makefiles",
+      "cmake": [
+        "-DGMX_BUILD_OWN_FFTW=ON",
+        "-DGMX_GPU=CUDA",
+        "-DCUDAToolkit_ROOT={cuda_home}",
+        "-DCMAKE_C_COMPILER=clang",
+        "-DCMAKE_CXX_COMPILER=clang++",
+        "-DGMX_CLANG_CUDA=ON",
+        "-DCMAKE_CUDA_COMPILER=clang++",
+        "-DCMAKE_CUDA_ARCHITECTURES={sm}",
+        "-DCMAKE_CUDA_FLAGS=--cuda-path={cuda_home} --cuda-gpu-arch=sm_{sm} --no-offload-new-driver -Wno-unknown-cuda-version -I{cccl}/cub -I{cccl}/thrust -I{cccl}/libcudacxx/include -DCCCL_DISABLE_NVFP4_SUPPORT -DCCCL_DISABLE_NVFP6_SUPPORT -DCCCL_DISABLE_NVFP8_SUPPORT",
+        "-DOpenMP_CUDA_FLAGS=-fopenmp=libomp",
+        "-DOpenMP_CUDA_LIB_NAMES=omp",
+        "-DOpenMP_omp_LIBRARY={libomp}"
+      ],
+      "cccl": "3.4.3 (CUDA 12.8/13.1 cub does not compile with clang 22)",
+      "build": "make -j {N} gmx",
+      "why": "only switches clang needs to compile CUDA (same as every clang campaign build)"
+    }
+  },
+  "benchmark": {
+    "tpr": "water_0096.tpr",
+    "nsteps": 50000,
+    "mdrun": "-ntmpi 1 -ntomp <cores> -pin on -nb gpu -pme gpu -bonded cpu -update gpu -resethway -notunepme -noconfout",
+    "warmup_runs": 1,
+    "measured_runs": 3
+  },
+  "gpus": {
+    "2080ti": {
+      "gpu": "RTX 2080 Ti",
+      "sm": "75",
+      "host": "x86_64",
+      "cuda": "12.8"
+    },
+    "5060ti": {
+      "gpu": "RTX 5060 Ti",
+      "sm": "120",
+      "host": "x86_64",
+      "cuda": "12.8"
+    },
+    "gb10": {
+      "gpu": "GB10",
+      "sm": "121",
+      "host": "aarch64",
+      "cuda": "13.1.1"
+    }
+  }
+}
