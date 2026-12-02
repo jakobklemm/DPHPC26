@@ -1,0 +1,346 @@
++ cmake -G Ninja -S /scratch/users/tlemagnan/milc-campaign/src/quda -B /tmp/dbuehl-milc-6944/build/quda -DCMAKE_BUILD_TYPE=RELEASE -DQUDA_TARGET_TYPE=CUDA -DQUDA_DIRAC_DEFAULT_OFF=ON -DQUDA_DIRAC_STAGGERED=ON -DQUDA_INTERFACE_MILC=ON -DQUDA_INTERFACE_QDP=OFF -DQUDA_BUILD_ALL_TESTS=OFF -DQUDA_MPI=OFF -DQUDA_QMP=OFF -DQUDA_BUILD_SHAREDLIB=ON -DQUDA_DOWNLOAD_CCCL=ON -DQUDA_DOWNLOAD_EIGEN=ON -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CUDA_COMPILER=clang++ -DCMAKE_C_FLAGS_RELEASE=-O3 -DCMAKE_CXX_FLAGS_RELEASE=-O3 -DQUDA_GPU_ARCH=sm_75 -DQUDA_MAX_MULTI_BLAS_N=4 -DQUDA_BLAS_PREFETCH_TYPE=THREAD -DQUDA_BLAS_UNROLL_STREAMING=1 -DQUDA_BLAS_UNROLL_REDUCE=1 -DQUDA_64BIT_INDEXING=OFF -DQUDA_FLUSH_DENORMALS=OFF -DQUDA_SHARED_MEMORY_SPILL=OFF -DQUDA_OPENMP=OFF -DQUDA_FPMP_FLOATFLOAT=ON -DQUDA_FPMP_FLOATFLOAT_ACCURACY=low -DQUDA_DSLASH_DOUBLE_STORE=OFF -DCUDAToolkit_ROOT=/cluster/data/cuda/x86_64/12.8 '-DCMAKE_CUDA_FLAGS=--cuda-gpu-arch=sm_75 --cuda-path=/cluster/data/cuda/x86_64/12.8 --no-offload-new-driver -Wno-unknown-cuda-version' '-DCMAKE_CUDA_FLAGS_RELEASE=-O3 -finline-functions -funroll-loops -ffp-contract=fast' -DCMAKE_INSTALL_PREFIX=/tmp/dbuehl-milc-6944/quda/9df8ae9e2e809f144265/install -DCPM_SOURCE_CACHE=/tmp/dbuehl-milc-6944/cpm-cache
+-- Found Git: /usr/bin/git (found version "2.43.0")
+-- 
+-- QUDA 1.1.0 (af7e15080) **
+-- cmake version: 3.31.6
+-- Source location: /scratch/users/tlemagnan/milc-campaign/src/quda
+-- Build location: /tmp/dbuehl-milc-6944/build/quda
+-- Build type: RELEASE
+-- QUDA target: CUDA
+-- BLAS prefetch: THREAD
+-- BLAS unroll (streaming): 1
+-- BLAS unroll (reduction): 1
+-- The CXX compiler identification is Clang 22.1.8
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /scratch/users/tlemagnan/clang-cuda-test/LLVM-22.1.8-Linux-X64/bin/clang++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- The C compiler identification is Clang 22.1.8
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /scratch/users/tlemagnan/clang-cuda-test/LLVM-22.1.8-Linux-X64/bin/clang - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- CPM: Adding package Eigen@3.4.0 (3.4.0 at /tmp/dbuehl-milc-6944/cpm-cache/eigen/620d2e3b4584fdc1b90f087cffd8ed1754284f49)
+-- QUDA_DSLASH_FILENAME_LIST=dslash_staggered;dslash_improved_staggered
+-- QUDA_DSLASH_PREC_LIST=HALF;SINGLE;DOUBLE
+-- QUDA_DSLASH_NCOLOR_LIST=3
+-- QUDA_DSLASH_DDARG_LIST=DDNo
+-- QUDA_DSLASH_RECONI_LIST=2;1;0
+-- QUDA_DSLASH5_TYPE_LIST=
+-- QUDA_mdw_fused_Ls=4,8,12,16,20
+-- QUDA_MULTIGRID_NVEC_LIST=6,24,32
+-- QUDA_MULTIGRID_MRHS_LIST=16
+-- The CUDA compiler identification is Clang 22.1.8
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /scratch/users/tlemagnan/clang-cuda-test/LLVM-22.1.8-Linux-X64/bin/clang++ - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- CUDA Compiler is /scratch/users/tlemagnan/clang-cuda-test/LLVM-22.1.8-Linux-X64/bin/clang++
+-- Compiler ID is Clang
+-- CUDA Build Type: Clang
+-- Found CUDAToolkit: /cluster/data/cuda/x86_64/12.8/include (found version "12.8.93")
+-- QUDA_GPU_ARCH: sm_75
+-- Low-FP64 arch sm_75: default float-float bulk=low, reductions=floatfloat_mid
+-- I2F alternative-path cache default: 0% (QUDA_COMPUTE_CAPABILITY=75)
+-- Large kernel arguments support: ON
+-- Single-precision vectorization support: OFF
+-- Max number of rhs per kernel: 64
+-- Shared memory spilling: OFF
+-- QUDA_DSLASH_DOUBLE_STORE: OFF
+-- QUDA_DSLASH_PREFETCH_TYPE: NONE
+-- QUDA_DSLASH_PREFETCH_DISTANCE_WILSON: 0
+-- QUDA_DSLASH_PREFETCH_DISTANCE_STAGGERED: 0
+-- QUDA_MULTIGRID_MRHS_LIST=16
+-- Found LibDL: /usr/lib/x86_64-linux-gnu/libdl.a
+-- Finding CCCL components: Thrust;CUB;libcudacxx
+-- Found CUB: /tmp/dbuehl-milc-6944/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/lib/cmake/cub/cub-config.cmake (found suitable version "3.6.0.0", minimum required is "3.6.0.0")
+-- Found libcudacxx: /tmp/dbuehl-milc-6944/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/lib/cmake/libcudacxx/libcudacxx-config.cmake (found suitable exact version "3.6.0.0")
+-- Found Thrust: /tmp/dbuehl-milc-6944/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/lib/cmake/thrust/thrust-config.cmake (found suitable exact version "3.6.0.0")
+-- Found CCCL: /tmp/dbuehl-milc-6944/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/lib/cmake/cccl/cccl-config.cmake (found version "3.6.0.0")
+-- Found libcudacxx: /tmp/dbuehl-milc-6944/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/lib/cmake/libcudacxx/libcudacxx-config.cmake (found version "3.6.0.0")
+-- Found CUB: /tmp/dbuehl-milc-6944/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/lib/cmake/cub/cub-config.cmake (found version "3.6.0.0")
+-- Found Thrust: /tmp/dbuehl-milc-6944/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/lib/cmake/thrust/thrust-config.cmake (found version "3.6.0.0")
+-- CPM: Adding package CCCL@3.6.0 (v3.6.0-rc0 at /tmp/dbuehl-milc-6944/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b)
+-- CCCL FPMP headers: /tmp/dbuehl-milc-6944/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/libcudacxx/include
+-- QUDA_FPMP_DOUBLEDOUBLE: OFF (mid)
+-- QUDA_FPMP_FLOATFLOAT: ON (low)
+-- QUDA_ORDER_DOUBLE: 2
+-- QUDA_ORDER_SINGLE: 4
+-- QUDA_ORDER_HALF: 8
+-- QUDA_ORDER_QUARTER: 8
+-- QUDA_ALTERNATIVE_I_TO_F is 0% (alternative integer-to-float conversion path)
+-- Performing Test QUDA_LINKER_COMPRESS
+-- Performing Test QUDA_LINKER_COMPRESS - Success
+-- Performing Test QUDA_COMPRESS_DEBUG
+-- Performing Test QUDA_COMPRESS_DEBUG - Success
+-- QUDA_REDUCTION_TYPE: floatfloat_mid
+-- Configuring done (4.5s)
+-- Generating done (0.1s)
+-- Build files have been written to: /tmp/dbuehl-milc-6944/build/quda
++ cmake --build /tmp/dbuehl-milc-6944/build/quda -j 4
+[1/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/monitor.cpp.o
+[2/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_coarse.cpp.o
+[3/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/solve.cpp.o
+[4/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/coarse_op.cpp.o
+[5/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/coarsecoarse_op.cpp.o
+[6/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/coarse_op_preconditioned.cpp.o
+[7/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/staggered_coarse_op.cpp.o
+[8/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac_coarse.cpp.o
+[9/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/eig_trlm.cpp.o
+[10/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/eig_iram.cpp.o
+[11/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/eig_block_trlm.cpp.o
+[12/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/vector_io.cpp.o
+[13/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/eig_trlm_3d.cpp.o
+[14/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/quda_arpack_interface.cpp.o
+[15/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/eigensolve_quda.cpp.o
+[16/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/transfer.cpp.o
+[17/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/multigrid.cpp.o
+[18/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/block_orthogonalize.cpp.o
+[19/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/timer.cpp.o
+[20/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/prolongator.cpp.o
+[21/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/restrictor.cpp.o
+[22/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/solver.cpp.o
+[23/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_bicgstab_quda.cpp.o
+[24/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_cg_quda.cpp.o
+[25/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_bicgstabl_quda.cpp.o
+[26/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_multi_cg_quda.cpp.o
+[27/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/gauge_ape.cpp.o
+[28/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/gauge_stout.cpp.o
+[29/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/gauge_hyp.cpp.o
+[30/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/gauge_wilson_flow.cpp.o
+[31/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/gauge_observable.cpp.o
+[32/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/gauge_laplace.cpp.o
+[33/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_cgnr.cpp.o
+[34/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_eigcg_quda.cpp.o
+[35/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_cgne.cpp.o
+[36/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_cg3_quda.cpp.o
+[37/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_ca_gcr.cpp.o
+[38/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_gcr_quda.cpp.o
+[39/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_mr_quda.cpp.o
+[40/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_ca_cg.cpp.o
+[41/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_sd_quda.cpp.o
+[42/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_pcg_quda.cpp.o
+[43/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/util_quda.cpp.o
+[44/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_mre.cpp.o
+[45/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/color_spinor_field.cpp.o
+[46/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/field_cache.cpp.o
+[47/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/gauge_covdev.cpp.o
+[48/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/interface_quda.cpp.o
+[49/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac.cpp.o
+[50/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/clover_field.cpp.o
+[51/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/lattice_field.cpp.o
+[52/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/gauge_field.cpp.o
+[53/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac_clover.cpp.o
+[54/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac_wilson.cpp.o
+[55/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac_staggered.cpp.o
+[56/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac_staggered_kd.cpp.o
+[57/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac_clover_hasenbusch_twist.cpp.o
+[58/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac_improved_staggered.cpp.o
+[59/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac_improved_staggered_kd.cpp.o
+[60/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac_domain_wall.cpp.o
+[61/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac_domain_wall_4d.cpp.o
+[62/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac_mobius.cpp.o
+[63/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac_twisted_clover.cpp.o
+[64/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac_twisted_mass.cpp.o
+[65/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/llfat.cpp.o
+[66/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/staggered_two_link.cpp.o
+[67/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_wilson.cpp.o
+[68/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_staggered.cpp.o
+[69/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_improved_staggered.cpp.o
+[70/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_wilson_distance.cpp.o
+[71/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_wilson_clover.cpp.o
+[72/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_wilson_clover_distance.cpp.o
+[73/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_wilson_clover_preconditioned.cpp.o
+[74/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_wilson_clover_preconditioned_distance.cpp.o
+[75/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_twisted_mass.cpp.o
+[76/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_twisted_mass_preconditioned.cpp.o
+[77/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_ndeg_twisted_mass.cpp.o
+[78/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_ndeg_twisted_mass_preconditioned.cpp.o
+[79/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_twisted_clover.cpp.o
+[80/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_twisted_clover_preconditioned.cpp.o
+[81/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_ndeg_twisted_clover.cpp.o
+[82/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_ndeg_twisted_clover_preconditioned.cpp.o
+[83/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_wilson_clover_hasenbusch_twist.cpp.o
+[84/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_wilson_clover_hasenbusch_twist_preconditioned.cpp.o
+[85/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_domain_wall_4d.cpp.o
+[86/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_domain_wall_5d.cpp.o
+[87/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_domain_wall_4d_m5inv.cpp.o
+[88/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_domain_wall_4d_m5pre.cpp.o
+[89/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_domain_wall_4d_m5pre_m5inv.cpp.o
+[90/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_domain_wall_4d_m5inv_m5pre.cpp.o
+[91/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_domain_wall_4d_m5inv_m5inv.cpp.o
+[92/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_domain_wall_4d_m5mob.cpp.o
+[93/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_domain_wall_4d_m5pre_m5mob.cpp.o
+[94/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/laplace.cpp.o
+[95/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/blas_quda.cpp.o
+[96/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/multi_blas_quda.cpp.o
+[97/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/reduce_quda.cpp.o
+[98/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/multi_reduce_quda.cpp.o
+[99/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/exact_current.cpp.o
+[100/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/comm_common.cpp.o
+[101/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/communicator_stack.cpp.o
+[102/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/clover_force.cpp.o
+[103/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/copy_gauge_extended.cpp.o
+[104/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/copy_gauge_offset.cpp.o
+[105/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/copy_color_spinor.cpp.o
+[106/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/copy_gauge.cpp.o
+[107/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/copy_color_spinor_offset.cpp.o
+[108/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/hisq_paths_force.cpp.o
+[109/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/milc_interface_internal.cpp.o
+[110/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/milc_interface.cpp.o
+[111/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/tune.cpp.o
+[112/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/madwf_ml.cpp.o
+[113/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/quda_ptr.cpp.o
+[114/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/version.cpp.o
+[115/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/instantiate.cpp.o
+[116/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/communicator_single.cpp.o
+[117/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/deflation.cpp.o
+[118/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/targets/cuda/quda_api.cpp.o
+[119/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/targets/cuda/device.cpp.o
+[120/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/targets/cuda/comm_target.cpp.o
+[121/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/targets/cuda/malloc.cpp.o
+[122/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/targets/cuda/blas_lapack_cublas.cpp.o
+[123/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/inv_gmresdr_quda.cpp.o
+[124/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/targets/cuda/tma_helper.cpp.o
+[125/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/interface/blas_interface.cpp.o
+[126/315] Building CUDA object lib/CMakeFiles/quda.dir/staggered_prolong_restrict.cu.o
+[127/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/targets/generic/blas_lapack_eigen.cpp.o
+[128/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_phase.cu.o
+[129/315] Building CUDA object lib/CMakeFiles/quda.dir/blas_3d.cu.o
+[130/315] Building CUDA object lib/CMakeFiles/quda.dir/color_spinor_util.cu.o
+[131/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_shift.cu.o
+[132/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_plaqrect.cu.o
+[133/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_plaq.cu.o
+[134/315] Building CUDA object lib/CMakeFiles/quda.dir/color_spinor_project_domain_decomp.cu.o
+[135/315] Building CUDA object lib/CMakeFiles/quda.dir/evec_project.cu.o
+[136/315] Building CUDA object lib/CMakeFiles/quda.dir/max_clover.cu.o
+[137/315] Building CUDA object lib/CMakeFiles/quda.dir/extract_gauge_ghost.cu.o
+[138/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_norm.cu.o
+[139/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_update_quda.cu.o
+[140/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_loop_trace.cu.o
+[141/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_force.cu.o
+[142/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_polyakov_loop.cu.o
+[143/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_random.cu.o
+[144/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_noise.cu.o
+[145/315] Building CUDA object lib/CMakeFiles/quda.dir/clover_quda.cu.o
+[146/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_field_strength_tensor.cu.o
+[147/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_gamma_helper.cu.o
+[148/315] Building CUDA object lib/CMakeFiles/quda.dir/staggered_kd_build_xinv.cu.o
+[149/315] Building CUDA object lib/CMakeFiles/quda.dir/staggered_kd_reorder_xinv.cu.o
+[150/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_clover_helper.cu.o
+[151/315] Building CUDA object lib/CMakeFiles/quda.dir/madwf_transfer.cu.o
+[152/315] Building CUDA object lib/CMakeFiles/quda.dir/staggered_kd_apply_xinv.cu.o
+[153/315] Building CUDA object lib/CMakeFiles/quda.dir/madwf_tensor.cu.o
+[154/315] Building CUDA object lib/CMakeFiles/quda.dir/blas_quda_quarter.cu.o
+[155/315] Building CUDA object lib/CMakeFiles/quda.dir/blas_quda_double.cu.o
+[156/315] Building CUDA object lib/CMakeFiles/quda.dir/blas_quda_single.cu.o
+[157/315] Building CUDA object lib/CMakeFiles/quda.dir/blas_quda_half.cu.o
+[158/315] Building CUDA object lib/CMakeFiles/quda.dir/multi_blas_quda_quarter.cu.o
+[159/315] Building CUDA object lib/CMakeFiles/quda.dir/reduce_quda_double.cu.o
+[160/315] Building CUDA object lib/CMakeFiles/quda.dir/multi_blas_quda_single.cu.o
+[161/315] Building CUDA object lib/CMakeFiles/quda.dir/multi_blas_quda_half.cu.o
+[162/315] Building CUDA object lib/CMakeFiles/quda.dir/multi_blas_quda_double.cu.o
+[163/315] Building CUDA object lib/CMakeFiles/quda.dir/reduce_quda_quarter.cu.o
+[164/315] Building CUDA object lib/CMakeFiles/quda.dir/reduce_quda_single.cu.o
+[165/315] Building CUDA object lib/CMakeFiles/quda.dir/reduce_quda_half.cu.o
+[166/315] Building CUDA object lib/CMakeFiles/quda.dir/multi_reduce_quda_quarter.cu.o
+[167/315] Building CUDA object lib/CMakeFiles/quda.dir/reduce_helper.cu.o
+[168/315] Building CUDA object lib/CMakeFiles/quda.dir/multi_reduce_quda_single.cu.o
+[169/315] Building CUDA object lib/CMakeFiles/quda.dir/multi_reduce_quda_double.cu.o
+[170/315] Building CUDA object lib/CMakeFiles/quda.dir/multi_reduce_quda_half.cu.o
+[171/315] Building CUDA object lib/CMakeFiles/quda.dir/spin_taste.cu.o
+[172/315] Building CUDA object lib/CMakeFiles/quda.dir/clover_deriv_quda.cu.o
+[173/315] Building CUDA object lib/CMakeFiles/quda.dir/contract.cu.o
+[174/315] Building CUDA object lib/CMakeFiles/quda.dir/spin_duplicate.cu.o
+[175/315] Building CUDA object lib/CMakeFiles/quda.dir/clover_invert.cu.o
+[176/315] Building CUDA object lib/CMakeFiles/quda.dir/spinor_noise.cu.o
+[177/315] Building CUDA object lib/CMakeFiles/quda.dir/spinor_dilute.cu.o
+[178/315] Building CUDA object lib/CMakeFiles/quda.dir/spinor_reweight.cu.o
+[179/315] Building CUDA object lib/CMakeFiles/quda.dir/extract_gauge_ghost_extended.cu.o
+[180/315] Building CUDA object lib/CMakeFiles/quda.dir/copy_clover_offset.cu.o
+[181/315] Building CUDA object lib/CMakeFiles/quda.dir/staggered_oprod.cu.o
+[182/315] Building CUDA object lib/CMakeFiles/quda.dir/unitarize_force_quda.cu.o
+[183/315] Building CUDA object lib/CMakeFiles/quda.dir/unitarize_links_quda.cu.o
+[184/315] Building CUDA object lib/CMakeFiles/quda.dir/clover_trace_quda.cu.o
+[185/315] Building CUDA object lib/CMakeFiles/quda.dir/copy_clover.cu.o
+[186/315] Building CUDA object lib/CMakeFiles/quda.dir/device_vector.cu.o
+[187/315] Building CUDA object lib/CMakeFiles/quda.dir/pgauge_exchange.cu.o
+[188/315] Building CUDA object lib/CMakeFiles/quda.dir/random.cu.o
+[189/315] Building CUDA object lib/CMakeFiles/quda.dir/pgauge_init.cu.o
+[190/315] Building CUDA object lib/CMakeFiles/quda.dir/pgauge_det_trace.cu.o
+[191/315] Building CUDA object lib/CMakeFiles/quda.dir/pgauge_heatbath.cu.o
+[192/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_fix_fft.cu.o
+[193/315] Building CUDA object lib/CMakeFiles/quda.dir/clover_sigma_outer_product.cu.o
+[194/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_fix_ovr.cu.o
+[195/315] Building CUDA object lib/CMakeFiles/quda.dir/momentum.cu.o
+[196/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_qcharge.cu.o
+[197/315] Building CUDA object lib/CMakeFiles/quda.dir/checksum.cu.o
+[198/315] Building CUDA object lib/CMakeFiles/quda.dir/clover_outer_product.cu.o
+[199/315] Building CUDA object lib/CMakeFiles/quda.dir/block_transpose.cu.o
+[200/315] Building CUDA object lib/CMakeFiles/quda.dir/transform_reduce.cu.o
+[201/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash5_mobius_eofa.cu.o
+[202/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_improved_staggered_double_ncolor3_ddno_recon18.cu.o
+[203/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_staggered_double_ncolor3_ddno_recon18.cu.o
+[204/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_improved_staggered_double_ncolor3_ddno_recon13or12.cu.o
+[205/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_staggered_double_ncolor3_ddno_recon13or12.cu.o
+[206/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_improved_staggered_double_ncolor3_ddno_recon9or8.cu.o
+[207/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_staggered_double_ncolor3_ddno_recon9or8.cu.o
+[208/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_improved_staggered_single_ncolor3_ddno_recon18.cu.o
+[209/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_staggered_single_ncolor3_ddno_recon18.cu.o
+[210/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_improved_staggered_single_ncolor3_ddno_recon13or12.cu.o
+[211/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_staggered_single_ncolor3_ddno_recon13or12.cu.o
+[212/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_improved_staggered_single_ncolor3_ddno_recon9or8.cu.o
+[213/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_staggered_single_ncolor3_ddno_recon9or8.cu.o
+[214/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_improved_staggered_half_ncolor3_ddno_recon18.cu.o
+[215/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_staggered_half_ncolor3_ddno_recon18.cu.o
+[216/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_improved_staggered_half_ncolor3_ddno_recon13or12.cu.o
+[217/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_staggered_half_ncolor3_ddno_recon13or12.cu.o
+[218/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_improved_staggered_half_ncolor3_ddno_recon9or8.cu.o
+[219/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_quda.cu.o
+[220/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_staggered_half_ncolor3_ddno_recon9or8.cu.o
+[221/315] Building CUDA object lib/CMakeFiles/quda.dir/covariant_derivative.cu.o
+[222/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash5_domain_wall.cu.o
+[223/315] Building CUDA object lib/CMakeFiles/quda.dir/dslash_pack2.cu.o
+[224/315] Building CUDA object lib/CMakeFiles/quda.dir/staggered_quark_smearing.cu.o
+[225/315] Building CUDA object lib/CMakeFiles/quda.dir/hisq_path_force_single_reconstruct13.cu.o
+[226/315] Building CUDA object lib/CMakeFiles/quda.dir/hisq_path_force_single_reconstruct12.cu.o
+[227/315] Building CUDA object lib/CMakeFiles/quda.dir/hisq_path_force_single_reconstruct18.cu.o
+[228/315] Building CUDA object lib/CMakeFiles/quda.dir/color_spinor_pack.cu.o
+[229/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_wilson_flow_single_reconstruct12.cu.o
+[230/315] Building CUDA object lib/CMakeFiles/quda.dir/hisq_path_force_double_reconstruct13.cu.o
+[231/315] Building CUDA object lib/CMakeFiles/quda.dir/hisq_path_force_double_reconstruct18.cu.o
+[232/315] Building CUDA object lib/CMakeFiles/quda.dir/hisq_path_force_double_reconstruct12.cu.o
+[233/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_wilson_flow_single_reconstruct18.cu.o
+[234/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_ape_single_reconstruct12.cu.o
+[235/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_ape_single_reconstruct18.cu.o
+[236/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_ape_double_reconstruct12.cu.o
+[237/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_ape_double_reconstruct18.cu.o
+[238/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_stout_single_reconstruct12.cu.o
+[239/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_stout_single_reconstruct18.cu.o
+[240/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_wilson_flow_double_reconstruct18.cu.o
+[241/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_wilson_flow_double_reconstruct12.cu.o
+[242/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_hyp_single_reconstruct12.cu.o
+[243/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_stout_double_reconstruct12.cu.o
+[244/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_stout_double_reconstruct18.cu.o
+[245/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_hyp_single_reconstruct18.cu.o
+[246/315] Building CUDA object lib/CMakeFiles/quda.dir/llfat_single_reconstruct12.cu.o
+[247/315] Building CUDA object lib/CMakeFiles/quda.dir/llfat_single_reconstruct18.cu.o
+[248/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_hyp_double_reconstruct18.cu.o
+[249/315] Building CUDA object lib/CMakeFiles/quda.dir/gauge_hyp_double_reconstruct12.cu.o
+[250/315] Building CUDA object lib/CMakeFiles/quda.dir/llfat_double_reconstruct18.cu.o
+[251/315] Building CUDA object lib/CMakeFiles/quda.dir/staggered_two_link_single_reconstruct18.cu.o
+[252/315] Building CUDA object lib/CMakeFiles/quda.dir/llfat_double_reconstruct12.cu.o
+[253/315] Building CUDA object lib/CMakeFiles/quda.dir/staggered_two_link_double_reconstruct18.cu.o
+[254/315] Building CUDA object lib/CMakeFiles/quda.dir/copy_color_spinor_double_double.cu.o
+[255/315] Building CUDA object lib/CMakeFiles/quda.dir/copy_gauge_extended_double_double.cu.o
+[256/315] Building CUDA object lib/CMakeFiles/quda.dir/copy_gauge_extended_double_single.cu.o
+[257/315] Building CUDA object lib/CMakeFiles/quda.dir/copy_color_spinor_double_single.cu.o
+[258/315] Building CUDA object lib/CMakeFiles/quda.dir/copy_gauge_double_single.cu.o
+[259/315] Building CUDA object lib/CMakeFiles/quda.dir/copy_gauge_double_double.cu.o
+[260/315] Building CUDA object lib/CMakeFiles/quda.dir/copy_color_spinor_double_half.cu.o
