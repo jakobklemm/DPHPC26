@@ -14,6 +14,7 @@ import math
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -89,7 +90,6 @@ def commands(config, context, build, device="cuda"):
     # Match llama_gpu_bench-profile.py, called by the training-data subset runner.
     optimization = [] if any(flag.startswith("-O") for flag in flags) else ["-O3"]
     release_flags = " ".join(["-g", "-DNDEBUG", *optimization, *flags])
-    # fresh_args = ["--fresh"] if DEFAULT in config.values() else []
     configure = ["cmake", "-S", str(context["source"]), "-B", str(build),
                  "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_C_COMPILER=clang",
                  "-DCMAKE_CXX_COMPILER=clang++", f"-DCMAKE_C_FLAGS_RELEASE={release_flags}",
@@ -140,6 +140,11 @@ def benchmark(config, context, build, output, system, device="cuda", *, timings=
         if device == "cuda":
             record.update(cuda_compiler="clang", cuda_flags=cuda_flags)
         write_json(output / "build.json", record)
+        # Like llama_gpu_bench-profile.py: forget the previous build's CMake settings (cmake --fresh),
+        # so an option this build does not pass gets its default, not the previous build's value.
+        # Object files are kept, so unchanged sources are not recompiled.
+        (build / "CMakeCache.txt").unlink(missing_ok=True)
+        shutil.rmtree(build / "CMakeFiles", ignore_errors=True)
         build_start = time.perf_counter()
         with (output / "build.log").open("w") as log:
             for key, command in (("configure_seconds", configure), ("compile_seconds", compile_command)):
