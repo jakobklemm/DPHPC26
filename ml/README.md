@@ -65,7 +65,7 @@ runner active-sampling --steps 10 --device cpu --pretrained hardware
 | `--space` | JSON flag → allowed values, may include values never benchmarked; default: values in the results (see "One name per build") |
 
 - Output: `<output>/active-<time>/` with one folder per build (loadable as training data), `session.json` and `best.json`.
-- Each post-startup round benchmarks the model's recommendation in a fresh build tree, including after the final sampling attempt. These checks are for evaluation and leave subsequent sampling and predictions untouched. With `--model random` all builds are random.
+- Each post-startup round benchmarks the model's recommendation in a fresh build tree, including after the final sampling attempt. A recommendation already measured in the session (sampled, or an earlier check) reuses that result instead (`prediction_measurement_status` `reused`, or `reused-failed` for a build that failed; `reused.json` in the check folder names the source), like the replay, which looks the pick up in its pool. These checks are for evaluation and leave subsequent sampling and predictions untouched. With `--model random` all builds are random.
 - `best.json` reports the faster of the best sampled build and the recommendation measured after the last sampling attempt, with `output_source` set to `active_sampling` or `prediction`.
 - Builds excluded by `flags.json` or invalid for the hardware are never proposed.
 
