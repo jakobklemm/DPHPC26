@@ -10,6 +10,7 @@ What is application specific lives in one module per application
     workload(context)               workload label of the session, as the loader writes it
     sampling_space(values, device, hardware)      flag space for this session
     benchmark(config, context, build, output, system, device, *, timings) -> performance
+        writes the loadable run records under output on success
 """
 
 import json
@@ -17,10 +18,11 @@ import platform as os_platform
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 
 from .active_sampling import LiveActiveSampler
-from .evaluation_trace import EvaluationTrace, save_tables, validate_budget
+from .evaluation_trace import BENCHMARK_TIMING_FIELDS, EvaluationTrace, save_tables, validate_budget
 from .load import (DEFAULT, EVALUATION_ONLY, describe, hardware_features, platform_name, sampling_values,
                    unavailable)
 from .models.common import unseen_count
@@ -100,7 +102,7 @@ def run_session(app, model_type, system, table, *, pretrain, steps, initial, see
                                 initial=initial, seed=seed, pretrained=pretrained)
     trace.initialization_seconds = time.perf_counter() - session_start
 
-    def measure(config, build_dir, step_output):
+    def benchmark(config, build_dir, step_output):
         started = time.perf_counter()
         timings = {}
         try:
@@ -110,6 +112,42 @@ def run_session(app, model_type, system, table, *, pretrain, steps, initial, see
             print(f"   failed: {error}", flush=True)
             score, status = None, 'failed'
         return score, status, time.perf_counter() - started, timings
+
+    sampled = {}  # build key -> (performance or None, sampling folder)
+    checked = {}  # build key -> (performance or None, prediction folder, duration, phase timings)
+
+    def measure(config, key, step_output, *, prediction=False):
+        started = time.perf_counter()
+        previous_sample = sampled.get(key)
+        if previous_sample is not None:
+            score, origin = previous_sample
+            elapsed = time.perf_counter() - started
+            timings = dict.fromkeys(BENCHMARK_TIMING_FIELDS, 0.0)
+        elif key in checked:
+            score, origin, elapsed, timings = checked[key]
+            if not prediction and score is not None:
+                # Publish a loadable training run when the sampler first observes this result.
+                source_dir = output / origin
+                for name in ("source.yml", "system.json"):
+                    copyfile(source_dir / name, step_output / name)
+                record = json.loads((source_dir / "build.json").read_text())
+                record["run_id"] = f"{session}-{step_output.name}"
+                write_json(step_output / "build.json", record)
+                data = json.loads((source_dir / "benchmark.json").read_text())
+                write_json(step_output / "benchmark.json", data)
+        elif not prediction:
+            return benchmark(config, build, step_output)
+        else:
+            # Keep the prediction build separate from the sampler's build tree.
+            build.parent.mkdir(parents=True, exist_ok=True)
+            with TemporaryDirectory(prefix=f"{session}-prediction-", dir=build.parent) as prediction_build:
+                score, status, elapsed, timings = benchmark(config, Path(prediction_build), step_output)
+            checked[key] = score, step_output.name, elapsed, timings
+            return score, status, elapsed, timings
+
+        status = "reused" if score is not None else "reused-failed"
+        write_json(step_output / "reused.json", {"from": origin, "performance": score, "unit": unit})
+        return score, status, elapsed, timings
 
     def measure_prediction(step, best_before):
         tick = time.perf_counter()
@@ -130,33 +168,13 @@ def run_session(app, model_type, system, table, *, pretrain, steps, initial, see
         prediction_output.mkdir()
         (prediction_output / EVALUATION_ONLY).touch()
         key = sampler.search.key(config)
-        if key in sampler.measured or key in sampler.failed or key in checked:
-            # Already measured in this session (a sampled build, or an earlier check): reuse that
-            # result, like the replay, which looks the pick up in the pool. Saves a full build, and
-            # noise cannot make the same build look better than the best sample. A build that
-            # failed before is not built again.
-            if key in sampler.measured:
-                actual, origin = sampler.measured[key][1], sampled[key]
-            elif key in sampler.failed:
-                actual, origin = None, sampled[key]
-            else:
-                actual, origin = checked[key]
-            status, elapsed, timings = ("reused" if actual is not None else "reused-failed"), 0.0, {}
-            write_json(prediction_output / "reused.json", {"from": origin, "performance": actual, "unit": unit})
-        else:
-            # Use a clean build tree so verification cannot change later sampling or prediction builds.
-            build.parent.mkdir(parents=True, exist_ok=True)
-            with TemporaryDirectory(prefix=f"{session}-prediction-", dir=build.parent) as prediction_build:
-                actual, status, elapsed, timings = measure(config, Path(prediction_build), prediction_output)
-            checked[key] = actual, prediction_output.name
+        actual, status, elapsed, timings = measure(config, key, prediction_output, prediction=True)
         best = trace.record(step, len(sampler.measured), config, score, float(first_scores[0]),
                             actual=actual, best_before=best_before, predicted_performance=predicted, unit=unit)
         measurement = dict(prediction_measurement_status=status, prediction_measurement_seconds=elapsed,
                            **{f"prediction_{name}": seconds for name, seconds in timings.items()})
         return best, prediction_seconds, measurement
 
-    sampled = {}   # build key -> results folder of its sampling step (completed or failed)
-    checked = {}   # build key -> (performance or None, results folder) of prediction checks
     best_config, best_score = None, None
     for step in range(1, steps + 1):
         successful_before = len(sampler.measured)
@@ -166,16 +184,18 @@ def run_session(app, model_type, system, table, *, pretrain, steps, initial, see
         print(f"\n-- build {step}/{steps} ({sampler.source}): {describe(application, config)}", flush=True)
         step_output = output / f"{step:04d}"
         step_output.mkdir()
-        score, status, benchmark_seconds, attempt_timings = measure(config, build, step_output)
+        key = sampler.search.key(config)
+        score, status, benchmark_seconds, attempt_timings = measure(config, key, step_output)
         refit_seconds = 0.0
-        sampled[sampler.search.key(config)] = step_output.name
-        if status == 'completed':
-            tick = time.perf_counter()
-            sampler.tell(config, score)
-            if sampler.model is not None:
-                refit_seconds = time.perf_counter() - tick
-        else:
-            sampler.fail(config)
+        if key not in sampled:
+            sampled[key] = score, step_output.name
+            if score is None:
+                sampler.fail(config)
+            else:
+                tick = time.perf_counter()
+                sampler.tell(config, score)
+                if sampler.model is not None:
+                    refit_seconds = time.perf_counter() - tick
         best_sample = max(sampler.measured.values(), key=lambda row: row[1], default=(None, None))
         best_config, best_score = best_sample
         output_source = 'active_sampling'

@@ -12,10 +12,10 @@ import numpy as np
 
 
 MAX_BUDGET = 25
+BENCHMARK_TIMING_FIELDS = ('configure_seconds', 'compile_seconds', 'benchmark_execution_seconds')
 PREDICTION_TIMING_FIELDS = (
     'prediction_measurement_status', 'prediction_measurement_seconds',
-    'prediction_configure_seconds', 'prediction_compile_seconds',
-    'prediction_benchmark_execution_seconds',
+    *(f'prediction_{field}' for field in BENCHMARK_TIMING_FIELDS),
 )
 
 

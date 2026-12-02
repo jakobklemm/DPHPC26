@@ -8,7 +8,7 @@
 
 ## 1. Run active sampling (llama.cpp and GROMACS)
 
-**Active sampling** finds a fast build for this machine with few benchmarks. Each step: the model proposes the next build (high predicted performance + high uncertainty) → build + benchmark it → refit the model on all results so far → repeat. The first `--initial` builds (default 2, the minimum a model needs) are random, since there is no model yet. The model learns from this machine's builds only.
+**Active sampling** finds a fast build for this machine with few benchmarks. Each step takes the next build (high predicted performance + high uncertainty), obtains its benchmark result and refits the model on the results sampled so far. The first `--initial` builds (default 2, the minimum a model needs) are random, since there is no model yet. The model learns from this machine's builds only.
 
 **Transfer learning** (`--pretrained`) is active sampling with a head start from the other machines' benchmarks:
 
@@ -65,7 +65,7 @@ runner active-sampling --steps 10 --device cpu --pretrained hardware
 | `--space` | JSON flag → allowed values, may include values never benchmarked; default: values in the results (see "One name per build") |
 
 - Output: `<output>/active-<time>/` with one folder per build (loadable as training data), `session.json` and `best.json`.
-- Each post-startup round benchmarks the model's recommendation in a fresh build tree, including after the final sampling attempt. A recommendation already measured in the session (sampled, or an earlier check) reuses that result instead (`prediction_measurement_status` `reused`, or `reused-failed` for a build that failed; `reused.json` in the check folder names the source), like the replay, which looks the pick up in its pool. These checks are for evaluation and leave subsequent sampling and predictions untouched. With `--model random` all builds are random.
+- Each post-startup round checks the model's recommendation, including after the final sampling attempt. New recommendations are benchmarked in a fresh build tree. Sampling attempts and prediction checks both reuse matches from the current session, preferring a sampling result when available. A prediction result enters the fit only when its build is selected for sampling. Reused rows have status `reused` or `reused-failed`, and `reused.json` names the source folder. With `--model random` all builds are random.
 - `best.json` reports the faster of the best sampled build and the recommendation measured after the last sampling attempt, with `output_source` set to `active_sampling` or `prediction`.
 - Builds excluded by `flags.json` or invalid for the hardware are never proposed.
 
@@ -274,4 +274,4 @@ python active-sampling/run_all_policies.py                                      
 **Reading the columns**
 - **Output:** `recommended_*` describes the predicted build and `attempted_*` describes the sampling attempt. `output_source` identifies whether the current prediction improved on the best sampled build. `best_observed_performance` in `timings.csv` tracks sampling measurements for the AUC comparison.
 - **Performance:** in simulation, `*_percent_of_pool_best` compares with the best build in the pool (100 = found it). In live mode there is no pool, and `recommended_predicted_performance` is a predicted tokens/s, not a measurement.
-- **Time (seconds):** `prediction_seconds` measures recommendation generation. `prediction_measurement_seconds` measures the separate live benchmark or the replay lookup. `prediction_measurement_status` records a completed or failed live check or a replayed pool lookup. The live breakdown includes configure, compile and benchmark execution time. `session_elapsed_seconds` includes the sampling attempts and prediction checks through that step.
+- **Time (seconds):** `prediction_seconds` measures recommendation generation. The live benchmark totals (`attempt_total_seconds` and `prediction_measurement_seconds`) and the configure, compile and execution columns are measured on a fresh run or copied from an earlier prediction check. On reuse from a sampling attempt, the total is the lookup time and the phase columns are zero. In replay, `prediction_measurement_seconds` measures the pool lookup. `session_elapsed_seconds` tracks actual wall time through the current step.
