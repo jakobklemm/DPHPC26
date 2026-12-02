@@ -29,7 +29,8 @@ from pathlib import Path
 import pandas as pd
 
 from . import load_gromacs, load_llama, load_milc, load_warpx
-from .validation import COMMON_SCHEMA, catalog_errors, discovery_features, flag_catalog, schema_errors, toolchain_errors
+from .validation import (COMMON_SCHEMA, architecture, catalog_errors, discovery_features, flag_catalog,
+                         schema_errors, toolchain_errors)
 
 HW = "hw."
 CFG = "cfg."
@@ -83,6 +84,65 @@ def validation_errors(config, hardware, app=None):
 
 def valid(config, hardware, app=None):
     return not validation_errors(config, hardware, app)
+
+
+# --- One name per build ------------------------------------------------------------
+# DEFAULT ("not passed") hides two cases: CMake then uses its own value, so a build without
+# -DGGML_CUDA_GRAPHS and one with -DGGML_CUDA_GRAPHS=ON are the same build; or the option has
+# no effect at all (CUDA options of a CPU build), so every value of it is the same build.
+# canonical() writes every build the same way: omitted options get the value CMake uses,
+# options without effect are DEFAULT. Applications without these rules keep their configs.
+
+def canonical(app, config, hardware):
+    module = APPS.get(app)
+    if not hasattr(module, "inert"):
+        return dict(config)
+    defaults = module.omitted_values(config, hardware)
+    config = {option: defaults.get(option, value) if value == DEFAULT else value
+              for option, value in config.items()}
+    for option in module.inert(config, hardware):
+        config[option] = DEFAULT
+    return config
+
+
+def unavailable(app, config, hardware):
+    """Options without effect on this machine with this backend, for any build."""
+    module = APPS.get(app)
+    return module.unavailable(config, hardware) if hasattr(module, "unavailable") else set()
+
+
+def inert(app, config, hardware):
+    """Options without effect in this build."""
+    module = APPS.get(app)
+    return module.inert(config, hardware) if hasattr(module, "inert") else set()
+
+
+def _hardware(row):
+    return {strip(column): value for column, value in row.items() if column.startswith(HW)}
+
+
+def sampling_values(table, hardware=None):
+    """{option: values} of one application's table: what builds that the option affects used.
+
+    DEFAULT is a value only where a build left the option out although it mattered (e.g. -mcpu
+    on an ARM machine: the compiler's own target). Values of architecture-specific options come
+    from machines of the same CPU family as `hardware` (all machines when it is unknown).
+    """
+    table = app_options(table)
+    app = table["application"].iloc[0]
+    options = [strip(c) for c in columns(table, CFG)]
+    family = architecture(hardware or {})
+    specific = getattr(APPS.get(app), "ARCHITECTURE_OPTIONS", set())
+    values = {option: set() for option in options}
+    for _, row in table.iterrows():
+        row_hardware = _hardware(row)
+        config = {option: row[CFG + option] for option in options}
+        same_family = family is None or architecture(row_hardware) in (None, family)
+        skip = inert(app, config, row_hardware)
+        for option, value in config.items():
+            if option not in skip and (same_family or option not in specific):
+                values[option].add(value)
+    return {option: sorted(found) for option, found in values.items() if found}
 
 
 # files to analyze
@@ -283,6 +343,17 @@ def load_table(paths=None, app=None, *, skip_invalid_json=False, prompt=512, gen
     # (Options of other applications are "default" everywhere and dropped before training.)
     cfg_cols = [c for c in table.columns if c.startswith(CFG)]
     table[cfg_cols] = table[cfg_cols].fillna(DEFAULT)
+    # One name per build: omitted options → the value CMake used, options without effect → DEFAULT,
+    # so that the same build is one row below and one category for the models (see canonical)
+    for application_name, index in table.groupby("application").groups.items():
+        if not hasattr(APPS.get(application_name), "inert"):
+            continue
+        rows = table.loc[index]
+        options = [strip(c) for c in cfg_cols]
+        configs = [canonical(application_name, dict(zip(options, values)), _hardware(hardware))
+                   for values, (_, hardware) in zip(rows[cfg_cols].itertuples(index=False, name=None),
+                                                    rows[columns(table, HW)].iterrows())]
+        table.loc[index, cfg_cols] = [[config[o] for o in options] for config in configs]
 
     # Average repeated measurements of the same build on the same platform.
     keys = ["application", "platform"] + cfg_cols

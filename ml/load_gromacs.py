@@ -13,7 +13,7 @@ benchmark.json is the one GROMACS benchmark (GPU-resident mdrun, live_gromacs.py
 RTX 5060 Ti campaign, are not read.
 """
 
-from .validation import (BOOL, COMMON_SCHEMA, CLANG_CUDA_FLAGS, GPU_COMPILER_SCHEMA, enabled,
+from .validation import (BOOL, COMMON_SCHEMA, CLANG_CUDA_FLAGS, GPU_COMPILER_SCHEMA, enabled, generic_arm,
                          isa_errors, cuda_errors, require, schema_errors, toolchain_errors,
                          value, compiler_flags, positive_integer)
 
@@ -114,6 +114,38 @@ def validation_errors(config, hardware):
 
 def valid(config, hardware):
     return not validation_errors(config, hardware)
+
+
+# --- One name per build (load.canonical) -------------------------------------------
+# The harness adds -O3 without an -O flag (gromacs_gpu_bench-profile.py, live_gromacs.commands).
+CMAKE_DEFAULTS = {"-O": "-O3"}
+# Options that only exist in CUDA builds, and options whose values only make sense on one
+# CPU family (the search space takes their values from builds on the same family).
+CUDA_BUILD_OPTIONS = {"CMAKE_CUDA_ARCHITECTURES", "GMX_CUDA_NB_SINGLE_COMPILATION_UNIT", "gpu_compiler",
+                      *CUDA_FLAGS, *CLANG_CUDA_FLAGS}
+ARCHITECTURE_OPTIONS = {"GMX_SIMD", "-march", "-mcpu"}
+
+
+def omitted_values(config, hardware):
+    """{option: value used} for options this build does not pass."""
+    # The same compiler rule as for llama.cpp: no -mcpu on ARM Linux = -mcpu=generic
+    return {**CMAKE_DEFAULTS, **({"-mcpu": "-mcpu=generic"} if generic_arm(hardware) else {})}
+
+
+def unavailable(config, hardware):
+    """Options without effect because of the machine or the backend: the same for every build of a session."""
+    if value(config, "GMX_GPU", "OFF").upper() != "CUDA":
+        result = CUDA_BUILD_OPTIONS
+    elif value(config, "gpu_compiler", "nvcc") == "clang":
+        result = set(CUDA_FLAGS)          # -Xptxas is an nvcc flag
+    else:
+        result = set(CLANG_CUDA_FLAGS)    # nvcc builds take no clang GPU flags
+    return set(result) & set(config)
+
+
+def inert(config, hardware):
+    """Options of this build that change nothing, so passing them or not is the same build."""
+    return unavailable(config, hardware)
 
 # options that are not CMake definitions but compiler settings of the harness
 HARNESS_OPTIONS = {"compiler", "opt_level", "native", "lto", "extra_flags"}

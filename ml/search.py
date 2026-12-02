@@ -6,7 +6,7 @@ from random import Random
 
 import numpy as np
 
-from .load import DEFAULT, HARDWARE_DETERMINED, valid
+from .load import DEFAULT, HARDWARE_DETERMINED, canonical, inert, valid
 
 
 # Reproducibility and search budgets
@@ -32,15 +32,25 @@ class CandidateSearch:
         self.rules = {option: HARDWARE_DETERMINED[option](hardware) for option in rule_options}
         self.rng = Random(seed)
 
-    def key(self, config):
-        return tuple(str(config.get(option, DEFAULT)) for option in self.values)
-
     def complete(self, config):
-        return {**dict(zip(self.values, self.key(config))), **self.rules}
+        """The build as it is really built (load.canonical): options without effect DEFAULT,
+        omitted ones the value CMake uses. Two proposals with the same complete form are one build."""
+        raw = {option: str(config.get(option, DEFAULT)) for option in self.values}
+        return canonical(self.application, {**raw, **self.rules}, self.hardware)
+
+    def key(self, config):
+        complete = self.complete(config)
+        return tuple(complete[option] for option in self.values)
 
     def _in_domain(self, config):
+        # Every option: the proposed value, or its complete form (a measured build), is allowed,
+        # or the option has no effect in this build
+        complete = self.complete(config)
+        idle = inert(self.application, complete, self.hardware)
         return (
-            all(value in choices for value, choices in zip(self.key(config), self.values.values()))
+            all(str(config.get(option, DEFAULT)) in choices or complete[option] in choices
+                or (complete[option] == DEFAULT and option in idle)
+                for option, choices in self.values.items())
             and all(option in self.values or value == self.rules.get(option, DEFAULT)
                     for option, value in config.items())
         )
@@ -93,15 +103,19 @@ class CandidateSearch:
 
         # Local quota
         if local_limit and anchors and any(len(choices) > 1 for choices in self.values.values()):
-            neighborhoods = [
-                (anchor, {option: tuple(value for value in choices if value != current)
-                          for option, choices, current in zip(
-                              self.values, self.values.values(), self.key(anchor))
-                          if len(choices) > 1})
-                for anchor in anchors
-            ]
-            collect(self._variants(neighborhoods, local_limit * DRAW_ATTEMPTS_PER_CANDIDATE),
-                    min(local_limit, limit))
+            # Edits only of options that matter in the anchor (an AVX switch under GGML_NATIVE=ON is the same build)
+            neighborhoods = []
+            for anchor in anchors:
+                complete = self.complete(anchor)
+                idle = inert(self.application, complete, self.hardware)
+                neighborhoods.append((anchor, {
+                    option: tuple(value for value in choices if value != complete[option])
+                    for option, choices in self.values.items()
+                    if len(choices) > 1 and option not in idle}))
+            neighborhoods = [(anchor, alternatives) for anchor, alternatives in neighborhoods if alternatives]
+            if neighborhoods:
+                collect(self._variants(neighborhoods, local_limit * DRAW_ATTEMPTS_PER_CANDIDATE),
+                        min(local_limit, limit))
         # Global draws and unused local slots
         attempts = max(MIN_GLOBAL_DRAW_ATTEMPTS, limit * DRAW_ATTEMPTS_PER_CANDIDATE)
         collect(self._draw(attempts), limit)

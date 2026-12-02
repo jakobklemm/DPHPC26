@@ -12,15 +12,33 @@ Runs come from llama_gpu_bench.py (build-<run id>.json) or llama_gpu_bench-profi
 
 import shlex
 
-from .validation import (BOOL, COMMON_SCHEMA, CLANG_CUDA_FLAGS, GPU_COMPILER_SCHEMA, cuda_errors, enabled,
-                         isa_errors, require, schema_errors, toolchain_errors, value,
+from .validation import (BOOL, COMMON_SCHEMA, CLANG_CUDA_FLAGS, GPU_COMPILER_SCHEMA, apple, architecture, cuda_errors,
+                         enabled, generic_arm, isa_errors, require, schema_errors, toolchain_errors, value,
                          compiler_flags, compiler_flag_option)
 
 APPLICATION = "llama.cpp"  # project_name in source.yml
 
-# The default value CMake uses for an option when the build does not pass it.
-# to detect that a build that does not pass GGML_LTO and a build that passes -DGGML_LTO=OFF are the same build
-CMAKE_DEFAULTS = {"GGML_LTO": "OFF", "GGML_OPENMP": "ON", "GGML_CUDA_FA": "ON"}
+# The value CMake uses for an option when the build does not pass it, so that a build that
+# does not pass GGML_LTO and a build that passes -DGGML_LTO=OFF are the same build (canonical).
+# Source: CMakeLists.txt and ggml/CMakeLists.txt of llama.cpp 922f53e and 62df1815b (the same
+# for these options). GGML_CUDA_GRAPHS and GGML_LLAMAFILE: ON from llama.cpp's own
+# CMakeLists.txt (ggml alone has OFF). "-O": the harness adds -O3 without an -O flag
+# (llama_gpu_bench-profile.py, live_llama.commands).
+CMAKE_DEFAULTS = {
+    "GGML_LTO": "OFF", "GGML_OPENMP": "ON", "GGML_NATIVE": "ON", "GGML_CPU": "ON",
+    "GGML_CPU_REPACK": "ON", "GGML_LLAMAFILE": "ON", "GGML_CPU_KLEIDIAI": "OFF",
+    "GGML_AVX_VNNI": "OFF", "GGML_AVX512": "OFF", "GGML_AVX512_VBMI": "OFF",
+    "GGML_AVX512_VNNI": "OFF", "GGML_AVX512_BF16": "OFF",
+    "GGML_CUDA": "OFF", "GGML_VULKAN": "OFF", "GGML_HIP": "OFF", "GGML_SYCL": "OFF",
+    "GGML_CUDA_FA": "ON", "GGML_CUDA_GRAPHS": "ON", "GGML_CUDA_FORCE_MMQ": "OFF",
+    "GGML_CUDA_FORCE_CUBLAS": "OFF", "GGML_CUDA_NO_VMM": "OFF", "GGML_CUDA_FA_ALL_QUANTS": "OFF",
+    "GGML_CUDA_NO_PEER_COPY": "OFF", "GGML_ACCELERATE": "ON",
+    "-O": "-O3",
+}
+# What older loaders wrote into every row; kept so that parse_run rows stay as they were
+RECORDED_DEFAULTS = ("GGML_LTO", "GGML_OPENMP", "GGML_CUDA_FA")
+# x86 instruction switches without GGML_NATIVE: ON unless GGML_NATIVE is ON (ggml INS_ENB)
+NATIVE_DEFAULTS = ("GGML_SSE42", "GGML_AVX", "GGML_AVX2", "GGML_BMI2", "GGML_FMA", "GGML_F16C")
 
 # Options whose value follows from the hardware, {option: rule(hardware) -> value or None if not passed}
 HARDWARE_DETERMINED = {
@@ -117,6 +135,11 @@ def validation_errors(config, hardware):
     for flag in flags:
         if flag.startswith("-mprefer-vector-width"):
             errors.extend(isa_errors(hardware, (), flag))
+    # The -mcpu catalog holds ARM targets only; KleidiAI is an AArch64 library (ggml-cpu: FATAL_ERROR elsewhere)
+    if value(config, "-mcpu"):
+        errors.extend(isa_errors(hardware, (), value(config, "-mcpu"), "arm"))
+    if enabled(config, "GGML_CPU_KLEIDIAI"):
+        errors.extend(isa_errors(hardware, (), "GGML_CPU_KLEIDIAI", "arm"))
     errors.extend(toolchain_errors({**config, "extra_flags": " ".join(flags)}, hardware,
                                    openmp=enabled(config, "GGML_OPENMP", True),
                                    lto=enabled(config, "GGML_LTO")))
@@ -127,9 +150,58 @@ def valid(config, hardware):
     return not validation_errors(config, hardware)
 
 
+# --- One name per build (load.canonical) -------------------------------------------
+# Options that only exist with a backend, and options whose values only make sense on one
+# CPU family (the search space takes their values from builds on the same family).
+CUDA_OPTIONS = ("GGML_CUDA_", "CMAKE_CUDA_", "gpu_compiler", "cuda:")
+VULKAN_OPTIONS = ("GGML_VK_", "GGML_VULKAN_")
+ARCHITECTURE_OPTIONS = {*CPU_FEATURES, "-march", "-mprefer-vector-width", "-mcpu", "GGML_CPU_KLEIDIAI"}
+
+
+def omitted_values(config, hardware):
+    """{option: value CMake (or the compiler) uses} for options this build does not pass."""
+    defaults = {**CMAKE_DEFAULTS, "GGML_METAL": "ON" if apple(hardware) else "OFF",
+                "GGML_BLAS": "ON" if apple(hardware) else "OFF"}
+    if generic_arm(hardware):
+        defaults["-mcpu"] = "-mcpu=generic"
+    native = enabled(config, "GGML_NATIVE", defaults["GGML_NATIVE"] == "ON")
+    defaults.update(dict.fromkeys(NATIVE_DEFAULTS, "OFF" if native else "ON"))
+    return defaults
+
+
+def unavailable(config, hardware):
+    """Options without effect because of the machine or the backend: the same for every build of a session."""
+    def options(prefixes):
+        return {option for option in config if option.startswith(prefixes)}
+
+    result = set()
+    if not enabled(config, "GGML_CUDA"):
+        result |= options(CUDA_OPTIONS)
+    elif value(config, "gpu_compiler", "nvcc") != "clang":
+        result |= set(CLANG_CUDA_FLAGS) & set(config)   # nvcc builds take no clang GPU flags
+    if not enabled(config, "GGML_VULKAN"):
+        result |= options(VULKAN_OPTIONS)
+    family = architecture(hardware)
+    if family not in (None, "x86"):
+        result |= set(CPU_FEATURES) & set(config)       # ggml-cpu reads them in its x86 branch only
+    if family not in (None, "arm") and not enabled(config, "GGML_CPU_KLEIDIAI"):
+        result.add("GGML_CPU_KLEIDIAI")                 # OFF elsewhere; ON is invalid there (validation)
+    if not apple(hardware):
+        result.add("GGML_ACCELERATE")                   # ggml-cpu: if (APPLE AND GGML_ACCELERATE)
+    return result & set(config)
+
+
+def inert(config, hardware):
+    """Options of this build that change nothing, so passing them or not is the same build."""
+    result = unavailable(config, hardware)
+    if enabled(config, "GGML_NATIVE", True):
+        result |= set(CPU_FEATURES) & set(config)       # -march=native replaces the instruction switches
+    return result
+
+
 # extract build config from build-<run>.json or build.json
 def build_config(build):
-    config = dict(CMAKE_DEFAULTS)
+    config = {option: CMAKE_DEFAULTS[option] for option in RECORDED_DEFAULTS}
     for flag in build["cmake_definitions_in_order"]:
         name, _, value = flag[len("-D"):].partition("=")
         config[name] = value.strip('"')

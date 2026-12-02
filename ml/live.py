@@ -13,6 +13,7 @@ What is application specific lives in one module per application
 """
 
 import json
+import platform as os_platform
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,8 +21,10 @@ from tempfile import TemporaryDirectory
 
 from .active_sampling import LiveActiveSampler
 from .evaluation_trace import EvaluationTrace, save_tables, validate_budget
-from .load import CFG, EVALUATION_ONLY, app_options, columns, describe, hardware_features, platform_name, strip
+from .load import (DEFAULT, EVALUATION_ONLY, describe, hardware_features, platform_name, sampling_values,
+                   unavailable)
 from .models.common import unseen_count
+from .validation import architecture
 
 
 def write_json(path, value):
@@ -37,6 +40,15 @@ def detect_device(hardware):
     return "cuda" if hardware.get("cuda") is True and has_gpu else "cpu"
 
 
+def flag_space(app, values, device, hardware):
+    """The session's flag space: the application fixes the backend, then options that have no
+    effect on this machine with this backend are left out (never passed)."""
+    values = app.sampling_space(values, device, hardware)
+    fixed = {option: choices[0] if len(choices) == 1 else DEFAULT for option, choices in values.items()}
+    idle = unavailable(app.APPLICATION, fixed, hardware)
+    return {option: choices for option, choices in values.items() if option not in idle}
+
+
 def run_session(app, model_type, system, table, *, pretrain, steps, initial, seed, device=None,
                 workdir, output=None, values=None, settings=None, evaluation=False, options=None):
     """Run `steps` sampling attempts, plus prediction checks for fitted models.
@@ -49,15 +61,18 @@ def run_session(app, model_type, system, table, *, pretrain, steps, initial, see
     validate_budget(steps, initial)
     work = Path(workdir).expanduser().resolve()
     platform, hardware = platform_name(system), hardware_features(system)
+    if architecture(hardware) is None:
+        # Live builds run on this machine: its architecture when discovery does not report one,
+        # so that architecture rules (flag space, one name per build) apply
+        hardware["cpu_arch"] = os_platform.machine() or "unknown"
     device = device or detect_device(hardware)
     context = app.prepare(work, device, **(options or {}))
     application, unit = app.APPLICATION, app.UNIT
 
     # Flag space from the benchmarks (or values), backend fixed to the device
     if values is None:
-        runs = app_options(table)
-        values = {strip(c): sorted(runs[c].unique()) for c in columns(runs, CFG)}
-    values = app.sampling_space(values, device, hardware)
+        values = sampling_values(table, hardware)
+    values = flag_space(app, values, device, hardware)
     pretrained = pretrain(platform)
 
     # One results folder per session

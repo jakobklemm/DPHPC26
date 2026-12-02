@@ -62,12 +62,21 @@ runner active-sampling --steps 10 --device cpu --pretrained hardware
 | `--device` | `cpu` or `cuda`; default: `cuda` if an NVIDIA GPU and the CUDA toolkit are found |
 | `--source` | llama.cpp source tree; defaults to `$LLAMA_CLANG_SRC` on CUDA when set, otherwise `<workdir>/llama.cpp` |
 | `--output` | Results folder; default `/data/llama/results` |
-| `--space` | JSON flag → allowed values, may include values never benchmarked; default: values in the results |
+| `--space` | JSON flag → allowed values, may include values never benchmarked; default: values in the results (see "One name per build") |
 
 - Output: `<output>/active-<time>/` with one folder per build (loadable as training data), `session.json` and `best.json`.
 - Each post-startup round benchmarks the model's recommendation in a fresh build tree, including after the final sampling attempt. These checks are for evaluation and leave subsequent sampling and predictions untouched. With `--model random` all builds are random.
 - `best.json` reports the faster of the best sampled build and the recommendation measured after the last sampling attempt, with `output_source` set to `active_sampling` or `prediction`.
 - Builds excluded by `flags.json` or invalid for the hardware are never proposed.
+
+**One name per build** (`load.canonical`, llama.cpp and GROMACS). `default` in the data means "not passed", which hides two different things, so every build is written in one form when it is loaded and when the search proposes it:
+- An option the build did not pass gets the value CMake, the harness or the compiler used, from `CMAKE_DEFAULTS` / `omitted_values` in `load_<app>.py`: a build without `-DGGML_CUDA_GRAPHS` *is* the build with `GGML_CUDA_GRAPHS=ON`. Hardware-dependent defaults included (`GGML_BLAS`/`GGML_METAL`: ON only on macOS; no `-mcpu` on ARM Linux = `-mcpu=generic`). The CMake values are those of the pinned llama.cpp commits (922f53e, 62df1815b); check them when the source changes.
+- An option without effect in the build is `default` (not passed), whatever was recorded: CUDA options of a CPU build, clang GPU flags of an nvcc build, Vulkan switches without Vulkan, the x86 instruction switches (`GGML_AVX2`, …) on ARM or with `GGML_NATIVE=ON` (ggml then uses `-march=native`), `GGML_ACCELERATE` off macOS (`inert` / `unavailable` in `load_<app>.py`).
+- Not "without effect": `-march`/`-mcpu` under `GGML_NATIVE=ON`. ggml adds `-march=native` only to its CPU backend; the harness flag still compiles llama, ggml-base and the rest.
+- So `default` (not passed) remains only where no explicit value gives the same build: options without effect, `-march`/`-mprefer-vector-width` on ARM, unset Vulkan switches, `gpu_compiler` of nvcc builds.
+- Consequences: the same build measured under two names is one row; models see one category per real state; the live search never proposes a build it already measured under another name, and its local edits skip options without effect.
+- Live flag space (`load.sampling_values`, `live.flag_space`): each option takes the values of the builds where it had an effect, so `default` stays a choice only where leaving the option out mattered (e.g. `-mcpu` on ARM: the compiler's own target). Architecture-specific options (`-march`, `-mcpu`, `-mprefer-vector-width`, x86 switches, KleidiAI, `GMX_SIMD`) take their values from machines of the same CPU family; a family without data (e.g. RISC-V) gets none, so they are not passed. Options without effect on this machine with this backend are left out. A live session takes the CPU architecture of the machine it runs on when discovery does not report one.
+- Limits: `system.json` has no OS, so a native macOS run on an Intel Mac counts as Linux (its BLAS, Metal and Accelerate defaults are read as on Linux). WarpX and MILC have no rules yet (no live sampling): their `default` keeps its old meaning.
 
 ### GROMACS
 

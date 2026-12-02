@@ -173,11 +173,36 @@ def compiler_family(command):
     return next((family for family, pair in COMPILER_PAIRS.items() if name in pair), None)
 
 
+ARCHITECTURES = {"x86": {"x86_64", "amd64", "x86", "i686"},
+                 "arm": {"aarch64", "arm64", "armv8", "armv8l"},
+                 "power": {"ppc64", "ppc64le", "powerpc64", "powerpc64le"}}
+
+
+def architecture(hardware):
+    """CPU family: "x86", "arm", "power", another reported architecture as it is (e.g. "riscv64",
+    a family of its own), or None when discovery does not say."""
+    arch = str(hardware.get("cpu_arch", "unknown")).strip().lower()
+    if arch in {"", "unknown", "nan", "none"}:
+        return None
+    return next((family for family, names in ARCHITECTURES.items() if arch in names), arch)
+
+
+def apple(hardware):
+    """macOS on Apple silicon (CPU model "Apple ..."). A Linux container on a Mac reports "-" or the
+    Intel model and is not APPLE in CMake. Limit: system.json has no OS, so a native macOS run on an
+    Intel Mac counts as Linux (llama.cpp: its GGML_BLAS/GGML_METAL defaults would be read as OFF)."""
+    return hardware.get("cpu_vendor") == "Apple"
+
+
+def generic_arm(hardware):
+    """ARM Linux: without -mcpu, clang targets the generic CPU, the same as -mcpu=generic
+    ("-target-cpu generic", armv8-a). macOS targets apple-m1 instead."""
+    return architecture(hardware) == "arm" and not apple(hardware)
+
+
 def isa_errors(hardware, features, label, architecture="x86"):
     arch = str(hardware.get("cpu_arch", "unknown")).lower()
-    families = {"x86": {"x86_64", "amd64", "x86", "i686"},
-                "arm": {"aarch64", "arm64", "armv8", "armv8l"},
-                "power": {"ppc64", "ppc64le", "powerpc64", "powerpc64le"}}
+    families = ARCHITECTURES
     if arch not in {"unknown", ""} and arch not in families[architecture]:
         return [f"hardware: {label} requires {architecture} hardware"]
     return [f"hardware: {label} requires {feature}" for feature in features
