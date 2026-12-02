@@ -1,0 +1,94 @@
++ cmake -G Ninja -S /scratch/users/tlemagnan/milc-campaign/src/quda -B /tmp/sjoost-milc-6662/build/quda -DCMAKE_BUILD_TYPE=RELEASE -DQUDA_TARGET_TYPE=CUDA -DQUDA_DIRAC_DEFAULT_OFF=ON -DQUDA_DIRAC_STAGGERED=ON -DQUDA_INTERFACE_MILC=ON -DQUDA_INTERFACE_QDP=OFF -DQUDA_BUILD_ALL_TESTS=OFF -DQUDA_MPI=OFF -DQUDA_QMP=OFF -DQUDA_BUILD_SHAREDLIB=ON -DQUDA_DOWNLOAD_CCCL=ON -DQUDA_DOWNLOAD_EIGEN=ON -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CUDA_COMPILER=clang++ -DCMAKE_C_FLAGS_RELEASE=-O3 -DCMAKE_CXX_FLAGS_RELEASE=-O3 -DQUDA_GPU_ARCH=sm_120 -DQUDA_MAX_MULTI_BLAS_N=4 -DQUDA_BLAS_PREFETCH_TYPE=THREAD -DQUDA_BLAS_UNROLL_STREAMING=1 -DQUDA_BLAS_UNROLL_REDUCE=1 -DQUDA_64BIT_INDEXING=OFF -DQUDA_FLUSH_DENORMALS=OFF -DQUDA_SHARED_MEMORY_SPILL=OFF -DQUDA_OPENMP=OFF -DQUDA_FPMP_FLOATFLOAT=ON -DQUDA_FPMP_FLOATFLOAT_ACCURACY=low -DQUDA_DSLASH_DOUBLE_STORE=ON -DQUDA_DSLASH_PREFETCH_TYPE=BULK -DQUDA_DSLASH_PREFETCH_DISTANCE_STAGGERED=2 -DQUDA_VECTORIZE_SINGLE=OFF -DLDG256=OFF -DCUDAToolkit_ROOT=/cluster/data/cuda/x86_64/12.8 '-DCMAKE_CUDA_FLAGS=--cuda-gpu-arch=sm_120 --cuda-path=/cluster/data/cuda/x86_64/12.8 --no-offload-new-driver -Wno-unknown-cuda-version' '-DCMAKE_CUDA_FLAGS_RELEASE=-O3 -finline-functions -funroll-loops -ffp-contract=fast' -DCMAKE_INSTALL_PREFIX=/tmp/sjoost-milc-6662/quda/d3fdb7572aa6a6f90443/install -DCPM_SOURCE_CACHE=/tmp/sjoost-milc-6662/cpm-cache
+-- Found Git: /usr/bin/git (found version "2.43.0")
+-- 
+-- QUDA 1.1.0 (af7e15080) **
+-- cmake version: 3.31.6
+-- Source location: /scratch/users/tlemagnan/milc-campaign/src/quda
+-- Build location: /tmp/sjoost-milc-6662/build/quda
+-- Build type: RELEASE
+-- QUDA target: CUDA
+-- BLAS prefetch: THREAD
+-- BLAS unroll (streaming): 1
+-- BLAS unroll (reduction): 1
+-- The CXX compiler identification is Clang 22.1.8
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /scratch/users/tlemagnan/clang-cuda-test/LLVM-22.1.8-Linux-X64/bin/clang++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- The C compiler identification is Clang 22.1.8
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /scratch/users/tlemagnan/clang-cuda-test/LLVM-22.1.8-Linux-X64/bin/clang - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- CPM: Adding package Eigen@3.4.0 (3.4.0 at /tmp/sjoost-milc-6662/cpm-cache/eigen/620d2e3b4584fdc1b90f087cffd8ed1754284f49)
+-- QUDA_DSLASH_FILENAME_LIST=dslash_staggered;dslash_improved_staggered
+-- QUDA_DSLASH_PREC_LIST=HALF;SINGLE;DOUBLE
+-- QUDA_DSLASH_NCOLOR_LIST=3
+-- QUDA_DSLASH_DDARG_LIST=DDNo
+-- QUDA_DSLASH_RECONI_LIST=2;1;0
+-- QUDA_DSLASH5_TYPE_LIST=
+-- QUDA_mdw_fused_Ls=4,8,12,16,20
+-- QUDA_MULTIGRID_NVEC_LIST=6,24,32
+-- QUDA_MULTIGRID_MRHS_LIST=16
+-- The CUDA compiler identification is Clang 22.1.8
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /scratch/users/tlemagnan/clang-cuda-test/LLVM-22.1.8-Linux-X64/bin/clang++ - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- CUDA Compiler is /scratch/users/tlemagnan/clang-cuda-test/LLVM-22.1.8-Linux-X64/bin/clang++
+-- Compiler ID is Clang
+-- CUDA Build Type: Clang
+-- Found CUDAToolkit: /cluster/data/cuda/x86_64/12.8/include (found version "12.8.93")
+-- QUDA_GPU_ARCH: sm_120
+-- Low-FP64 arch sm_120: default float-float bulk=low, reductions=floatfloat_mid
+-- I2F alternative-path cache default: 25% (QUDA_COMPUTE_CAPABILITY=120)
+-- Large kernel arguments support: ON
+-- Single-precision vectorization support: OFF
+-- Max number of rhs per kernel: 64
+-- Shared memory spilling: OFF
+-- QUDA_DSLASH_DOUBLE_STORE: ON
+-- QUDA_DSLASH_PREFETCH_TYPE: BULK
+-- QUDA_DSLASH_PREFETCH_DISTANCE_WILSON: 2
+-- QUDA_DSLASH_PREFETCH_DISTANCE_STAGGERED: 2
+-- QUDA_MULTIGRID_MRHS_LIST=16
+-- Found LibDL: /usr/lib/x86_64-linux-gnu/libdl.a
+-- Finding CCCL components: Thrust;CUB;libcudacxx
+-- Found CUB: /tmp/sjoost-milc-6662/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/lib/cmake/cub/cub-config.cmake (found suitable version "3.6.0.0", minimum required is "3.6.0.0")
+-- Found libcudacxx: /tmp/sjoost-milc-6662/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/lib/cmake/libcudacxx/libcudacxx-config.cmake (found suitable exact version "3.6.0.0")
+-- Found Thrust: /tmp/sjoost-milc-6662/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/lib/cmake/thrust/thrust-config.cmake (found suitable exact version "3.6.0.0")
+-- Found CCCL: /tmp/sjoost-milc-6662/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/lib/cmake/cccl/cccl-config.cmake (found version "3.6.0.0")
+-- Found libcudacxx: /tmp/sjoost-milc-6662/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/lib/cmake/libcudacxx/libcudacxx-config.cmake (found version "3.6.0.0")
+-- Found CUB: /tmp/sjoost-milc-6662/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/lib/cmake/cub/cub-config.cmake (found version "3.6.0.0")
+-- Found Thrust: /tmp/sjoost-milc-6662/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/lib/cmake/thrust/thrust-config.cmake (found version "3.6.0.0")
+-- CPM: Adding package CCCL@3.6.0 (v3.6.0-rc0 at /tmp/sjoost-milc-6662/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b)
+-- CCCL FPMP headers: /tmp/sjoost-milc-6662/cpm-cache/cccl/7dd7f3dd8475b2c4fe60a05388359d451c2a1c6b/libcudacxx/include
+-- QUDA_FPMP_DOUBLEDOUBLE: OFF (mid)
+-- QUDA_FPMP_FLOATFLOAT: ON (low)
+-- QUDA_ORDER_DOUBLE: 2
+-- QUDA_ORDER_SINGLE: 4
+-- QUDA_ORDER_HALF: 8
+-- QUDA_ORDER_QUARTER: 8
+-- QUDA_ALTERNATIVE_I_TO_F is 25% (alternative integer-to-float conversion path)
+-- Performing Test QUDA_LINKER_COMPRESS
+-- Performing Test QUDA_LINKER_COMPRESS - Success
+-- Performing Test QUDA_COMPRESS_DEBUG
+-- Performing Test QUDA_COMPRESS_DEBUG - Success
+-- QUDA_REDUCTION_TYPE: floatfloat_mid
+-- Configuring done (6.2s)
+-- Generating done (0.1s)
+-- Build files have been written to: /tmp/sjoost-milc-6662/build/quda
++ cmake --build /tmp/sjoost-milc-6662/build/quda -j 3
+[1/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/monitor.cpp.o
+[2/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dirac_coarse.cpp.o
+[3/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/dslash_coarse.cpp.o
+[4/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/coarse_op.cpp.o
+[5/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/solve.cpp.o
+[6/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/coarsecoarse_op.cpp.o
+[7/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/coarse_op_preconditioned.cpp.o
+[8/315] Building CXX object lib/CMakeFiles/quda_cpp.dir/staggered_coarse_op.cpp.o
