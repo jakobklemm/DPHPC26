@@ -1,0 +1,128 @@
+{
+  "application": "gromacs",
+  "source": "https://github.com/gromacs/gromacs at commit 6c69f720aa7378fddfee67f99d51aff21ccfb0a2 (GROMACS 2026.4)",
+  "backend": {
+    "execution_backend": {
+      "values": {
+        "cuda": {"GMX_GPU": "CUDA"},
+        "cpu": {"GMX_GPU": ["OFF", "default"]}
+      },
+      "evidence": "CMakeLists.txt:240-244 gmx_option_multichoice(GMX_GPU ... OFF OFF CUDA OpenCL SYCL HIP): the default OFF builds a CPU-only mdrun, CUDA compiles the CUDA nonbonded/PME/update modules."
+    },
+    "gpu_arch_codegen": {
+      "requires": {"GMX_GPU": "CUDA"},
+      "values": {
+        "fatbin": {"CMAKE_CUDA_ARCHITECTURES": ["121", "120", "75"]}
+      },
+      "evidence": "cmake/gmxManageCuda.cmake:83-86 copies a given CMAKE_CUDA_ARCHITECTURES unchanged into GMX_CUDA_ARCHITECTURES (applied at src/gromacs/CMakeLists.txt:194), so a bare number gives SASS plus PTX; without it (:103-135) an 'auto' list depending on the toolkit is built, so default has no value."
+    }
+  },
+  "kernels": {
+    "math_kernel_backend": {
+      "values": {
+        "generic": {"GMX_FFT_LIBRARY": "fftpack"},
+        "vendor": {"GMX_FFT_LIBRARY": ["fftw3", "default"]}
+      },
+      "evidence": "CMakeLists.txt:282-291 defaults GMX_FFT_LIBRARY to fftw3 (mkl only for Intel LLVM); cmake/gmxManageFFTLibraries.cmake:42 links the external FFTW3 library and :170 the bundled built-in fftpack for the (CPU) PME FFTs."
+    },
+    "hand_tuned_simd_kernels": {
+      "values": {
+        "off": [{"GMX_SIMD": "None"}, {"GMX_USE_SIMD_KERNELS": "OFF"}],
+        "on": {}
+      },
+      "evidence": "src/gromacs/CMakeLists.txt:65 option(GMX_USE_SIMD_KERNELS ... ON); src/gromacs/nbnxm/nbnxm_simd.h:130 compiles the SIMD nonbonded kernels only if GMX_SIMD && GMX_USE_SIMD_KERNELS (kernels_simd_4xm/CMakeLists.txt:34), otherwise the plain-C reference kernels are used; forcerec.cpp:693 also gates the SIMD bonded kernels (listed_forces.cpp:278)."
+    }
+  },
+  "precision": {
+    "floating_point_precision": {
+      "values": {
+        "fp64": {"GMX_DOUBLE": "ON"},
+        "fp32": {"GMX_DOUBLE": ["OFF", "default"]}
+      },
+      "evidence": "CMakeLists.txt:218 option(GMX_DOUBLE ... OFF); api/legacy/include/gromacs/utility/real.h:134-137 makes real double only with GMX_DOUBLE, otherwise all state vectors and kernels use float (only a few accumulators such as the virial stay double, docs/reference-manual/definitions.rst:270-276)."
+    },
+    "reduced_math_accuracy": {
+      "values": {
+        "relaxed": {"GMX_SIMD_ACCURACY_BITS_SINGLE": "16"},
+        "strict": {}
+      },
+      "evidence": "cmake/gmxManageSimd.cmake:55 defaults GMX_SIMD_ACCURACY_BITS_SINGLE to 22 (the maximum, :69-72); src/gromacs/simd/include/gromacs/simd/simd_math.h:148-154 and :217-223 skip Newton-Raphson iterations of the SIMD invsqrt/inv when fewer bits are requested."
+    }
+  },
+  "simd_and_isa": {
+    "app_native_tuning": {
+      "values": {
+        "on": {"GMX_SIMD": "default"},
+        "off": {"GMX_SIMD": ["ARM_SVE", "ARM_NEON_ASIMD", "None", "AVX_512", "AVX2_256", "AVX2_128", "AVX_256", "SSE4.1"]}
+      },
+      "evidence": "CMakeLists.txt:276-280 GMX_SIMD defaults to AUTO; cmake/gmxManageSimd.cmake:88-93 then runs gmx_detect_simd (cmake/gmxDetectSimd.cmake:59-80) which detects the build host's CPU features and picks the SIMD level; an explicit GMX_SIMD is always honoured."
+    },
+    "simd_isa_width": {
+      "values": {
+        "native": {"GMX_SIMD": "default"},
+        "none": {"GMX_SIMD": "None"},
+        "512bit": {"GMX_SIMD": "AVX_512"},
+        "256bit_full": {"GMX_SIMD": "AVX2_256"},
+        "256bit_fp": {"GMX_SIMD": "AVX_256"},
+        "128bit": {"GMX_SIMD": ["SSE4.1", "AVX2_128", "ARM_NEON_ASIMD"]},
+        "scalable": {"GMX_SIMD": "ARM_SVE"}
+      },
+      "evidence": "cmake/gmxManageSimd.cmake:95-255 selects the SIMD abstraction layer implementation and its compiler flags from GMX_SIMD (AUTO = host-detected), independently of -march."
+    },
+    "isa_fma": {
+      "unless": [{"GMX_SIMD": "default"}, {"cpu_arch": "arm", "-mcpu": "-mcpu=native"}],
+      "values": {
+        "on": [
+          {"cpu_arch": "arm"},
+          {"GMX_SIMD": ["AVX_512", "AVX2_256", "AVX2_128"]},
+          {"cpu_arch": "x86", "-march": ["-march=x86-64-v3", "-march=x86-64-v4"]}
+        ],
+        "off": {"cpu_arch": "x86", "-march": ["-march=x86-64", "-march=x86-64-v2", "default"]}
+      },
+      "evidence": "cmake/gmxSimdFlags.cmake:226 adds '-mavx2 -mfma' for AVX2_256/AVX2_128 and :253 '-march=skylake-avx512' for AVX_512 as target compile options after the user flags (cmake/gmxCFlags.cmake:61-73); SSE4.1 (-msse4.1) and AVX_256 (-mavx) add no FMA, so there it follows -march."
+    },
+    "isa_bit_manip": {
+      "unless": [{"GMX_SIMD": "default"}, {"cpu_arch": "arm"}],
+      "values": {
+        "on": [
+          {"GMX_SIMD": "AVX_512"},
+          {"-march": ["-march=x86-64-v3", "-march=x86-64-v4"]}
+        ],
+        "off": {"-march": ["-march=x86-64", "-march=x86-64-v2", "default"]}
+      },
+      "evidence": "cmake/gmxSimdFlags.cmake:253 makes AVX_512 add -march=skylake-avx512 (which includes BMI1/BMI2) after the user flags; the other GMX_SIMD levels add only -msse4.1/-mavx/-mavx2 -mfma (:119, :206, :226), so BMI follows -march."
+    },
+    "isa_fp16": {
+      "unless": [{"GMX_SIMD": "default"}, {"cpu_arch": "arm", "-mcpu": "-mcpu=native"}],
+      "values": {
+        "on": [
+          {"GMX_SIMD": ["AVX_512", "ARM_SVE"]},
+          {"cpu_arch": "x86", "-march": ["-march=x86-64-v3", "-march=x86-64-v4"]},
+          {"cpu_arch": "arm", "-mcpu": ["-mcpu=neoverse-n1", "-mcpu=neoverse-v2", "-mcpu=cortex-x925"]}
+        ],
+        "off": [
+          {"cpu_arch": "x86", "-march": ["-march=x86-64", "-march=x86-64-v2", "default"]},
+          {"cpu_arch": "arm", "-mcpu": "-mcpu=generic"}
+        ]
+      },
+      "evidence": "cmake/gmxSimdFlags.cmake:253 AVX_512 adds -march=skylake-avx512 (F16C) and :298-300 ARM_SVE adds -march=armv8.2-a+sve (SVE implies FP16) when the target lacks SVE; other levels add no FP16 instructions, so the -march/-mcpu target decides."
+    }
+  },
+  "build": {
+    "shared_linking": {
+      "values": {
+        "on": {"BUILD_SHARED_LIBS": ["ON", "default"]},
+        "off": {"BUILD_SHARED_LIBS": "OFF"}
+      },
+      "evidence": "cmake/gmxManageSharedLibraries.cmake:41-43 and :69 default BUILD_SHARED_LIBS to ON on Linux and Apple (GMX_PREFER_STATIC_LIBS off, GMX_BUILD_SHARED_EXE on by default, CMakeLists.txt:417)."
+    },
+    "unity_build": {
+      "values": {
+        "device": {"GMX_GPU": "CUDA", "GMX_CUDA_NB_SINGLE_COMPILATION_UNIT": "ON"},
+        "off": {}
+      },
+      "evidence": "cmake/gmxManageCuda.cmake:190 option(... OFF); src/gromacs/nbnxm/cuda/CMakeLists.txt:34-44 drops the separate kernel .cu files and nbnxm_cuda.cu:112-118 (nbfe_cuda.cu:90) #includes all nonbonded CUDA kernels into one translation unit; GROMACS sets no host UNITY_BUILD."
+    }
+  },
+  "unmapped": {}
+}

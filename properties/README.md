@@ -4,6 +4,8 @@ This prompt is meant for an agent like Claude Code, Codex, etc.
 
 Copy the full prompt block for your application.
 
+The mapping of each application's build options onto shared abstract flags (`abstract_flags/abstract_flags_schema.json`) has its own prompt: [ABSTRACT_FLAGS_PROMPT.md](abstract_flags/ABSTRACT_FLAGS_PROMPT.md).
+
 ## llama.cpp
 
 ```text

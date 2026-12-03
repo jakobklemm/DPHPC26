@@ -1,0 +1,188 @@
+{
+  "schema_version": "2.0",
+  "description": "Abstract build flags: mechanisms that mean the same in every HPC application, so that a performance effect learned on one application transfers to another. Each flag has a description (what mechanism it is, what belongs to it and what does not) and its allowed values with their meaning. Map an application option onto a flag only when the option controls that mechanism; the description decides, not the option's name. host_compiler and device_compiler hold the effects of compiler flags: the compiler flags themselves (-O, -flto, -ffast-math, -Xptxas ...) are read by generic rules in ml/concepts.py; an application option belongs there only when its effect is to add such a compiler flag.",
+  "categories": {
+    "backend": {
+      "execution_backend": {
+        "description": "Where the main computation runs, as the build chooses it (the backend switch). Not individual offload switches (gpu_offload_scope).",
+        "values": {"cpu": "host CPU only", "cuda": "NVIDIA GPU through CUDA", "hip": "AMD GPU through HIP/ROCm", "sycl": "a SYCL device", "metal": "Apple GPU through Metal", "vulkan": "a GPU through Vulkan compute shaders"}
+      },
+      "gpu_compiler": {
+        "description": "Compiler that compiles the device (GPU) code. Not mapped by the application files: the measurement harness chooses it with its own option gpu_compiler, which is used directly.",
+        "values": {"nvcc": "NVIDIA nvcc", "clang": "clang as CUDA/HIP compiler", "hipcc": "AMD hipcc"}
+      },
+      "gpu_offload_scope": {
+        "description": "In a GPU build: switches that move individual parts of the computation (e.g. force, link, action or solver routines) to the GPU or keep them on the CPU. Only for applications with such per-part switches; the backend switch itself is execution_backend.",
+        "values": {"none": "all switchable parts stay on the CPU", "partial": "some switchable parts run on the GPU, others on the CPU", "full": "every switchable part runs on the GPU"}
+      },
+      "gpu_arch_codegen": {
+        "description": "What device code the binary contains for the GPU architecture it is built for. Whether that architecture matches the GPU is hardware, not this flag. For a list of several architectures: what the binary contains for each of them; when that depends on the GPU or the toolkit version (e.g. CMake \"native\" or a built-in default list), no value.",
+        "values": {"fatbin": "machine code for the real architecture and PTX/IR for JIT (e.g. a CMake CUDA architecture without -real/-virtual suffix)", "native_sass": "only machine code for the real architecture (e.g. 120-real)", "ptx_virtual": "only PTX/IR, compiled by the driver when the program starts (e.g. 120-virtual)"}
+      }
+    },
+    "kernels": {
+      "fused_kernels": {
+        "description": "The application's own fused kernels that combine several operations into one kernel or pass (fewer launches and fewer round trips through memory): fused attention, fused element-wise or add chains, fused multi-vector BLAS. An option that only bounds which fusion sizes are compiled while fusion stays on is kernel_specialization. Not a compile-time unity build (unity_build) and not command graphs (gpu_command_graph).",
+        "values": {"on": "the application's main fused path is enabled", "off": "the main fused path is disabled and its operations run as separate kernels (switching off one minor fusion while the others stay is still on)"}
+      },
+      "kernel_specialization": {
+        "description": "How many specialized kernel variants (template instantiations for data types, sizes or quantization combinations) the build compiles, so that a run gets a specialized kernel instead of a generic one or a fallback.",
+        "values": {"standard": "the application's normal set", "aggressive": "extra specializations beyond the normal set (e.g. all type combinations)", "minimal": "a reduced set, more cases fall back to generic kernels"}
+      },
+      "math_kernel_backend": {
+        "description": "Which implementation performs the main dense math (matrix multiplication, FFT, BLAS-like operations) when the build can force a choice.",
+        "values": {"auto": "the application chooses between its implementations at run time (no implementation forced)", "custom": "forced to the application's own optimized kernels", "vendor": "forced to an optimized external library (cuBLAS, rocBLAS, MKL, FFTW, Accelerate, ...)", "generic": "a portable bundled fallback without hardware-specific optimization (reference loops, FFTPACK)"}
+      },
+      "hand_tuned_simd_kernels": {
+        "description": "Whether the application's own hand-written CPU SIMD code (intrinsics, a SIMD abstraction layer, inline assembly) is compiled and used for hot loops, as opposed to plain code left to the compiler. Which instruction set width those kernels use is simd_isa_width.",
+        "values": {"on": "the main hot loop (the kernel that dominates the run time) uses hand-written SIMD code", "off": "the main hot loop runs plain code (compiler auto-vectorization or scalar), even if minor routines still use SIMD"}
+      },
+      "vendor_cpu_kernels": {
+        "description": "An optional CPU kernel library from the hardware vendor plugged into the hot path in addition to the application's own kernels (Arm KleidiAI, oneDNN, ...). A forced choice of the main math library is math_kernel_backend.",
+        "values": {"on": "the vendor kernels are enabled", "off": "not enabled"}
+      },
+      "manual_inlining": {
+        "description": "Application options that force inlining of its own small hot routines (inline or macro versions of routines, forced flattening of loop bodies into the loop), beyond what the compiler decides. Compiler inlining flags are function_inlining.",
+        "values": {"on": "forced inlining enabled", "off": "routines are called normally"}
+      },
+      "gpu_launch_block_size": {
+        "description": "Threads per GPU thread block of the application's kernels, when an option sets it. Map by the number, also when the number is the application's default.",
+        "values": {"default": "the application or runtime chooses per kernel or by autotuning (no number set)", "small": "128 threads or fewer", "medium": "129 to 256 threads", "large": "more than 256 threads"}
+      },
+      "gpu_occupancy_tuning": {
+        "description": "Options that trade registers per thread against threads resident per multiprocessor: register caps, launch bounds with a minimum number of blocks.",
+        "values": {"default": "no cap below the hardware maximum (e.g. a register cap of 255) and no minimum blocks", "low_reg_high_occ": "registers capped at 128 or fewer, or at least 2 blocks per multiprocessor required", "high_reg_low_occ": "kernels allowed more registers or shared memory per thread than the default, lowering occupancy"}
+      }
+    },
+    "parallelism": {
+      "cpu_multithreading": {
+        "description": "How the CPU part of the computation uses several cores within one process (not MPI).",
+        "values": {"openmp": "OpenMP", "internal_pool": "the application's own thread pool (std::thread, pthreads)", "single_thread": "no threading (serial backend)"}
+      },
+      "gpu_command_graph": {
+        "description": "Recording sequences of GPU launches into a graph (CUDA/HIP graphs) that is replayed with one launch.",
+        "values": {"on": "graphs enabled", "off": "kernels launched one by one"}
+      },
+      "gpu_relaxed_atomics": {
+        "description": "Options that change the memory ordering or scope of the atomics in the application's GPU kernels.",
+        "values": {"on": "relaxed ordering or narrow (block/device) scope", "off": "strong ordering or system-wide scope (atomics visible to the host)"}
+      }
+    },
+    "precision": {
+      "floating_point_precision": {
+        "description": "Precision of the main floating point state and arithmetic. Not the format of stored or quantized data such as model weights.",
+        "values": {"fp64": "all main computation in double precision", "fp32": "all main computation in single precision", "mixed": "parts of the main computation in different precisions (e.g. fields in double and particles in single, or the reverse; a double solver with single or half inner iterations; fp16 arithmetic in some kernels)", "fp16": "main arithmetic in half precision", "bf16": "main arithmetic in bfloat16"}
+      },
+      "reduced_math_accuracy": {
+        "description": "Application options that lower the accuracy of its own math routines: approximations with fewer bits, flushing denormals in its own code, emulating a higher precision with lower precision arithmetic (e.g. float-float in place of fp64: floating_point_precision stays the precision the computation asks for). An option whose effect is a compiler flag (-ffast-math, --use_fast_math, -ftz) belongs to fast_math or device_fast_math.",
+        "values": {"strict": "full accuracy", "relaxed": "moderately reduced (e.g. single precision functions accurate to about 16 instead of 22 bits, denormals flushed)", "low": "strongly reduced"}
+      }
+    },
+    "memory": {
+      "data_layout_repacking": {
+        "description": "Rearranging data (weights, matrices, fields) at load or run time into a layout tuned for the kernels (interleaved blocks, structure of arrays).",
+        "values": {"on": "repacking enabled", "off": "data stays in its stored layout"}
+      },
+      "index_width": {
+        "description": "Integer width of array indices and offsets in the hot kernels.",
+        "values": {"32bit": "32-bit indices", "64bit": "64-bit indices"}
+      },
+      "gpu_virtual_memory": {
+        "description": "A GPU memory pool built on virtual memory management (reserved address space, physical pages mapped on demand) instead of plain allocations.",
+        "values": {"on": "virtual memory pool", "off": "plain allocations"}
+      },
+      "software_prefetch": {
+        "description": "Explicit prefetching of data in the application's kernels.",
+        "values": {"none": "no explicit prefetch", "thread": "each thread prefetches its own data", "bulk": "bulk or asynchronous copies prefetch whole tiles (TMA, cp.async.bulk)"}
+      },
+      "gpu_l1_cache_policy": {
+        "description": "Whether global memory loads are cached in the GPU L1 cache, when an application option decides it (the compiler flag -Xptxas -dlcm is used directly).",
+        "values": {"default": "compiler default", "cache_all": "cached in L1 and L2", "cache_global": "cached in L2 only"}
+      }
+    },
+    "simd_and_isa": {
+      "app_native_tuning": {
+        "description": "An application option that builds for the build machine's own CPU (adds -march=native/-mcpu=native or detects the host instruction sets at configure time). The compiler flag -march=native itself is used directly and is not this flag.",
+        "values": {"on": "tuned for the build machine", "off": "not tuned for the build machine"}
+      },
+      "simd_isa_width": {
+        "description": "Widest SIMD instruction set the application's own vectorized code (hand-written kernels, SIMD abstraction layers) is built for. Decided by the application's instruction set options; where that code follows the compiler target instead, by the target flags (-march, -mcpu) together with the option that enables the code.",
+        "values": {"none": "no SIMD code (scalar)", "128bit": "128-bit: SSE2 to SSE4.x, 128-bit AVX2 variants, Arm NEON/ASIMD", "256bit_fp": "AVX: 256-bit floating point only", "256bit_full": "AVX2: 256-bit floating point and integer", "512bit": "AVX-512", "scalable": "Arm SVE/SVE2", "native": "the build machine's instruction sets; the width is not known from the build options"}
+      },
+      "isa_fma": {
+        "description": "The application's own code is built to use fused multiply-add instructions (x86 FMA3; on Arm always on). The isa_* flags are only for applications with instruction set options of their own (their code has paths per instruction set); there they mean what the compile target enables, from those options together with -march/-mcpu. Builds tuned for the native CPU get no value.",
+        "values": {"on": "used", "off": "not used"}
+      },
+      "isa_fp16": {
+        "description": "The application's own code is built to use half precision instructions (x86 F16C conversions, AVX512-FP16, Arm FP16 arithmetic). Builds tuned for the native CPU get no value.",
+        "values": {"on": "used", "off": "not used"}
+      },
+      "isa_bf16": {
+        "description": "The application's own code is built to use bfloat16 instructions (AVX512-BF16, AMX-BF16, Arm BF16). Builds tuned for the native CPU get no value.",
+        "values": {"on": "used", "off": "not used"}
+      },
+      "isa_int_dot_product": {
+        "description": "The application's own code is built to use integer dot product instructions. Builds tuned for the native CPU get no value.",
+        "values": {"off": "not used", "standard": "AVX-VNNI (256-bit) or Arm dotprod", "wide": "AVX512-VNNI or Arm i8mm (matrix multiply)"}
+      },
+      "isa_bit_manip": {
+        "description": "The application's own code is built to use x86 bit manipulation instructions (BMI1/BMI2). Arm builds and builds tuned for the native CPU get no value.",
+        "values": {"on": "used", "off": "not used"}
+      },
+      "isa_byte_permute": {
+        "description": "The application's own code is built to use x86 AVX512-VBMI byte permutation instructions. Arm builds and builds tuned for the native CPU get no value.",
+        "values": {"on": "used", "off": "not used"}
+      }
+    },
+    "build": {
+      "lto": {
+        "description": "Link-time (interprocedural) optimization across translation units, from an application option (CMake INTERPROCEDURAL_OPTIMIZATION, an option that adds -flto, device LTO with nvcc -dlto). In a GPU build, map the LTO the option gives to the code that dominates the run time (device LTO for GPU kernels). The compiler flag -flto is used directly.",
+        "values": {"off": "no LTO", "thin": "ThinLTO (-flto=thin; CMake IPO with clang 3.9 or newer, whose CMake module adds -flto=thin)", "full": "full LTO (-flto, -flto=full, CMake IPO with gcc, nvcc device LTO -dlto)"}
+      },
+      "shared_linking": {
+        "description": "The application's own libraries built as shared libraries or static.",
+        "values": {"on": "shared libraries", "off": "static libraries"}
+      },
+      "unity_build": {
+        "description": "Several source files compiled as one translation unit (CMake UNITY_BUILD, one compilation unit for all GPU kernels of a module), which lets the compiler inline across files.",
+        "values": {"off": "files compiled separately", "host": "host code combined", "device": "GPU kernel code combined", "all": "host and GPU code combined"}
+      },
+      "position_independent_code": {
+        "description": "The application's code compiled as position independent code (-fPIC), also for static builds.",
+        "values": {"on": "position independent", "off": "not position independent"}
+      }
+    },
+    "host_compiler": {
+      "opt_level": {
+        "description": "Host optimization level (-O*), when an application option sets it.",
+        "values": {"O3": "-O3", "O2": "-O2", "O1": "-O1", "Os": "-Os", "Oz": "-Oz", "Ofast": "-Ofast", "O0": "-O0"}
+      },
+      "cpu_arch_tuning": {
+        "description": "Host target architecture level, when an application option sets it (not the application's own instruction set switches: simd_isa_width).",
+        "values": {"baseline": "x86-64 / armv8-a generic", "tier2": "x86-64-v2", "tier3": "x86-64-v3", "tier4": "x86-64-v4", "native": "-march=native / -mcpu=native"}
+      },
+      "preferred_vector_width": {
+        "description": "Vector width the compiler prefers for auto-vectorization (-mprefer-vector-width), when an application option sets it.",
+        "values": {"default": "compiler default", "128": "128 bits", "256": "256 bits", "512": "512 bits"}
+      },
+      "loop_vectorization": {"description": "Compiler loop vectorization (-fvectorize), when an application option sets it.", "values": {"on": "enabled", "off": "disabled"}},
+      "slp_vectorization": {"description": "Compiler SLP vectorization (-fslp-vectorize), when an application option sets it.", "values": {"on": "enabled", "off": "disabled"}},
+      "loop_unrolling": {"description": "Compiler loop unrolling (-funroll-loops), when an application option sets it.", "values": {"on": "enabled", "off": "disabled"}},
+      "function_inlining": {"description": "Compiler function inlining (-finline-functions), when an application option sets it.", "values": {"on": "enabled", "off": "disabled"}},
+      "strict_aliasing": {"description": "Strict aliasing assumptions (-fstrict-aliasing), when an application option sets it.", "values": {"on": "enabled", "off": "disabled"}},
+      "fast_math": {"description": "Host fast math (-ffast-math): an application option whose effect is to add it to the host compilation.", "values": {"off": "IEEE-conforming math", "on": "-ffast-math"}},
+      "unsafe_math": {"description": "Unsafe math optimizations (-funsafe-math-optimizations), when an application option adds it.", "values": {"off": "disabled", "on": "enabled"}},
+      "fp_contraction": {"description": "Contraction of multiply and add into FMA by the compiler (-ffp-contract), when an application option sets it.", "values": {"on": "within expressions", "fast": "across statements", "off": "never"}},
+      "math_errno": {"description": "Whether math functions set errno (-fmath-errno / -fno-math-errno), when an application option sets it.", "values": {"on": "errno set (slower math calls)", "off": "-fno-math-errno"}}
+    },
+    "device_compiler": {
+      "device_opt_level": {"description": "Optimization level of the device code generator (ptxas -O, clang CUDA -O), when an application option sets it.", "values": {"O3": "-O3", "O2": "-O2", "O1": "-O1"}},
+      "device_function_inlining": {"description": "Function inlining in device code, when an application option sets it.", "values": {"on": "enabled", "off": "disabled"}},
+      "device_loop_unrolling": {"description": "Loop unrolling in device code, when an application option sets it.", "values": {"on": "enabled", "off": "disabled", "aggressive": "forced or extra unrolling"}},
+      "device_fp_contraction": {"description": "Contraction into FMA in device code (--fmad, -ffp-contract for CUDA), when an application option sets it.", "values": {"fast": "across statements", "on": "within expressions", "off": "never"}},
+      "device_fast_math": {"description": "Device fast math (--use_fast_math: approximate intrinsics, denormals flushed, approximate division and square root): an application option whose effect is to add it, or part of it such as -ftz=true, to the device compilation.", "values": {"off": "IEEE-conforming device math", "on": "fast device math"}},
+      "device_vectorization": {"description": "Extra vectorization of device code (--extra-device-vectorization), when an application option adds it.", "values": {"on": "enabled", "off": "disabled"}}
+    }
+  },
+  "invalid_combinations": []
+}
