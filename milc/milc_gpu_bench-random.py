@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """GPU (MILC + QUDA, clang for CPU and CUDA code) version of milc_bench-random.py: same seed, harmonic
-toggle counts, resampling of invalid configurations, execution list and resume behaviour.
+toggle counts, resampling of invalid or duplicate configurations, execution list and resume behaviour.
 
 Catalog sections (first value = baseline): device.CUDA + cpu -> MILC CMake, compiler -> MILC compiler
 flags, quda -> QUDA CMake, cuda_compiler -> clang CUDA flags (`cuda:` names). Each configuration is built
@@ -99,16 +99,19 @@ def random_configurations(options, count, min_flags):
     base, candidates = space(options)
     counts = range(len(candidates) + 1)
     weights = [1 / (k + 1) if k >= min_flags else 0 for k in counts]
+    seen = set()
     for _ in range(count):
         for _attempt in range(10_000):
             toggles = rng.choices(counts, weights=weights, k=1)[0]
             choices = rng.sample(candidates, toggles)
             config = configuration(base, [((k, n), rng.choice(options[k][n][1:])) for k, n in choices])
-            if valid(config, options["invalid_combinations"]):
+            key = json.dumps(config, sort_keys=True)
+            if key not in seen and valid(config, options["invalid_combinations"]):
+                seen.add(key)
                 yield {"phase": "random", "config": config}
                 break
         else:
-            raise ValueError("Could not sample a valid configuration after 10000 attempts")
+            raise ValueError("Could not sample a unique valid configuration after 10000 attempts")
 
 
 def gpu_info():
@@ -164,7 +167,8 @@ def main():
     settings = {"device": "cuda", "arch": args.arch, "lattice": args.lattice, "threads": args.threads,
                 "steps": args.steps, "warmup": args.warmup, "repetitions": args.repetitions,
                 "workers": args.workers, "inputs": (ROOT / "inputs_bench.template").read_text(),
-                "sampling": "harmonic-toggle-count-v1", "min_flags": args.min_flags, "seed": SEED,
+                "sampling": "harmonic-toggle-count-unique-v1" if args.mode == "random" else "harmonic-toggle-count-v1",
+                "min_flags": args.min_flags, "seed": SEED,
                 "options": options}
     settings_file = results / f"{args.mode}-settings.json"
     if settings_file.exists() and json.loads(settings_file.read_text()) != settings:

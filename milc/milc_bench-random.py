@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """MILC version of llama/llama_gpu_bench-random.py (CPU only): same seed, harmonic toggle counts,
-resampling of invalid configurations, execution list and resume behaviour."""
+resampling of invalid or duplicate configurations, execution list and resume behaviour."""
 
 import argparse
 import json
@@ -64,16 +64,19 @@ def random_configurations(options, count):
     counts = range(len(candidates) + 1)
     # Harmonic weights favor small changes without excluding any toggle count.
     weights = [1 / (k + 1) for k in counts]
+    seen = set()
     for _ in range(count):
         for _attempt in range(10_000):
             toggles = rng.choices(counts, weights=weights, k=1)[0]
             choices = rng.sample(candidates, toggles)
             config = configuration(base, [((k, n), rng.choice(catalogs[k][n][1:])) for k, n in choices])
-            if valid(config, options["invalid_combinations"]):
+            key = json.dumps(config, sort_keys=True)
+            if key not in seen and valid(config, options["invalid_combinations"]):
+                seen.add(key)
                 yield {"phase": "random", "config": config}
                 break
         else:
-            raise ValueError("Could not sample a valid configuration after 10000 attempts")
+            raise ValueError("Could not sample a unique valid configuration after 10000 attempts")
 
 
 def save_json(path, data):
@@ -128,7 +131,8 @@ def main():
     settings = {"device": "cpu", "threads": args.threads, "steps": args.steps,
                 "repetitions": args.repetitions, "workers": args.workers,
                 "inputs": (ROOT / "inputs_bench.template").read_text(),
-                "sampling": "harmonic-toggle-count-v1", "seed": SEED, "options": options}
+                "sampling": "harmonic-toggle-count-unique-v1" if args.mode == "random" else "harmonic-toggle-count-v1",
+                "seed": SEED, "options": options}
     settings_file = results / f"{args.mode}-settings.json"
     if settings_file.exists() and json.loads(settings_file.read_text()) != settings:
         p.error(f"Run settings changed: use a different --results-dir or remove {settings_file}")

@@ -111,17 +111,20 @@ def random_configurations(options, device, cuda_arch=None, count=DEFAULT_COUNT, 
     counts = range(min_flags, len(candidates) + 1)
     # Harmonic weights favor small changes without excluding any toggle count.
     weights = [1 / (k + 1) for k in counts]
+    seen = set()
     for _ in range(count):
         for _attempt in range(10_000):
             toggles = rng.choices(counts, weights=weights, k=1)[0]
             choices = rng.sample(candidates, toggles)
             config = configuration(options, device, space, choices, rng)
-            if valid_configuration(config, options):
+            key = json.dumps(config, sort_keys=True)
+            if key not in seen and valid_configuration(config, options):
+                seen.add(key)
                 yield {"phase": "random", "config": config}
                 break
         else:
-            raise ValueError("Could not sample a valid configuration after 10000 attempts; "
-                              "check the invalid-combination rules")
+            raise ValueError("Could not sample a unique valid configuration after 10000 attempts; "
+                             "check --count and the invalid-combination rules")
 
 
 def save_json(path, data):
@@ -189,8 +192,8 @@ def main():
                                      help="Toggle a random number of flags, favoring small counts")
     randomized.add_argument("--count", type=int, default=DEFAULT_COUNT)
     randomized.add_argument("--min-flags", type=int, default=0,
-                            help="Smallest toggle count to sample (default 0 = may repeat the "
-                                 "all-OFF baseline; 1 skips it)")
+                            help="Smallest toggle count to sample (default 0 = may include the "
+                                 "all-OFF baseline once; 1 skips it)")
     args = parser.parse_args()
     if (args.device == "cuda") != (args.cuda_arch is not None):
         parser.error("--cuda-arch is required for CUDA and only accepted with CUDA")
@@ -270,7 +273,7 @@ def main():
     if args.cuda_compiler == "clang":   # only added when used, so nvcc settings files still match
         settings["cuda_compiler"] = "clang"
     if args.mode == "random":
-        settings.update({"sampling": "harmonic-toggle-count-v1", "seed": SEED, "options": options})
+        settings.update({"sampling": "harmonic-toggle-count-unique-v1", "seed": SEED, "options": options})
         if args.min_flags:  # only added when used, so older settings files still match
             settings["min_flags"] = args.min_flags
     if args.threads:   # only added when used, so older settings files still match
