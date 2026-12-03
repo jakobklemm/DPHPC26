@@ -1,0 +1,39 @@
+                      :-) GROMACS - gmx mdrun, 2026.4 (-:
+
+Executable:   /tmp/jklemm-gmx-2080ti-campaign/build/bin/gmx
+Data prefix:  /scratch/users/tlemagnan/gromacs-campaign/gromacs/gromacs-src (source tree)
+Working dir:  /scratch/users/jklemm/gromacs-gpu/results/2080ti-clang-random80/20261201T192302945951Z/benchmark/measured2
+Command line:
+  gmx mdrun -s /scratch/users/tlemagnan/gromacs-campaign/gromacs/inputs/water_0096.tpr -ntmpi 1 -ntomp 4 -pin on -nb gpu -pme gpu -bonded cpu -update gpu -nsteps 50000 -resethway -notunepme -noconfout -g md.log
+
+Reading file /scratch/users/tlemagnan/gromacs-campaign/gromacs/inputs/water_0096.tpr, VERSION 2026.4 (single precision)
+Overriding nsteps with value passed on the command line: 50000 steps, 100 ps
+Changing nstlist from 10 to 100, rlist from 1 to 1.173
+
+
+1 GPU selected for this run.
+Mapping of GPU IDs to the 2 GPU tasks in the 1 rank on this node:
+  PP:0,PME:0
+PP tasks will do non-perturbed short-ranged interactions on the GPU
+PP task will update and constrain coordinates on the GPU
+PME tasks will do all aspects on the GPU
+Using 1 MPI thread
+Using 4 OpenMP threads 
+
+
+Overriding thread affinity set outside gmx mdrun
+starting mdrun 'Water'
+50000 steps,    100.0 ps.
+
+step 25000: resetting all time and cycle counters
+
+NOTE: 13 % of the run time was spent in pair search,
+      you might want to increase nstlist (this has no effect on accuracy)
+
+               Core t (s)   Wall t (s)        (%)
+       Time:       87.660       21.916      400.0
+                 (ns/day)    (hour/ns)    (ms/step)  (Matom*steps/s) 
+Performance:      197.122        0.122        0.877          109.512 
+
+GROMACS reminds you: "An expert is a person who has made all the mistakes that can be made in a very narrow field." (Niels Bohr)
+
