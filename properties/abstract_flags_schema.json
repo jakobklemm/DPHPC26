@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "categories": {
+    "backend": {
+      "execution_backend": ["cpu", "cuda", "hip", "sycl", "metal"],
+      "gpu_compiler": ["nvcc", "clang", "hipcc"],
+      "gpu_offload_scope": ["none", "partial", "full"],
+      "gpu_arch_codegen": ["fatbin", "native_sass", "ptx_virtual"]
+    },
+    "kernels": {
+      "fused_kernels": ["on", "off"],
+      "kernel_specialization": ["standard", "aggressive", "minimal"],
+      "math_kernel_backend": ["auto", "custom", "vendor", "generic"],
+      "hand_tuned_simd_kernels": ["on", "off"],
+      "vendor_cpu_kernels": ["on", "off"],
+      "manual_inlining": ["on", "off"],
+      "gpu_launch_block_size": ["default", "small", "medium", "large"],
+      "gpu_occupancy_tuning": ["default", "low_reg_high_occ", "high_reg_low_occ"]
+    },
+    "parallelism": {
+      "cpu_multithreading": ["openmp", "internal_pool", "single_thread"],
+      "gpu_command_graph": ["on", "off"],
+      "gpu_relaxed_atomics": ["on", "off"]
+    },
+    "precision": {
+      "floating_point_precision": ["fp64", "fp32", "mixed", "fp16", "bf16"],
+      "reduced_math_accuracy": ["strict", "relaxed", "low"]
+    },
+    "memory": {
+      "data_layout_repacking": ["on", "off"],
+      "index_width": ["32bit", "64bit"],
+      "gpu_virtual_memory": ["on", "off"],
+      "software_prefetch": ["none", "thread", "bulk"],
+      "gpu_l1_cache_policy": ["default", "cache_all", "cache_global"]
+    },
+    "simd_and_isa": {
+      "app_native_tuning": ["on", "off"],
+      "simd_isa_width": ["none", "128bit", "256bit_fp", "256bit_full", "512bit", "scalable", "native"],
+      "isa_fma": ["on", "off"],
+      "isa_fp16": ["on", "off"],
+      "isa_bf16": ["on", "off"],
+      "isa_int_dot_product": ["off", "standard", "wide"],
+      "isa_bit_manip": ["on", "off"],
+      "isa_byte_permute": ["on", "off"]
+    },
+    "build": {
+      "lto": ["off", "thin", "full"],
+      "shared_linking": ["on", "off"],
+      "unity_build": ["off", "host", "device", "all"],
+      "position_independent_code": ["on", "off"]
+    },
+    "host_compiler": {
+      "opt_level": ["O3", "O2", "O1", "Os", "Oz", "Ofast", "O0"],
+      "cpu_arch_tuning": ["baseline", "tier2", "tier3", "tier4", "native"],
+      "preferred_vector_width": ["default", "128", "256", "512"],
+      "loop_vectorization": ["on", "off"],
+      "slp_vectorization": ["on", "off"],
+      "loop_unrolling": ["on", "off"],
+      "function_inlining": ["on", "off"],
+      "strict_aliasing": ["on", "off"],
+      "fast_math": ["off", "on"],
+      "unsafe_math": ["off", "on"],
+      "fp_contraction": ["on", "fast", "off"],
+      "math_errno": ["on", "off"]
+    },
+    "device_compiler": {
+      "device_opt_level": ["O3", "O2", "O1"],
+      "device_function_inlining": ["on", "off"],
+      "device_loop_unrolling": ["on", "off", "aggressive"],
+      "device_fp_contraction": ["fast", "on", "off"],
+      "device_fast_math": ["off", "on"],
+      "device_vectorization": ["on", "off"]
+    }
+  },
+  "invalid_combinations": []
+}
