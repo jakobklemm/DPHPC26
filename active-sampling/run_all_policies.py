@@ -35,7 +35,8 @@ from ml.evaluation_trace import save_tables
 from ml.load import DEFAULT_RESULTS, HW, app_options, columns, load_table, strip
 from ml.models import MODEL_TYPES
 from ml.models.common import configs
-from ml.transfer import DEFAULT_TRANSFER, TRANSFERS, CrossApplicationModel, application_history, training_data
+from ml.transfer import (DEFAULT_ABSTRACT_FLAGS, DEFAULT_PROPERTIES, DEFAULT_TRANSFER, TRANSFERS, CrossApplicationModel,
+                         application_history, training_data)
 
 
 class FrozenPoolPredictions:
@@ -314,7 +315,15 @@ def main():
                 **({'fit_fraction': args.fit_fraction} if args.fit_fraction != 1 else {}),
                 **({'transfer': 'application',
                     'pretrain_applications': sorted(history.application.unique()),
+                    # Shared concepts of the applications' own options (ml/concepts.py); outputs of
+                    # earlier versions (compiler flags only) have no such entry and are not resumed
+                    'shared_concepts': True,
                     'app_properties': str(args.app_properties or 'properties/GPT_6.2_Medium'),
+                    # LLM classification of the options into abstract flags (properties/abstract_flags/<model>)
+                    'abstract_flags': 'properties/abstract_flags/' + DEFAULT_ABSTRACT_FLAGS.name,
+                    **({'abstract_flags_sha256': hashlib.sha256(b''.join(
+                        path.name.encode() + path.read_bytes() for path in sorted(DEFAULT_ABSTRACT_FLAGS.glob('*.json'))
+                    )).hexdigest()} if DEFAULT_ABSTRACT_FLAGS.is_dir() else {}),
                     'history_sha256': hashlib.sha256(
                         history.reindex(columns=sorted(history.columns)).sort_values(
                             ['application', 'platform', 'run_id']).to_csv(index=False).encode()).hexdigest()}

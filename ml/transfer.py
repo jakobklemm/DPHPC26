@@ -7,25 +7,39 @@
 
 Application transfer (CrossApplicationModel)
 - Build options of different applications are different CMake switches (GGML_*, GMX_*, WarpX_*, ...).
-  Only the compiler flags mean the same everywhere: the catalog group "compiler" of every flags.json
-  (-O, -march, -fvectorize, ...) and the clang GPU flags "cuda:<group>". The pretrained model sees only
-  these, so its predictions for the new application depend on the compiler flags alone.
+  The pretrained model sees what means the same everywhere:
+  - the compiler flags: the catalog group "compiler" of every flags.json (-O, -march, -fvectorize, ...)
+    and the clang GPU flags "cuda:<group>";
+  - shared concepts of the application's own options, read from option names and values by generic
+    rules (ml/concepts.py): GMX_DOUBLE, PRECISION and WarpX_PRECISION are all "concept:precision",
+    GGML_LTO, -flto and WarpX_IPO "concept:lto", ... An application that is not known yet gets them
+    from the same rules.
+  - the LLM classification of the application's own options into the abstract flags of
+    properties/abstract_flags/abstract_flags_schema.json (properties/abstract_flags/<model>/<application>.json,
+    one prompt per application: properties/abstract_flags/ABSTRACT_FLAGS_PROMPT.md): e.g. GGML_CUDA_FA
+    -> "concept:fused_kernels". The options it decides (mapped or unmapped) override the rules; an
+    application without a file gets the rules only. An abstract flag transfers only if another
+    application has it too.
 - What the application is like comes from its properties (properties/<source>/<application>.json, e.g.
   memory access pattern, synchronization), added as context columns next to the hardware features
   (hw.app:<property>). Models with hardware inputs learn flag effects per application property; the
   no-hardware-* models ignore the context and learn the average flag effect over the applications.
 - Performance is relative to the best build of each application on each machine, so the applications
   have the same scale.
-- The application's own options (and compiler flag values no other application had) get no effect from
-  the pretrained model: only the local model learns them (`unseen_values` counts them).
+- The application's own options without a shared concept (and compiler flag values no other
+  application had) get no effect from the pretrained model: only the local model learns them
+  (`unseen_values` counts them).
 """
 
 import json
+import warnings
 from pathlib import Path
 
 import pandas as pd
 
-from .load import APPS, CFG, DEFAULT, HW, REPOSITORY_ROOT, app_options, columns, load_table, DEFAULT_RESULTS
+from .concepts import concepts, read_abstract_flags, read_schema
+from .load import APPS, CFG, DEFAULT, HW, REPOSITORY_ROOT, app_options, columns, load_table, DEFAULT_RESULTS, strip
+from .models.common import configs
 from .validation import CLANG_CUDA_FLAGS, flag_catalog
 
 
@@ -37,6 +51,10 @@ DEFAULT_PROPERTIES = REPOSITORY_ROOT / "properties" / "GPT_6.2_Medium"
 PROPERTY_FILES = {"llama.cpp": "llama"}
 # Context column of an application property: hw.app:<property>
 APPLICATION_FEATURE = "app:"
+# LLM classification of the application's options into abstract flags: <folder>/<application>.json
+ABSTRACT_FLAGS = REPOSITORY_ROOT / "properties" / "abstract_flags"
+DEFAULT_ABSTRACT_FLAGS = ABSTRACT_FLAGS / "Claude_Opus_5.5"
+ABSTRACT_FLAG_SCHEMA = ABSTRACT_FLAGS / "abstract_flags_schema.json"
 
 
 def application_features(application, properties=None):
@@ -46,6 +64,15 @@ def application_features(application, properties=None):
         raise FileNotFoundError(f"application properties of {application} missing: {path} "
                                 f"(see properties/README.md, or pass --app-properties)")
     return {APPLICATION_FEATURE + name: value for name, value in json.loads(path.read_text()).items()}
+
+
+def abstract_flags(application, folder=None):
+    """The application's abstract flag file (read_abstract_flags), None without one: rules only."""
+    path = Path(folder or DEFAULT_ABSTRACT_FLAGS) / f"{PROPERTY_FILES.get(application, application)}.json"
+    if not path.is_file():
+        warnings.warn(f"no abstract flags of {application} ({path}): its options get the rules of ml/concepts.py only")
+        return None
+    return read_abstract_flags(path, read_schema(ABSTRACT_FLAG_SCHEMA) if ABSTRACT_FLAG_SCHEMA.is_file() else None)
 
 
 def transferable_options(application):
@@ -96,6 +123,7 @@ class CrossApplicationModel:
         self.application = application
         self.properties = properties
         self.features = application_features(application, properties)
+        self.abstract = abstract_flags(application)
 
     def training_table(self, table):
         """One table of all applications: compiler flags, hardware and application context."""
@@ -104,6 +132,13 @@ class CrossApplicationModel:
             runs = app_options(runs)
             shared = [CFG + option for option in sorted(transferable_options(app)) if CFG + option in runs]
             frame = runs[["platform", "performance", *columns(runs, HW), *shared]].copy()
+            # The application's own options, as shared concepts (abstract flags: precision, lto, ...)
+            abstract = abstract_flags(app)
+            hardware = [{strip(name): value for name, value in row.items()} for _, row in runs[columns(runs, HW)].iterrows()]
+            meaning = pd.DataFrame([concepts(build, abstract, machine) for build, machine in zip(configs(runs), hardware)],
+                                   index=runs.index)
+            for name in meaning:
+                frame[CFG + name] = meaning[name]
             # Relative to the best remaining build of this application on each machine
             frame["relative"] = frame.performance / frame.groupby("platform").performance.transform("max")
             for name, value in application_features(app, self.properties).items():
@@ -126,9 +161,10 @@ class CrossApplicationModel:
         self.values = self.model.values
         return self
 
-    def predict_performance(self, hardware, configs):
-        # The target application's context; its own options are not among the model's options
-        return self.model.predict_performance({**hardware, **self.features}, configs)
+    def predict_performance(self, hardware, builds):
+        # The target application's context, and the shared concepts of its own options
+        builds = [{**build, **concepts(build, self.abstract, hardware)} for build in builds]
+        return self.model.predict_performance({**hardware, **self.features}, builds)
 
 
 def describe_history(model):
@@ -136,3 +172,4 @@ def describe_history(model):
     if isinstance(model, CrossApplicationModel):
         return f"applications {', '.join(model.trained_on)} on {', '.join(model.platforms)}"
     return None
+
