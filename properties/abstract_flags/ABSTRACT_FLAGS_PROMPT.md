@@ -5,23 +5,20 @@ The transfer model (`ml/concepts.py`, `--transfer application`) reads every meas
 
 This prompt is meant for an agent like Claude Code, Codex, etc. that can read the application's source.
 
-1. Print the full prompt for an application: it inserts the source, the application's `flags.json` and the schema into the template below.
+A new application takes one prompt, run once:
+
+1. Print the full prompt: it inserts the source, the application's `flags.json` and the schema into the template below.
    ```sh
    python properties/abstract_flags/abstract_flags_prompt.py llama      # llama, gromacs, milc, warpx
    # a new application:
    python properties/abstract_flags/abstract_flags_prompt.py myapp --flags myapp/flags.json \
        --source "Use the MyApp source tree at commit <sha>. https://github.com/<org>/<repo>/tree/<sha>"
    ```
-2. Give it to the agent and save its answer as `properties/abstract_flags/<model>/<application>.json` (e.g. `properties/GPT_6.2_Medium/abstract_flags/llama.json`), next to the application properties of the same model. Do this for every application, each in a fresh session.
-3. Check them: `python properties/abstract_flags/abstract_flags_check.py properties/abstract_flags/<model>`.
-   It reports invalid files, options or values that flags.json does not know, options that are neither mapped nor listed as unmapped, the values the measured builds get per abstract flag, and which abstract flags several applications share.
-4. Review all applications together (each was mapped on its own, so the same mechanism can end up under different abstract flags): print the review prompt and give it to an agent that can edit the files, also after adding a new application.
-   ```sh
-   python properties/abstract_flags/abstract_flags_prompt.py --review properties/abstract_flags/<model>
-   ```
-   Then run the check of step 3 again.
+2. Give it to the agent in a fresh session and save its answer as `properties/abstract_flags/<model>/<application>.json` (e.g. `properties/abstract_flags/Claude_Opus_5.5/llama.json`).
 
-The schema's descriptions are what keeps the applications consistent: when the review finds a mechanism the descriptions do not settle, extend the description in `abstract_flags_schema.json` and not only the files.
+Optional, without an LLM: `python properties/abstract_flags/abstract_flags_check.py properties/abstract_flags/<model>` validates the files (options or values flags.json does not know, options neither mapped nor unmapped), shows the values the measured builds get per abstract flag, and which abstract flags several applications share.
+
+The schema's descriptions keep separately mapped applications consistent: if two applications put the same mechanism under different abstract flags, sharpen the description in `abstract_flags_schema.json` rather than editing the files by hand.
 
 ## Template (one application)
 
@@ -124,39 +121,4 @@ Example for a fictional application whose flags.json has FOO_GPU [ON, OFF], FOO_
 }
 
 Only produce this JSON, nothing else.
-```
-
-## Review template (all applications)
-
-`{SCHEMA}`, `{RULES}` (the settings and rules of the template above), `{APPLICATIONS}` (per application: source, flags.json, file) and `{CHECK}` (the output of `abstract_flags_check.py`) are filled in by `abstract_flags_prompt.py --review`.
-
-```text
-You review the abstract build flag files of several HPC applications together. Each file maps one application's build options onto abstract build flags that mean the same in every application, so that a performance model trained on the other applications transfers to it. Each file was produced by a separate run that saw only its own application, so the same mechanism may have ended up under different abstract flags or values, and defaults or match order may be wrong. Make the files consistent and correct. You can read the applications' source and edit the files; you cannot run or compile the programs.
-
-The abstract flags, with a description of each mechanism and the meaning of each value (abstract_flags_schema.json):
-<schema>
-{SCHEMA}
-</schema>
-
-The format and rules every file follows:
-<rules>
-{RULES}
-</rules>
-
-The applications, each with the source the measured builds come from, its build options (flags.json) and its current file:
-{APPLICATIONS}
-
-The check of the current files on the measured builds (abstract_flags_check.py): per application, problems and the values the builds get per abstract flag ("-": no value, "*": from the file, otherwise from generic rules on option names; "(never varies)": a single value, which carries no information), then the table abstract flag x application:
-<check>
-{CHECK}
-</check>
-
-Do this:
-1. Mechanisms across applications. For every option of every application (mapped or unmapped), find options of the other applications with the same mechanism, judged by what they do in the source. They must map onto the same abstract flag with values of the same meaning; options with different mechanisms must not share a flag. Decide by the schema's descriptions.
-2. Unmapped options. An option that another application maps for the same mechanism is mapped here too; an option left unmapped needs a reason that holds against the descriptions.
-3. Defaults and match order. Check every "default" against the build system and the order of the values against the rules, first where the check output looks suspicious: a value no build gets, a flag that never varies although its option varies, many builds without a value although the option is set.
-4. Edit the files in place. Keep the format, the "evidence" of every flag (update it when you change a mapping) and the "unmapped" list. Use only abstract flags and values of the schema.
-5. If a mechanism shared by two or more applications fits no description, or a description admits two readings that the applications took differently, do not stretch a flag: propose a precise change of the schema's description (or a new flag) in your report.
-
-Finally report, as a list: file, abstract flag, before -> after, the reason with file:line in the source; then the proposed schema changes.
 ```

@@ -1,25 +1,20 @@
-"""Print the abstract build flags prompts of properties/ABSTRACT_FLAGS_PROMPT.md.
+"""Print the abstract build flags prompt of properties/ABSTRACT_FLAGS_PROMPT.md.
 
     python properties/abstract_flags/abstract_flags_prompt.py llama
     python properties/abstract_flags/abstract_flags_prompt.py myapp --flags myapp/flags.json --source "Use the ... at commit <sha>. <url>"
-    python properties/abstract_flags/abstract_flags_prompt.py --review properties/abstract_flags/<model>
 
 One application: fills the template with the application's source, its flags.json and the abstract flag schema.
---review: the review of all application files of a folder together, with the output of abstract_flags_check.py.
 """
 
 import argparse
 import json
 import re
-import subprocess
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 HERE = Path(__file__).resolve().parent
 TEMPLATE = HERE / "ABSTRACT_FLAGS_PROMPT.md"
 SCHEMA = HERE / "abstract_flags_schema.json"
-CHECK = HERE / "abstract_flags_check.py"
 
 # The source of the measured builds (same commits as the application properties, properties/README.md)
 SOURCES = {
@@ -85,37 +80,11 @@ def prompt(application, flags=None, source=None, schema=SCHEMA):
             .replace("{SCHEMA}", Path(schema).read_text().strip()))
 
 
-def review_prompt(folder, schema=SCHEMA):
-    """The review of all application files of a folder (file name = application, as SOURCES)."""
-    one = template("Template (one application)")
-    rules = one[one.index("Settings:"):one.index("Example for a fictional application")].strip()
-    files = sorted(Path(folder).glob("*.json"))
-    if not files:
-        raise SystemExit(f"no application files in {folder}")
-    applications = []
-    for path in files:
-        source = SOURCES.get(path.stem, "(source: see the file's \"source\")")
-        applications.append(f'<application name="{path.stem}">\n{source.strip()}\n'
-                            f'<flags.json>\n{flags_text(path.stem)}\n</flags.json>\n'
-                            f'<file path="{path}">\n{path.read_text().strip()}\n</file>\n</application>')
-    check = subprocess.run([sys.executable, str(CHECK), str(folder), "--schema", str(schema)],
-                           capture_output=True, text=True, cwd=ROOT)
-    return (template("Review template (all applications)").replace("{SCHEMA}", Path(schema).read_text().strip())
-            .replace("{RULES}", rules).replace("{APPLICATIONS}", "\n\n".join(applications))
-            .replace("{CHECK}", check.stdout.strip() or check.stderr.strip()))
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("application", nargs="?", help=f"{', '.join(SOURCES)} or a new application")
+    parser.add_argument("application", help=f"{', '.join(SOURCES)} or a new application")
     parser.add_argument("--flags", help="its flags.json (default: <application>/flags.json merged with flags-*.json)")
     parser.add_argument("--source", help="which source to analyze (repository, commit, URL)")
     parser.add_argument("--schema", default=SCHEMA, help="abstract flag schema")
-    parser.add_argument("--review", metavar="FOLDER", help="review all application files of this folder together")
     args = parser.parse_args()
-    if args.review:
-        print(review_prompt(args.review, args.schema))
-    elif args.application:
-        print(prompt(args.application, args.flags, args.source, args.schema))
-    else:
-        parser.error("give an application or --review FOLDER")
+    print(prompt(args.application, args.flags, args.source, args.schema))
