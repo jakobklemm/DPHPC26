@@ -59,10 +59,16 @@ def sweep_configurations(options):
             yield {"phase": "sweep", "config": config}
 
 
-def random_configurations(options, count):
+def random_configurations(options, count, min_flags=2):
+    if count < 0:
+        raise ValueError("count must be non-negative")
+    if min_flags < 2:
+        raise ValueError("min_flags must be at least 2")
     rng = random.Random(SEED)
     base, catalogs, candidates = space(options)
-    counts = range(len(candidates) + 1)
+    if count > 0 and len(candidates) < min_flags:
+        raise ValueError(f"Only {len(candidates)} selectable options (need at least {min_flags})")
+    counts = range(min_flags, len(candidates) + 1)
     # Harmonic weights favor small changes without excluding any toggle count.
     weights = [1 / (k + 1) for k in counts]
     seen = set()
@@ -102,6 +108,8 @@ def main():
     p.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     p.add_argument("--cuda-arch", help="numeric CUDA architecture, e.g. 75")
     p.add_argument("--count", type=positive_int, default=DEFAULT_COUNT, help="random mode only")
+    p.add_argument("--min-flags", type=int, default=2,
+                   help="random mode: smallest number of changed options (default 2; must be at least 2)")
     p.add_argument("--flags-file", type=Path, default=ROOT / "flags.json")
     p.add_argument("--build-dir", type=Path, default=Path("/tmp/warpx-build"))
     p.add_argument("--results-dir", type=Path, required=True)
@@ -113,13 +121,15 @@ def main():
     args = p.parse_args()
     if args.device == "cuda" and (not args.cuda_arch or not args.cuda_arch.isdecimal()):
         p.error("--device cuda requires a numeric --cuda-arch, e.g. 75")
+    if args.mode == "random" and args.min_flags < 2:
+        p.error("--min-flags must be at least 2")
     results = args.results_dir.resolve()
     architecture, features = cpu_info()
     catalog = json.loads(args.flags_file.read_text())
     options = (filter_catalog(catalog, architecture, features) if args.device == "cpu"
                else cuda_catalog(catalog, args.cuda_arch, architecture, features))
     plan = list(sweep_configurations(options) if args.mode == "sweep"
-                else random_configurations(options, args.count))
+                else random_configurations(options, args.count, args.min_flags))
     total = len(plan)
     record_file = results / f"{args.mode}-executions.json"
     records = json.loads(record_file.read_text()) if record_file.exists() else []
@@ -139,6 +149,8 @@ def main():
                 "inputs": (ROOT / "inputs_bench_3d").read_text(),
                 "sampling": "harmonic-toggle-count-unique-v1" if args.mode == "random" else "harmonic-toggle-count-v1",
                 "seed": SEED, "options": options}
+    if args.mode == "random":
+        settings["min_flags"] = args.min_flags
     settings_file = results / f"{args.mode}-settings.json"
     if settings_file.exists() and json.loads(settings_file.read_text()) != settings:
         p.error(f"Run settings changed: use a different --results-dir or remove {settings_file}")

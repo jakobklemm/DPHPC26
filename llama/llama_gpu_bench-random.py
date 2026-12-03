@@ -102,12 +102,16 @@ def execution_plan(options, device, cuda_arch=None):
     return plan
 
 
-def random_configurations(options, device, cuda_arch=None, count=DEFAULT_COUNT, min_flags=0):
+def random_configurations(options, device, cuda_arch=None, count=DEFAULT_COUNT, min_flags=2):
     if count < 0:
         raise ValueError("count must be non-negative")
+    if min_flags < 2:
+        raise ValueError("min_flags must be at least 2")
     rng = random.Random(SEED)
     space = configuration_space(options, device, cuda_arch)
     candidates = space[3]
+    if count > 0 and len(candidates) < min_flags:
+        raise ValueError(f"Only {len(candidates)} selectable options (need at least {min_flags})")
     counts = range(min_flags, len(candidates) + 1)
     # Harmonic weights favor small changes without excluding any toggle count.
     weights = [1 / (k + 1) for k in counts]
@@ -191,9 +195,9 @@ def main():
     randomized = commands.add_parser("random", parents=[common],
                                      help="Toggle a random number of flags, favoring small counts")
     randomized.add_argument("--count", type=int, default=DEFAULT_COUNT)
-    randomized.add_argument("--min-flags", type=int, default=0,
-                            help="Smallest toggle count to sample (default 0 = may include the "
-                                 "all-OFF baseline once; 1 skips it)")
+    randomized.add_argument("--min-flags", type=int, default=2,
+                            help="Smallest toggle count to sample (default 2; must be at least 2, "
+                                 "since 0 and 1 are covered by sweep)")
     args = parser.parse_args()
     if (args.device == "cuda") != (args.cuda_arch is not None):
         parser.error("--cuda-arch is required for CUDA and only accepted with CUDA")
@@ -201,6 +205,8 @@ def main():
         parser.error("--cuda-arch must contain numeric CMake CUDA architectures")
     if args.mode == "random" and args.count < 0:
         parser.error("--count must be non-negative")
+    if args.mode == "random" and args.min_flags < 2:
+        parser.error("--min-flags must be at least 2")
     if args.cuda_compiler == "clang" and args.device != "cuda":
         parser.error("--cuda-compiler clang requires --device cuda")
     source = args.source.expanduser().resolve()

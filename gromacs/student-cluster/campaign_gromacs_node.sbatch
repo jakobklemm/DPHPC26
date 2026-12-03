@@ -6,7 +6,7 @@
 # water_0096.tpr, 50000 steps, GPU-resident, 1 warmup + 3 measured runs. Submit with submit_gromacs.sh.
 # Usage: campaign_gromacs_node.sbatch <hw> <random-count> [test]
 #   hw            2080ti -> catalog gromacs/flags-2080ti-clang.json, CUDA arch 75
-#   random-count  random configurations after the sweep (harmonic toggle sampler, seed 20261021, --min-flags 1)
+#   random-count  random configurations after the sweep (harmonic toggle sampler, seed 20261021, >= 2 flags)
 #   test          only one baseline build + benchmark (smoke test), results in <hw>-clang-test
 # Steps: 1. sweep (baseline + each option alone)  2. random  3. baseline x2 (drift check).
 # Resumable: resubmit after the 24 h limit; finished configurations are skipped (the build path is fixed
@@ -45,7 +45,7 @@ baseline() {  # <dir> <count wanted> <host snapshot>: sweep entry 0, built and m
 }
 if [ "$MODE" = test ]; then
     echo "=== plan sizes on this node"
-    for m in sweep "random --count $COUNT --min-flags 1"; do
+    for m in sweep "random --count $COUNT"; do
         python3 gromacs_gpu_bench-random.py $m --cuda-arch $ARCH "${COMMON[@]}" --results-dir $R/$HW-clang-dry --dry-run | awk "NR==1"
     done; rm -rf $R/$HW-clang-dry
     echo "=== smoke test $(date)"; baseline $R/$HW-clang-test 1
@@ -59,7 +59,7 @@ echo "=== sweep $(date)"
 python3 gromacs_gpu_bench-random.py sweep --cuda-arch $ARCH "${COMMON[@]}" --results-dir $R/$HW-clang-sweep \
     | grep --line-buffered -E "^(sweep|Execution|Retrying|Results|Failed|Run directory)"
 echo "=== random $COUNT $(date)"
-python3 gromacs_gpu_bench-random.py random --count $COUNT --min-flags 1 --cuda-arch $ARCH "${COMMON[@]}" \
+python3 gromacs_gpu_bench-random.py random --count $COUNT --cuda-arch $ARCH "${COMMON[@]}" \
     --results-dir $R/$HW-clang-random$COUNT | grep --line-buffered -E "^(random|Execution|Retrying|Results|Failed|Run directory)"
 echo "=== baseline end $(date)"
 baseline $R/$HW-clang-baseline 2 $R/$HW-clang-sweep/host-system-cuda-$ARCH.json

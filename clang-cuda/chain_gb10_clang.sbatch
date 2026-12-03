@@ -9,6 +9,6 @@
 APP=$1; COUNT=$2
 J=/scratch/users/tlemagnan/clang-campaign/jobs/campaign_gb10_clang.sbatch
 bash $J $APP gb10-clang-sweep sweep; rc1=$?
-bash $J $APP gb10-clang-random$COUNT random --count $COUNT --min-flags 1; rc2=$?
+bash $J $APP gb10-clang-random$COUNT random --count $COUNT; rc2=$?
 echo "chain done $(date): sweep exit $rc1, random exit $rc2"
 exit $(( rc1 || rc2 ))

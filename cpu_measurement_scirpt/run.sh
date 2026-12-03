@@ -237,8 +237,6 @@ if [ "$mode" != random ]; then
     stop_if_requested
 fi
 if [ "$mode" != sweep ]; then
-    # The CPU GROMACS campaign excludes random redraws of the unmodified baseline.
-    [ "$app" != gromacs ] || set -- "$@" --min-flags 1
     python3 "$runner" random --count "$count" --results-dir "$work/results/random-$count" "$@"
     stop_if_requested
 fi
