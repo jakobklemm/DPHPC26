@@ -138,7 +138,8 @@ def leave_one_platform_out(table, random_trials=1000, seed=0):
 
 
 def evaluate_sampling(table, output, *, models=None, historical=None, steps=25,
-                      initial=2, seeds=3, jobs=-1, seed=0):
+                      initial=2, seeds=3, jobs=-1, seed=0, transfer='platform', history=None,
+                      properties=None, pretrain_on=None):
     """Evaluate every historical/local pair, holding out each target platform.
 
     Random is a cold-only baseline because it cannot fit residual corrections.
@@ -149,6 +150,11 @@ def evaluate_sampling(table, output, *, models=None, historical=None, steps=25,
     the local model's random_state, so seeds also vary stochastic fits (forests,
     MLPs, bootstraps). Deterministic models (ridge) ignore random_state.
     Output is streamed per completed session; use a fresh directory per run.
+
+    transfer='application' (ml/transfer.py): the historical models are fitted on `history`, the runs of
+    the other applications, on the target platform only (or the platforms matching `pretrain_on`), and
+    see only the compiler flags plus the application properties (`properties` folder). Targets without
+    other applications on their platform are skipped. The CSVs get the columns transfer and trained_on.
     """
     from pathlib import Path
     from joblib import Parallel, delayed
@@ -156,6 +162,7 @@ def evaluate_sampling(table, output, *, models=None, historical=None, steps=25,
     from .models.common import option_values, unseen_count
     from .evaluation_trace import save_tables, validate_budget
     from .load import app_options
+    from .transfer import CrossApplicationModel, application_history
 
     validate_budget(steps, initial)
     if seeds < 1 or jobs == 0:
@@ -166,8 +173,12 @@ def evaluate_sampling(table, output, *, models=None, historical=None, steps=25,
     if output.exists() and any(output.glob('*.csv')):
         raise ValueError(f'evaluation CSVs already exist in {output}; choose a fresh --output directory')
     # Validate every fold before writing partial results.
+    if transfer not in ('platform', 'application'):
+        raise ValueError(f'unknown transfer {transfer!r}')
+    if transfer == 'application' and history is None:
+        raise ValueError('application transfer requires the runs of the other applications (history)')
     for app, runs in table.groupby('application'):
-        if any(name != 'none' for name in historical) and runs.platform.nunique() < 2:
+        if transfer == 'platform' and any(name != 'none' for name in historical) and runs.platform.nunique() < 2:
             raise ValueError(f'{app}: historical evaluation requires at least two platforms')
         if any(len(pool) < steps for _, pool in runs.groupby('platform')):
             raise ValueError(f'{app}: every pool must contain at least {steps} builds after workload filtering')
@@ -176,9 +187,29 @@ def evaluate_sampling(table, output, *, models=None, historical=None, steps=25,
     for app, runs in table.groupby('application'):
         for platform, pool in runs.groupby('platform'):
             pool = app_options(pool).reset_index(drop=True)
-            train = app_options(runs[runs.platform != platform])
+            extra = {}
+            if transfer == 'application':
+                train = application_history(history, app, platform, pretrain_on=pretrain_on)
+                if train.empty:
+                    print(f'{app} / {platform}: no other application measured on this platform: skipped', flush=True)
+                    continue
+                trained_on = sorted(train.application.unique())
+                extra = dict(transfer=transfer, trained_on='+'.join(trained_on))
+                print(f'{app} / {platform}: historical models fitted on {", ".join(trained_on)} '
+                      f'({len(train)} builds)', flush=True)
+                # Option values the pretrained models know: the compiler flags of the other applications
+                known = option_values(CrossApplicationModel(None, app, properties).training_table(train))
+
+                def fit(model_type, train=train, app=app):
+                    return CrossApplicationModel(model_type, app, properties).fit(train)
+            else:
+                train = app_options(runs[runs.platform != platform])
+                known = option_values(train)
+
+                def fit(model_type, train=train):
+                    return model_type().fit(train)
             # Same training data for every historical model: one count per target
-            unseen = unseen_count(option_values(train), option_values(pool))
+            unseen = unseen_count(known, option_values(pool))
             for source_name in historical:
                 # One historical fit per seed (a single fit for deterministic models)
                 sources = dict.fromkeys(session_seeds)
@@ -189,7 +220,7 @@ def evaluate_sampling(table, output, *, models=None, historical=None, steps=25,
                         stochastic = model_type is not MODEL_TYPES[source_name]
                         key = session_seed if stochastic else None
                         if key not in fits:
-                            fits[key] = model_type().fit(train)
+                            fits[key] = fit(model_type)
                         sources[session_seed] = fits[key]
                 local = [name for name in models if source_name == 'none' or name != 'random']
                 print(f'{app} / {platform}: historical={source_name}, {len(local) * len(session_seeds)} sessions', flush=True)
@@ -202,6 +233,6 @@ def evaluate_sampling(table, output, *, models=None, historical=None, steps=25,
                     identity = dict(application=app, platform=platform, pretrained=source_name,
                                     unseen_values=None if source_name == 'none' else unseen,
                                     model=result['model'], seed=result['seed'],
-                                    workload=pool['workload'].iloc[0] if 'workload' in pool else '')
+                                    workload=pool['workload'].iloc[0] if 'workload' in pool else '', **extra)
                     save_tables(output / 'evaluation', tables, identity, append=True)
     print(f'Saved evaluation CSVs in {output}', flush=True)

@@ -115,6 +115,35 @@ Work folder (`--workdir`, default `$DATA_DIR` or `/data`); the paths can be over
   `predict`/`suggest` do not print them either. `CMAKE_CUDA_ARCHITECTURES` follows from the GPU, like for llama.cpp.
 - A build that silently differs from the configuration (e.g. other SIMD reported by `gmx --version`) counts as failed.
 
+### Transfer across applications (`--transfer application`)
+
+Approach 1: the machine is fixed, the application is new. The pretrained model (`--pretrained`) is fitted on the **other applications measured on this machine** instead of the same application on other machines, e.g. on llama.cpp, GROMACS and MILC of one GPU machine, and then corrects active sampling of WarpX there. The target application's own measurements are not used for pretraining (live: only for its flag space, as before). Code: `ml/transfer.py`.
+
+- **What transfers:** only the compiler flags mean the same in every application: the catalog group `compiler` of each `flags.json` (`-O`, `-march`, `-fvectorize`, …) and the clang GPU flags (`cuda:<group>`). The pretrained model sees only these. The application's own options (`GGML_*`, `GMX_*`, `WarpX_*`, …) get no effect from it; only the local model learns them (`unseen_values` counts them).
+- **Application context:** the application properties `properties/GPT_6.2_Medium/<app>.json` (memory access pattern, synchronization, …; `--app-properties` for another folder) become context columns next to the hardware features. Models with hardware inputs (`hardware`, `gaussian-process`, …) learn flag effects per property; the `no-hardware-*` models ignore the context and learn the average flag effect over the applications.
+- **Scale:** performance relative to the best build of each application on the machine, so all applications count alike.
+- **Which machine:** the history must contain other applications on a platform with the same name as this machine (`platform_name` of `system.json`). If the name differs, choose the machines with `--pretrain-on WORD…`; the error message lists the platforms that have other applications.
+- **Options** (`active-sampling`, `evaluate --mode live|simulate`, `active-sampling/run_all_policies.py`): `--transfer application`, `--pretrain-data` (result folders of the other applications; default: their results folders), `--pretrain-apps` (only these applications), `--app-properties`. `evaluate --mode simulate` and `run_all_policies.py` need `--app` (the target) and skip targets without another application on their platform.
+- **Output:** the evaluation CSVs get the columns `transfer` (`application`) and `trained_on` (e.g. `llama.cpp+milc`); `session.json` records the options.
+- **Live:** only llama.cpp and GROMACS have a live module (`live_llama.py`, `live_gromacs.py`), so live targets are these two; WarpX and MILC targets can be simulated only.
+
+```bash
+# Simulation (all pairs; folder per run, as for the other evaluations)
+python -m ml.main evaluate --app warpx --transfer application --steps 25 --seeds 3 \
+  --output evaluation/results/cross-application/warpx/sim-3seeds
+# Model selection replay (resumable): active-sampling/replay-2026-12-03-cross-application/run.sh
+# Live evaluation in the container (llama.cpp on this machine, pretrained on its GROMACS and MILC runs);
+# copy gromacs/ and milc/ flags.json + results into the work folder first
+python -m ml.main evaluate --mode live --app llama.cpp --transfer application \
+  --model gaussian-process --pretrained no-hardware --data /data/llama/results \
+  --pretrain-data /data/gromacs/results /data/milc/results --workdir /data --steps 25 --output /data/live-evaluation
+# Active sampling (deliverable), inside the container:
+runner active-sampling --steps 25 --transfer application --pretrained no-hardware \
+  --pretrain-data /data/gromacs/results /data/milc/results
+```
+
+Results in the notebook: `TRAIN_ON = "application"` reads `evaluation/results/cross-application/<app>/` (own folder: the pair names are the same as for the transfer across machines).
+
 ## 2. Run other commands (outside the container)
 
 ### Setup

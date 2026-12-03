@@ -34,6 +34,8 @@ RUN python3 -m venv "$VIRTUAL_ENV" \
 COPY ml/ ml/
 COPY llm_tuning/ llm_tuning/
 COPY llama/flags.json llama/flags.json
+# Application properties for --transfer application (ml/transfer.py)
+COPY properties/GPT_6.2_Medium/ properties/GPT_6.2_Medium/
 COPY llama/llama_gpu_bench-random.py llama/llama_gpu_bench-profile.py llama/filter_llama_performance_flags.py llama/
 COPY --chmod=755 runner.sh /usr/local/bin/runner
 

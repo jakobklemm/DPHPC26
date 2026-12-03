@@ -2,6 +2,8 @@
 """Replay every cold and historical/local policy on the benchmark pools of one application.
 
 llama.cpp by default; --app gromacs/warpx/milc for the others.
+--transfer application: the historical models are fitted on the other applications measured on the
+target platform instead of the same application on the other platforms (ml/transfer.py).
 
 Portable version of the temporary dphpc_fullgrid.py experiment runner.
 Run from the repository root. See replay_experiments.md for commands.
@@ -9,9 +11,11 @@ Run from the repository root. See replay_experiments.md for commands.
 import argparse
 import csv
 import hashlib
+import inspect
 import json
 import os
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path
 import subprocess
 import sys
@@ -31,6 +35,7 @@ from ml.evaluation_trace import save_tables
 from ml.load import DEFAULT_RESULTS, HW, app_options, columns, load_table, strip
 from ml.models import MODEL_TYPES
 from ml.models.common import configs
+from ml.transfer import DEFAULT_TRANSFER, TRANSFERS, CrossApplicationModel, application_history, training_data
 
 
 class FrozenPoolPredictions:
@@ -56,6 +61,51 @@ class FrozenPoolPredictions:
 def is_gpu(platforms):
     """GPU platforms are named "<CPU> + <GPU> device" (ml.load.platform_name), CPU-only ones by the CPU alone."""
     return platforms.str.contains(' + ', regex=False)
+
+
+def fit_prior(source_name, training, pool, fit, fraction, compact, transfer=None):
+    """Fit one historical model on the training platforms and freeze its predictions for the target pool.
+
+    Fit 0 with fraction 1 is the single fit of earlier runs. Repeated fits (--historical-fits) use
+    seed `fit` and, with fraction < 1, a random share of every training platform's builds, so that
+    deterministic models (ridge, hardware, ...) vary as well.
+    transfer: None, or (target application, properties folder) for --transfer application: the
+    model is fitted on the other applications (CrossApplicationModel), the share drawn per application.
+    """
+    if compact:
+        from compact_bayes import activate
+        activate()
+    groups = 'platform' if transfer is None else ['application', 'platform']
+    if fraction < 1:
+        training = training.groupby(groups, group_keys=False).sample(frac=fraction, random_state=fit)
+    model_type = MODEL_TYPES[source_name]
+    seeded = fit != 0 and 'random_state' in inspect.signature(model_type.__init__).parameters
+    if transfer is not None:
+        application, properties = transfer
+        constructor = partial(model_type, random_state=fit) if seeded else model_type
+        model = CrossApplicationModel(constructor, application, properties).fit(training)
+        return source_name, fit, FrozenPoolPredictions(model, pool)
+    model = model_type(random_state=fit) if seeded else model_type()
+    return source_name, fit, FrozenPoolPredictions(model.fit(app_options(training)), pool)
+
+
+def gpu_compiler_filter(table, compiler, label=''):
+    """On CUDA platforms keep only builds whose GPU code `compiler` built, per application.
+
+    Applications that do not record a GPU compiler (MILC) are kept as they are.
+    """
+    kept = []
+    for app, runs in table.groupby('application'):
+        recorded = 'cfg.gpu_compiler' in runs and (runs['cfg.gpu_compiler'] != 'default').any()
+        if recorded:
+            gpu = runs.platform.str.contains('+ CUDA device', regex=False)
+            dropped = gpu & (runs['cfg.gpu_compiler'] != compiler)
+            for platform, count in runs[dropped].platform.value_counts().sort_index().items():
+                print(f'{label}{app} / {platform}: {count} builds without --gpu-compiler {compiler} left out',
+                      flush=True)
+            runs = runs[~dropped]
+        kept.append(runs)
+    return pd.concat(kept)
 
 
 def run_case(local, pool, source, source_name, steps, initial, seed, compact):
@@ -132,8 +182,26 @@ def main():
                         help='platforms the historical models are fitted on, always without the target: '
                              'all (default) or only GPU platforms ("<CPU> + <GPU> device"); '
                              'every platform stays a target')
+    parser.add_argument('--transfer', choices=TRANSFERS, default=DEFAULT_TRANSFER,
+                        help='history of the historical models: platform = the same application on the other '
+                             'platforms (default); application = the other applications measured on the target '
+                             'platform (ml/transfer.py)')
+    parser.add_argument('--pretrain-data', nargs='+',
+                        help='--transfer application: result folders/ZIPs of the other applications; '
+                             'default: their results folders')
+    parser.add_argument('--pretrain-apps', nargs='+', choices=sorted(DEFAULT_RESULTS),
+                        help='--transfer application: only these applications (default: all but --app)')
+    parser.add_argument('--app-properties',
+                        help='--transfer application: folder with one properties JSON per application '
+                             '(default: properties/GPT_6.2_Medium)')
     parser.add_argument('--seeds', type=int, default=3,
-                        help='cold-start sessions per policy; historical policies run once')
+                        help='cold-start sessions per policy; historical policies run once per fit')
+    parser.add_argument('--historical-fits', type=int, default=1, metavar='N',
+                        help='fits of every historical model per target (default 1); fit i uses seed i, '
+                             'and its sessions are written with seed i')
+    parser.add_argument('--fit-fraction', type=float, default=1.0, metavar='F',
+                        help="share of every training platform's builds drawn for each fit (default 1: all); "
+                             'below 1 the fits also differ for deterministic models')
     parser.add_argument('--steps', type=int, default=25)
     parser.add_argument('--prompt', type=int, default=512)
     parser.add_argument('--generate', type=int, default=128)
@@ -150,19 +218,45 @@ def main():
     args = parser.parse_args()
     if args.seeds < 1 or not 2 <= args.initial <= args.steps <= 25 or args.jobs == 0:
         parser.error('require seeds >= 1, 2 <= initial <= steps <= 25, and jobs != 0')
+    if args.historical_fits < 1 or not 0 < args.fit_fraction <= 1:
+        parser.error('require --historical-fits >= 1 and 0 < --fit-fraction <= 1')
+    cross = args.transfer == 'application'
+    if not cross and (args.pretrain_data or args.pretrain_apps or args.app_properties):
+        parser.error('--pretrain-data, --pretrain-apps and --app-properties require --transfer application')
+    if cross and args.train_on != 'all':
+        parser.error('--train-on selects other platforms; --transfer application trains on the target platform')
+    if cross and args.pretrain_apps and args.app in args.pretrain_apps:
+        parser.error('--pretrain-apps must not contain the target application (--app)')
     if args.compact_bayes:
         from compact_bayes import activate
         activate()
     args.data = args.data or [str(DEFAULT_RESULTS[args.app])]
     name = 'llama' if args.app == 'llama.cpp' else args.app
     args.output = args.output or ROOT / f'active-sampling/{name}-all-policies-replay.csv'
+    history = None
     with tempfile.TemporaryDirectory(prefix='llama-replay-') as temporary:
         table = load_table(sanitized_paths(args.data, temporary), args.app, skip_invalid_json=True,
                            prompt=args.prompt, generate=args.generate)
+        if cross:
+            others = [app for app in (args.pretrain_apps or DEFAULT_RESULTS) if app != args.app]
+            paths = args.pretrain_data or [str(DEFAULT_RESULTS[app]) for app in others
+                                           if DEFAULT_RESULTS[app].exists()]
+            history = training_data(sanitized_paths(paths, temporary), args.app, applications=others,
+                                    prompt=args.prompt, generate=args.generate)
+    if cross:
+        # The same exclusions as for the target; relative performance is recomputed per application
+        # and platform when the historical models are fitted (CrossApplicationModel)
+        history = history[~history.platform.isin(args.exclude_platform)]
+        if args.gpu_compiler:
+            history = gpu_compiler_filter(history, args.gpu_compiler, 'history: ')
     for platform in args.exclude_platform:
         print(f'{platform}: excluded ({(table.platform == platform).sum()} builds)', flush=True)
     table = table[~table.platform.isin(args.exclude_platform)]
-    if args.gpu_compiler:
+    if args.gpu_compiler and cross:
+        # Per application, as for the history: MILC records no GPU compiler and keeps its builds
+        table = gpu_compiler_filter(table, args.gpu_compiler).copy()
+        table['relative'] = table.performance / table.groupby('platform').performance.transform('max')
+    elif args.gpu_compiler:
         gpu = table.platform.str.contains('+ CUDA device', regex=False)
         compiler = table['cfg.gpu_compiler'] if 'cfg.gpu_compiler' in table else 'default'
         dropped = gpu & (compiler != args.gpu_compiler)
@@ -177,19 +271,33 @@ def main():
     # but its builds still train the historical models of the other targets.
     small = [(platform, len(pool)) for platform, pool in pools if len(pool) <= args.steps]
     for platform, size in small:
-        print(f'{platform}: only {size} builds (<= --steps {args.steps}): not a target, '
-              f'still used to train historical models', flush=True)
+        print(f'{platform}: only {size} builds (<= --steps {args.steps}): not a target'
+              + ('' if cross else ', still used to train historical models'), flush=True)
     pools = [(platform, pool) for platform, pool in pools if len(pool) > args.steps]
+    if cross:
+        # Targets: platforms where other applications were measured, the history of the historical models
+        for platform in [platform for platform, _ in pools
+                         if application_history(history, args.app, platform).empty]:
+            print(f'{platform}: no other application measured here: not a target', flush=True)
+        pools = [(platform, pool) for platform, pool in pools
+                 if not application_history(history, args.app, platform).empty]
+        for platform, _ in pools:
+            builds = application_history(history, args.app, platform)
+            counts = ', '.join(f'{app} {count}' for app, count in builds.application.value_counts().sort_index().items())
+            print(f'{platform}: historical models fitted on {counts} builds', flush=True)
     if not pools:
-        parser.error('no target pool contains more builds than --steps')
+        parser.error('no target pool contains more builds than --steps'
+                     + (' and has other applications on its platform' if cross else ''))
     local_models = args.model or list(MODEL_TYPES)
     platforms = table.platform.nunique()
-    if args.pretrained is None and platforms < 2:
+    if cross:
+        pass  # the historical models are fitted on the target platform's other applications
+    elif args.pretrained is None and platforms < 2:
         # Historical models are fitted on the other machines: with one machine only cold starts are possible.
         print(f'{args.app}: data from one machine only: running cold-start policies only', flush=True)
         args.pretrained = ['none']
     sources = args.pretrained or ['none'] + [m for m in MODEL_TYPES if m != 'random']
-    if any(s != 'none' for s in sources) and platforms < 2:
+    if not cross and any(s != 'none' for s in sources) and platforms < 2:
         parser.error('historical fitting requires data from at least two platforms')
     if args.train_on == 'gpu' and not is_gpu(table.platform).any():
         parser.error('--train-on gpu: the data has no GPU platform')
@@ -202,6 +310,15 @@ def main():
                 **({'excluded_platforms': sorted(args.exclude_platform)} if args.exclude_platform else {}),
                 **({'gpu_compiler': args.gpu_compiler} if args.gpu_compiler else {}),
                 **({'train_on': args.train_on} if args.train_on != 'all' else {}),
+                **({'historical_fits': args.historical_fits} if args.historical_fits != 1 else {}),
+                **({'fit_fraction': args.fit_fraction} if args.fit_fraction != 1 else {}),
+                **({'transfer': 'application',
+                    'pretrain_applications': sorted(history.application.unique()),
+                    'app_properties': str(args.app_properties or 'properties/GPT_6.2_Medium'),
+                    'history_sha256': hashlib.sha256(
+                        history.reindex(columns=sorted(history.columns)).sort_values(
+                            ['application', 'platform', 'run_id']).to_csv(index=False).encode()).hexdigest()}
+                   if cross else {}),
                 'initial': args.initial, 'prompt': args.prompt, 'generate': args.generate,
                 # Start builds: the pretrained model's top picks (earlier outputs: half random)
                 'start': 'pretrained-top-initial',
@@ -224,42 +341,69 @@ def main():
                       row.model.removeprefix('corrected-'), row.seed))
     policies = [(source, local) for source in sources for local in local_models
                 if source == 'none' or local != 'random']
-    print(f'{len(policies)} policies, {len(pools)} targets, {args.seeds} cold-start seeds; historical policies run once', flush=True)
+    fits = ('historical policies run once' if args.historical_fits == 1 else
+            f'{args.historical_fits} fits of every historical model per target')
+    if args.fit_fraction != 1:
+        fits += f', each on {args.fit_fraction:.0%} of every training platform'
+    print(f'{len(policies)} policies, {len(pools)} targets, {args.seeds} cold-start seeds; {fits}', flush=True)
     fields = ['model', 'seed', *[f'best@{n}' for n in range(args.initial + 1, args.steps + 1)],
               'model_pick', 'rank_correlation', 'seconds', 'platform', 'pretrained', 'application', 'workload']
+    if cross:
+        fields += ['transfer', 'trained_on']
     with Parallel(n_jobs=args.jobs, return_as='generator_unordered', batch_size=1) as parallel:
         for platform, pool in pools:
+            # Per target: every historical fit in parallel, then every session in one batch, so that
+            # workers only wait for stragglers once per target (results do not depend on the order).
+            pending = {}
             for source_name in sources:
-                pending = [(local, seed) for source, local in policies if source == source_name
-                           for seed in (range(args.seeds) if source == 'none' else [0])
-                           if (platform, source_name, local, seed) not in seen]
-                if not pending:
-                    continue
-                prior = None
-                if source_name != 'none':
-                    training = table[table.platform != platform]
-                    if args.train_on == 'gpu':
-                        training = training[is_gpu(training.platform)]
-                    if training.empty:
-                        print(f'{platform}: no other GPU platform to fit historical={source_name} on: skipped',
-                              flush=True)
-                        continue
-                    training = app_options(training)
-                    prior = FrozenPoolPredictions(MODEL_TYPES[source_name]().fit(training), pool)
-                print(f'{platform}: historical={source_name}, {len(pending)} sessions', flush=True)
-                results = parallel(delayed(run_case)(local, pool, prior, source_name,
-                                   args.steps, args.initial, seed, args.compact_bayes)
-                                   for local, seed in pending)
-                for result in results:
-                    tables = result.pop('_evaluation')
-                    identity = {key: result[key] for key in ('application', 'platform', 'pretrained', 'model', 'seed', 'workload')}
-                    save_tables(args.output.with_suffix(''), tables, identity, append=True)
-                    header = not args.output.exists()
-                    with args.output.open('a', newline='') as output:
-                        writer = csv.DictWriter(output, fieldnames=fields)
-                        if header:
-                            writer.writeheader()
-                        writer.writerow(result)
+                cases = [(local, seed) for source, local in policies if source == source_name
+                         for seed in (range(args.seeds) if source == 'none' else range(args.historical_fits))
+                         if (platform, source_name, local, seed) not in seen]
+                if cases:
+                    pending[source_name] = cases
+            training = (application_history(history, args.app, platform) if cross
+                        else table[table.platform != platform])
+            transfer = (args.app, args.app_properties) if cross else None
+            if args.train_on == 'gpu':
+                training = training[is_gpu(training.platform)]
+            if training.empty:
+                for source_name in [s for s in pending if s != 'none']:
+                    print(f'{platform}: no other GPU platform to fit historical={source_name} on: skipped',
+                          flush=True)
+                    del pending[source_name]
+            if not pending:
+                continue
+            fits = [(source_name, seed) for source_name, cases in pending.items() if source_name != 'none'
+                    for seed in sorted({seed for _, seed in cases})]
+            if fits:
+                print(f'{platform}: fitting {len(fits)} historical models', flush=True)
+            priors = {}
+            for source_name, fit, prior in parallel(
+                    delayed(fit_prior)(source_name, training, pool, seed, args.fit_fraction, args.compact_bayes,
+                                       transfer)
+                    for source_name, seed in fits):
+                priors[source_name, fit] = prior
+            for source_name, cases in pending.items():
+                fitted = ('' if args.historical_fits == 1 or source_name == 'none'
+                          else f', {len({seed for _, seed in cases})} fits')
+                print(f'{platform}: historical={source_name}{fitted}, {len(cases)} sessions', flush=True)
+            results = parallel(delayed(run_case)(local, pool, priors.get((source_name, seed)), source_name,
+                               args.steps, args.initial, seed, args.compact_bayes)
+                               for source_name, cases in pending.items() for local, seed in cases)
+            for result in results:
+                tables = result.pop('_evaluation')
+                if cross:
+                    result.update(transfer='application',
+                                  trained_on='+'.join(sorted(training.application.unique())))
+                identity = {key: result[key] for key in ('application', 'platform', 'pretrained', 'model', 'seed', 'workload',
+                                                          *(['transfer', 'trained_on'] if cross else []))}
+                save_tables(args.output.with_suffix(''), tables, identity, append=True)
+                header = not args.output.exists()
+                with args.output.open('a', newline='') as output:
+                    writer = csv.DictWriter(output, fieldnames=fields)
+                    if header:
+                        writer.writeheader()
+                    writer.writerow(result)
     print(f'Saved {args.output} and .convergence/.improvement/.quality/.final/.sampling/.timings.csv sidecars', flush=True)
 
 

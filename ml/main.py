@@ -44,6 +44,8 @@ from . import live_gromacs, live_llama
 from .live import detect_device, run_session
 from .search import SEARCH_SEED, SEARCH_STARTS
 from .system import discover
+from .transfer import (DEFAULT_TRANSFER, TRANSFERS, CrossApplicationModel, application_history,
+                       describe_history, training_data)
 from .validation import flag_catalog
 
 
@@ -182,8 +184,14 @@ def evaluate(args):
     table = load_table(args.data, args.app, skip_invalid_json=args.mode == "simulate",
                        prompt=args.prompt, generate=args.generate)
     if args.mode == "simulate":
+        history = None
+        if args.transfer == "application":
+            history = training_data(args.pretrain_data, args.app, applications=args.pretrain_apps,
+                                    prompt=args.prompt, generate=args.generate)
         return evaluate_sampling(table, args.output, models=args.model, historical=args.pretrained,
-                                 steps=args.steps, initial=args.initial, seeds=args.seeds, jobs=args.jobs, seed=args.seed)
+                                 steps=args.steps, initial=args.initial, seeds=args.seeds, jobs=args.jobs, seed=args.seed,
+                                 transfer=args.transfer, history=history, properties=args.app_properties,
+                                 pretrain_on=args.pretrain_on)
     # print("== leave one build out: predict each build without having seen it")
     # result = leave_one_build_out(table)
     # print(result.round(3).to_string(index=False))
@@ -207,10 +215,18 @@ def evaluate(args):
         print("\naverage:", result[scores].mean().round(3).to_dict())
 
 
-# Model fitted on the application's other machines, or None without --pretrained
-def pretrain(table, app, platform, args):
+# Model fitted on the application's other machines, or None without --pretrained.
+# --transfer application: fitted on the other applications of this machine (history, ml/transfer.py)
+def pretrain(table, app, platform, args, history=None):
     if not args.pretrained or args.pretrained == "none":
         return None
+    if getattr(args, "transfer", DEFAULT_TRANSFER) == "application":
+        others = application_history(history, app, platform, pretrain_on=args.pretrain_on)
+        if others.empty:
+            raise ValueError(no_application_history(history, app, platform, args))
+        model = CrossApplicationModel(MODEL_TYPES[args.pretrained], app, args.app_properties).fit(others)
+        print(f"pretrained {args.pretrained} on {describe_history(model)}")
+        return model
     others = table[(table["application"] == app) & (table["platform"] != platform)]
     if args.pretrain_on:
         others = others[others["platform"].map(lambda name: any(part in name for part in args.pretrain_on))]
@@ -218,6 +234,14 @@ def pretrain(table, app, platform, args):
         raise ValueError("requested historical model has no other platforms after workload filtering")
     print(f"pretrained {args.pretrained} on:", *others["platform"].unique())
     return MODEL_TYPES[args.pretrained]().fit(app_options(others))
+
+
+def no_application_history(history, app, platform, args):
+    where = (f"platforms matching {' '.join(args.pretrain_on)}" if args.pretrain_on
+             else f"platform {platform!r}")
+    measured = sorted(history.platform.unique()) if history is not None else []
+    return (f"application transfer to {app}: no other application measured on {where}; "
+            f"platforms with other applications: {measured} (choose them with --pretrain-on)")
 
 
 def simulate(args):
@@ -275,7 +299,14 @@ def active_sampling(args, *, evaluation=False):
         device = args.device or detect_device(hardware_features(system))
     table = load_table(args.data, app, skip_invalid_json=True,
                        prompt=args.prompt, generate=args.generate)
-    if args.pretrained and args.pretrained != "none":
+    history = None
+    if args.transfer == "application" and args.pretrained and args.pretrained != "none":
+        # The other applications of this machine; the target's own runs only give the flag space
+        history = training_data(args.pretrain_data, app, applications=args.pretrain_apps,
+                                prompt=args.prompt, generate=args.generate)
+        if application_history(history, app, platform_name(system), pretrain_on=args.pretrain_on).empty:
+            raise ValueError(no_application_history(history, app, platform_name(system), args))
+    elif args.pretrained and args.pretrained != "none":
         platform = platform_name(system)
         others = table[table.platform != platform]
         if args.pretrain_on:
@@ -283,7 +314,7 @@ def active_sampling(args, *, evaluation=False):
         if others.empty:
             raise ValueError("requested historical model has no training data from other platforms")
     run_session(LIVE[app], None if args.model == "random" else MODEL_TYPES[args.model], system, table,
-                pretrain=lambda platform: pretrain(table, app, platform, args),
+                pretrain=lambda platform: pretrain(table, app, platform, args, history),
                 steps=args.steps, initial=args.initial, seed=args.seed, device=device,
                 workdir=args.workdir, output=args.output, evaluation=evaluation,
                 values=json.loads(Path(args.space).read_text()) if args.space else None,
@@ -378,9 +409,11 @@ def main():
     p.add_argument("--model", choices=MODEL_TYPES, default="gaussian-process",
                    help="local model refitted after every build (default: gaussian-process)")
     p.add_argument("--pretrained", choices=["none"] + [name for name in MODEL_TYPES if name != "random"],
-                   help="transfer learning: this model, fitted on the other machines, corrected by --model")
+                   help="transfer learning: this model, fitted on the other machines (--transfer application: "
+                        "on the other applications of this machine), corrected by --model")
     p.add_argument("--pretrain-on", nargs="+",
-                   help="pretrain only on platforms containing one of these words, e.g. Threadripper Cortex")
+                   help="pretrain only on platforms containing one of these words, e.g. Threadripper Cortex "
+                        "(--transfer application: instead of this machine's exact name)")
     p.add_argument("--initial", type=int, default=DEFAULT_INITIAL,
                    help="start builds before the local model: random, or --pretrained top picks (default: 2, minimum 2)")
     p.add_argument("--seed", type=int, default=SEARCH_SEED, help="seed for start builds and candidate search")
@@ -403,6 +436,18 @@ def main():
                                     help="llama.cpp generated tokens to select (default: 128)")
     for command in ("active-sampling", "evaluate"):
         command_parser = sub.choices[command]
+        group = command_parser.add_argument_group("transfer across applications (ml/transfer.py)")
+        group.add_argument("--transfer", choices=TRANSFERS, default=DEFAULT_TRANSFER,
+                           help="history of --pretrained: platform = the same application on the other machines "
+                                "(default); application = the other applications measured on this machine")
+        group.add_argument("--pretrain-data", nargs="+",
+                           help="--transfer application: runs of the other applications (folders/ZIPs); "
+                                "default: their results folders")
+        group.add_argument("--pretrain-apps", nargs="+", choices=sorted(APPS),
+                           help="--transfer application: only these applications (default: all but --app)")
+        group.add_argument("--app-properties",
+                           help="--transfer application: folder with one properties JSON per application "
+                                "(default: properties/GPT_6.2_Medium)")
         command_parser.add_argument("--source", help="live source tree (defaults: $LLAMA_CLANG_SRC for llama.cpp CUDA "
                                                     "if set, <workdir>/llama.cpp, or <workdir>/gromacs/gromacs-src)")
         group = command_parser.add_argument_group("GROMACS live sampling")
@@ -427,6 +472,16 @@ def main():
             parser.error("--fftw, --tpr, --threads and --cccl require live sampling with --app gromacs")
         if getattr(args, "threads", None) is not None and args.threads <= 0:
             parser.error("--threads must be positive")
+    if getattr(args, "transfer", DEFAULT_TRANSFER) != "application" and any(
+            getattr(args, name, None) for name in ("pretrain_data", "pretrain_apps", "app_properties")):
+        parser.error("--pretrain-data, --pretrain-apps and --app-properties require --transfer application")
+    if getattr(args, "transfer", DEFAULT_TRANSFER) == "application":
+        if args.command == "evaluate" and args.mode == "platform":
+            parser.error("--transfer application works with evaluate --mode simulate or live")
+        if args.command == "evaluate" and args.mode == "simulate" and not args.app:
+            parser.error("--transfer application: choose the target application with --app")
+        if args.pretrain_apps and (args.app or LLAMA) in args.pretrain_apps:
+            parser.error("--pretrain-apps must not contain the target application (--app)")
     if args.command == "predict" and args.space and (args.search != "bounded" or args.model == "random"):
         parser.error("predict --space requires --search bounded and a performance model")
     if args.command == "suggest" and args.space and args.search == "preset":

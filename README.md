@@ -83,3 +83,5 @@ docker run --rm -v ~/dphpc-data:/data dphpc26:cpu active-sampling --steps 10
 
    Warm start — replace `none` with a historical model. Results — `active-*` subdirectory.
    GROMACS — add `--app gromacs --data /data/gromacs/results` ([work folder](ml/README.md#gromacs)).
+   New application on this machine — add `--transfer application --pretrain-data /data/<other app>/results …`: the
+   pretrained model is fitted on the other applications measured here ([transfer across applications](ml/README.md#transfer-across-applications---transfer-application)).

@@ -26,6 +26,7 @@ from .evaluation_trace import BENCHMARK_TIMING_FIELDS, EvaluationTrace, save_tab
 from .load import (DEFAULT, EVALUATION_ONLY, describe, hardware_features, platform_name, sampling_values,
                    unavailable)
 from .models.common import unseen_count
+from .transfer import describe_history
 from .validation import architecture
 
 
@@ -55,8 +56,9 @@ def run_session(app, model_type, system, table, *, pretrain, steps, initial, see
                 workdir, output=None, values=None, settings=None, evaluation=False, options=None):
     """Run `steps` sampling attempts, plus prediction checks for fitted models.
 
-    table: historical runs for the flag space; pretrain(platform): model fitted on
-    the other machines, or None. values replaces the flag space from table.
+    table: historical runs of this application for the flag space; pretrain(platform): model fitted on
+    the other machines (or, settings["transfer"] == "application", on the other applications of this
+    machine), or None. values replaces the flag space from table.
     options: application-specific benchmark settings for app.prepare.
     Returns the results folder.
     """
@@ -91,11 +93,19 @@ def run_session(app, model_type, system, table, *, pretrain, steps, initial, see
     print(f"== {application} on {platform} ({device}): {steps} steps, model {model}, "
           f"pretrained {source}\n   results: {output}", flush=True)
 
+    history = describe_history(pretrained)
+    if history:
+        print(f"   pretrained on {history}", flush=True)
+
     trace = EvaluationTrace(initial, include_startup=not evaluation)
     identity = dict(application=application, platform=platform, pretrained=source,
                     unseen_values=None if pretrained is None else unseen_count(pretrained.values, values),
                     model=model, seed=seed,
                     workload=app.workload(context))
+    transfer = settings.get("transfer") or "platform"
+    if transfer != "platform":
+        # As in the simulation (evaluate_sampling): which applications the pretrained model saw
+        identity.update(transfer=transfer, trained_on="+".join(getattr(pretrained, "trained_on", [])))
 
     session_start = time.perf_counter()
     sampler = LiveActiveSampler(model_type, values, hardware, application,

@@ -37,6 +37,8 @@ train [ML options] trains llama.cpp using /data/llama/results, saving to /data/m
 active-sampling --steps N [--model NAME] [--pretrained NAME] [--device cpu|cuda] builds and
 benchmarks N configurations (python -m ml.main active-sampling --help for all options).
 --pretrained fits that model on the other machines in /data/llama/results (transfer learning).
+--transfer application --pretrain-data /data/gromacs/results /data/milc/results fits it instead on the
+other applications measured on this machine (copy their flags.json to /data/<app>/ as well).
 The CPU image defaults to --device cpu; otherwise cuda if an NVIDIA GPU is detected.
 
 llm-tune --application APP.json --output RESULT.json [--count N] proposes build flags
