@@ -151,10 +151,10 @@ def evaluate_sampling(table, output, *, models=None, historical=None, steps=25,
     MLPs, bootstraps). Deterministic models (ridge) ignore random_state.
     Output is streamed per completed session; use a fresh directory per run.
 
-    transfer='application' (ml/transfer.py): the historical models are fitted on `history`, the runs of
-    the other applications, on the target platform only (or the platforms matching `pretrain_on`), and
-    see only the compiler flags plus the application properties (`properties` folder). Targets without
-    other applications on their platform are skipped. The CSVs get the columns transfer and trained_on.
+    For 'application' and 'nothing-fixed', history contains runs of other applications.
+    'application' selects the target platform by default. 'nothing-fixed' holds out the
+    target platform. Both use shared build options and application properties. The CSVs
+    include transfer and trained_on.
     """
     from pathlib import Path
     from joblib import Parallel, delayed
@@ -162,7 +162,8 @@ def evaluate_sampling(table, output, *, models=None, historical=None, steps=25,
     from .models.common import option_values, unseen_count
     from .evaluation_trace import save_tables, validate_budget
     from .load import app_options
-    from .transfer import CrossApplicationModel, application_history
+    from .transfer import (CROSS_APPLICATION_TRANSFERS, NOTHING_FIXED, TRANSFERS,
+                           cross_application_history, cross_application_model)
 
     validate_budget(steps, initial)
     if seeds < 1 or jobs == 0:
@@ -173,10 +174,11 @@ def evaluate_sampling(table, output, *, models=None, historical=None, steps=25,
     if output.exists() and any(output.glob('*.csv')):
         raise ValueError(f'evaluation CSVs already exist in {output}; choose a fresh --output directory')
     # Validate every fold before writing partial results.
-    if transfer not in ('platform', 'application'):
+    if transfer not in TRANSFERS:
         raise ValueError(f'unknown transfer {transfer!r}')
-    if transfer == 'application' and history is None:
-        raise ValueError('application transfer requires the runs of the other applications (history)')
+    cross = transfer in CROSS_APPLICATION_TRANSFERS
+    if cross and history is None:
+        raise ValueError(f'{transfer} transfer requires the runs of the other applications (history)')
     for app, runs in table.groupby('application'):
         if transfer == 'platform' and any(name != 'none' for name in historical) and runs.platform.nunique() < 2:
             raise ValueError(f'{app}: historical evaluation requires at least two platforms')
@@ -188,20 +190,21 @@ def evaluate_sampling(table, output, *, models=None, historical=None, steps=25,
         for platform, pool in runs.groupby('platform'):
             pool = app_options(pool).reset_index(drop=True)
             extra = {}
-            if transfer == 'application':
-                train = application_history(history, app, platform, pretrain_on=pretrain_on)
+            if cross:
+                train = cross_application_history(transfer, history, app, platform, pretrain_on=pretrain_on)
                 if train.empty:
-                    print(f'{app} / {platform}: no other application measured on this platform: skipped', flush=True)
+                    where = 'on other platforms' if transfer == NOTHING_FIXED else 'on this platform'
+                    print(f'{app} / {platform}: no other application measured {where}: skipped', flush=True)
                     continue
                 trained_on = sorted(train.application.unique())
                 extra = dict(transfer=transfer, trained_on='+'.join(trained_on))
                 print(f'{app} / {platform}: historical models fitted on {", ".join(trained_on)} '
                       f'({len(train)} builds)', flush=True)
-                # Option values the pretrained models know: the compiler flags of the other applications
-                known = option_values(CrossApplicationModel(None, app, properties).training_table(train))
+                model = cross_application_model(transfer, None, app, platform, properties)
+                known = option_values(model.training_table(train))
 
-                def fit(model_type, train=train, app=app):
-                    return CrossApplicationModel(model_type, app, properties).fit(train)
+                def fit(model_type, train=train, app=app, platform=platform):
+                    return cross_application_model(transfer, model_type, app, platform, properties).fit(train)
             else:
                 train = app_options(runs[runs.platform != platform])
                 known = option_values(train)

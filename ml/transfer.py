@@ -4,6 +4,7 @@
     platform     (default) the same application on the other machines, the transfer so far
     application  the other applications measured on this machine: the target application has no
                  history, e.g. trained on llama.cpp, GROMACS and MILC of one GPU, sampled on WarpX
+    nothing-fixed  other applications on other platforms (ml/nothing_fixed.py)
 
 Application transfer (CrossApplicationModel)
 - Build options of different applications are different CMake switches (GGML_*, GMX_*, WarpX_*, ...).
@@ -45,7 +46,9 @@ from .models.common import configs
 from .validation import CLANG_CUDA_FLAGS, flag_catalog
 
 
-TRANSFERS = ("platform", "application")
+NOTHING_FIXED = "nothing-fixed"
+CROSS_APPLICATION_TRANSFERS = ("application", NOTHING_FIXED)
+TRANSFERS = ("platform", *CROSS_APPLICATION_TRANSFERS)
 DEFAULT_TRANSFER = "platform"
 
 # Application properties: one JSON per application, extracted from its source code (properties/README.md)
@@ -155,6 +158,21 @@ def application_history(table, application, platform, *, pretrain_on=None):
     return rows[rows.platform == platform]
 
 
+def platform_history(table, platform, *, pretrain_on=None):
+    """Runs from platforms other than the target platform."""
+    rows = table[table.platform != platform]
+    if pretrain_on:
+        return rows[rows.platform.map(lambda name: any(part in name for part in pretrain_on))]
+    return rows
+
+
+def cross_application_history(transfer, table, application, platform, *, pretrain_on=None):
+    if transfer == NOTHING_FIXED:
+        from .nothing_fixed import nothing_fixed_history
+        return nothing_fixed_history(table, application, platform, pretrain_on=pretrain_on)
+    return application_history(table, application, platform, pretrain_on=pretrain_on)
+
+
 class CrossApplicationModel:
     """A performance model fitted on other applications, predicting the target application.
 
@@ -162,11 +180,12 @@ class CrossApplicationModel:
     Same interface as a pretrained model: predict_performance and values.
     """
 
-    def __init__(self, model_type, application, properties=None):
+    def __init__(self, model_type, application, properties=None, *, app_features=None):
         self.model_type = model_type
         self.application = application
         self.properties = properties
-        self.features = application_features(application, properties)
+        self.features = (application_features(application, properties) if app_features is None
+                         else {APPLICATION_FEATURE + name: value for name, value in app_features.items()})
         self.abstract = abstract_flags(application)
         self.concepts = target_concepts(application, self.abstract)
 
@@ -212,6 +231,13 @@ class CrossApplicationModel:
         builds = [{**build, **{name: value for name, value in concepts(build, self.abstract, hardware).items()
                                if self.concepts is None or name in self.concepts}} for build in builds]
         return self.model.predict_performance({**hardware, **self.features}, builds)
+
+
+def cross_application_model(transfer, model_type, application, platform, properties=None):
+    if transfer == NOTHING_FIXED:
+        from .nothing_fixed import NothingFixedModel
+        return NothingFixedModel(model_type, application, platform, properties)
+    return CrossApplicationModel(model_type, application, properties)
 
 
 def describe_history(model):

@@ -165,6 +165,19 @@ runner active-sampling --steps 25 --transfer application --pretrained no-hardwar
 
 Results in the notebook: `TRAIN_ON = "application"` reads `evaluation/results/cross-application/<app>/` (own folder: the pair names are the same as for the transfer across machines).
 
+### New application on new hardware (`--transfer nothing-fixed`)
+
+Train on other applications running on other machines. The model uses shared build flags,
+application properties, and hardware features. Choose the pretrained and local models with
+`--pretrained` and `--model`.
+
+```bash
+python -m ml.main evaluate --app llama.cpp --transfer nothing-fixed \
+  --pretrained hardware --model sparse-bayes
+```
+
+For live runs without target benchmarks, pass the allowed flag values with `--space`.
+
 ## 2. Run other commands (outside the container)
 
 ### Setup

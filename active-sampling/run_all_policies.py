@@ -4,6 +4,7 @@
 llama.cpp by default; --app gromacs/warpx/milc for the others.
 --transfer application: the historical models are fitted on the other applications measured on the
 target platform instead of the same application on the other platforms (ml/transfer.py).
+--transfer nothing-fixed: the historical models are fitted on other applications on other platforms.
 
 Portable version of the temporary dphpc_fullgrid.py experiment runner.
 Run from the repository root. See replay_experiments.md for commands.
@@ -35,8 +36,9 @@ from ml.evaluation_trace import save_tables
 from ml.load import DEFAULT_RESULTS, HW, app_options, columns, load_table, strip
 from ml.models import MODEL_TYPES
 from ml.models.common import configs
-from ml.transfer import (ABSTRACT_FLAGS_VARIABLE, DEFAULT_PROPERTIES, DEFAULT_TRANSFER, TRANSFERS, CrossApplicationModel,
-                         application_history, training_data)
+from ml.transfer import (ABSTRACT_FLAGS_VARIABLE, CROSS_APPLICATION_TRANSFERS, DEFAULT_PROPERTIES,
+                         DEFAULT_TRANSFER, NOTHING_FIXED, TRANSFERS, cross_application_history,
+                         cross_application_model, training_data)
 
 
 class FrozenPoolPredictions:
@@ -64,14 +66,14 @@ def is_gpu(platforms):
     return platforms.str.contains(' + ', regex=False)
 
 
-def fit_prior(source_name, training, pool, fit, fraction, compact, transfer=None):
+def fit_prior(source_name, training, pool, fit, fraction, compact, transfer=None, *, transfer_mode='application'):
     """Fit one historical model on the training platforms and freeze its predictions for the target pool.
 
     Fit 0 with fraction 1 is the single fit of earlier runs. Repeated fits (--historical-fits) use
     seed `fit` and, with fraction < 1, a random share of every training platform's builds, so that
     deterministic models (ridge, hardware, ...) vary as well.
-    transfer: None, or (target application, properties folder) for --transfer application: the
-    model is fitted on the other applications (CrossApplicationModel), the share drawn per application.
+    transfer: None, or (target application, properties folder) for transfer across applications,
+    where the share is drawn per application and platform.
     """
     if compact:
         from compact_bayes import activate
@@ -83,8 +85,9 @@ def fit_prior(source_name, training, pool, fit, fraction, compact, transfer=None
     seeded = fit != 0 and 'random_state' in inspect.signature(model_type.__init__).parameters
     if transfer is not None:
         application, properties = transfer
+        platform = pool.platform.iloc[0] if transfer_mode == NOTHING_FIXED else None
         constructor = partial(model_type, random_state=fit) if seeded else model_type
-        model = CrossApplicationModel(constructor, application, properties).fit(training)
+        model = cross_application_model(transfer_mode, constructor, application, platform, properties).fit(training)
         return source_name, fit, FrozenPoolPredictions(model, pool)
     model = model_type(random_state=fit) if seeded else model_type()
     return source_name, fit, FrozenPoolPredictions(model.fit(app_options(training)), pool)
@@ -186,17 +189,17 @@ def main():
     parser.add_argument('--transfer', choices=TRANSFERS, default=DEFAULT_TRANSFER,
                         help='history of the historical models: platform = the same application on the other '
                              'platforms (default); application = the other applications measured on the target '
-                             'platform (ml/transfer.py)')
+                             'platform; nothing-fixed = other applications on other platforms')
     parser.add_argument('--pretrain-data', nargs='+',
-                        help='--transfer application: result folders/ZIPs of the other applications; '
+                        help='result folders/ZIPs of the other applications for application or nothing-fixed transfer; '
                              'default: their results folders')
     parser.add_argument('--pretrain-apps', nargs='+', choices=sorted(DEFAULT_RESULTS),
-                        help='--transfer application: only these applications (default: all but --app)')
+                        help='only these training applications (default: all but --app)')
     parser.add_argument('--app-properties',
-                        help='--transfer application: folder with one properties JSON per application '
+                        help='folder with one properties JSON per application '
                              '(default: properties/GPT_6.2_Medium)')
     parser.add_argument('--abstract-flags', metavar='FOLDER',
-                        help='--transfer application: folder of LLM abstract flag files, one per application (properties/abstract_flags/<model>); default: the generic rules of ml/concepts.py only')
+                        help='folder of LLM abstract flag files, one per application (properties/abstract_flags/<model>); default: the generic rules of ml/concepts.py only')
     parser.add_argument('--seeds', type=int, default=3,
                         help='cold-start sessions per policy; historical policies run once per fit')
     parser.add_argument('--historical-fits', type=int, default=1, metavar='N',
@@ -223,15 +226,16 @@ def main():
         parser.error('require seeds >= 1, 2 <= initial <= steps <= 25, and jobs != 0')
     if args.historical_fits < 1 or not 0 < args.fit_fraction <= 1:
         parser.error('require --historical-fits >= 1 and 0 < --fit-fraction <= 1')
-    cross = args.transfer == 'application'
+    cross = args.transfer in CROSS_APPLICATION_TRANSFERS
     if not cross and (args.pretrain_data or args.pretrain_apps or args.app_properties or args.abstract_flags):
-        parser.error('--pretrain-data, --pretrain-apps, --app-properties and --abstract-flags require --transfer application')
+        parser.error('--pretrain-data, --pretrain-apps, --app-properties and --abstract-flags '
+                     'require --transfer application or --transfer nothing-fixed')
     if args.abstract_flags:
         if not Path(args.abstract_flags).is_dir():
             parser.error(f'--abstract-flags: no folder {args.abstract_flags}')
         # Read by ml.transfer.abstract_flags, also in the joblib workers
         os.environ[ABSTRACT_FLAGS_VARIABLE] = str(Path(args.abstract_flags).resolve())
-    if cross and args.train_on != 'all':
+    if args.transfer == 'application' and args.train_on != 'all':
         parser.error('--train-on selects other platforms; --transfer application trains on the target platform')
     if cross and args.pretrain_apps and args.app in args.pretrain_apps:
         parser.error('--pretrain-apps must not contain the target application (--app)')
@@ -283,31 +287,31 @@ def main():
               + ('' if cross else ', still used to train historical models'), flush=True)
     pools = [(platform, pool) for platform, pool in pools if len(pool) > args.steps]
     if cross:
-        # Targets: platforms where other applications were measured, the history of the historical models
-        for platform in [platform for platform, _ in pools
-                         if application_history(history, args.app, platform).empty]:
-            print(f'{platform}: no other application measured here: not a target', flush=True)
-        pools = [(platform, pool) for platform, pool in pools
-                 if not application_history(history, args.app, platform).empty]
+        select_history = partial(cross_application_history, args.transfer, history, args.app)
+        where = 'on other platforms' if args.transfer == NOTHING_FIXED else 'here'
+        missing = [platform for platform, _ in pools if select_history(platform).empty]
+        for platform in missing:
+            print(f'{platform}: no other application measured {where}: not a target', flush=True)
+        pools = [(platform, pool) for platform, pool in pools if platform not in missing]
         for platform, _ in pools:
-            builds = application_history(history, args.app, platform)
+            builds = select_history(platform)
             counts = ', '.join(f'{app} {count}' for app, count in builds.application.value_counts().sort_index().items())
             print(f'{platform}: historical models fitted on {counts} builds', flush=True)
     if not pools:
+        if args.transfer == NOTHING_FIXED:
+            parser.error('no target pool contains more builds than --steps and has training data on other platforms')
         parser.error('no target pool contains more builds than --steps'
                      + (' and has other applications on its platform' if cross else ''))
     local_models = args.model or list(MODEL_TYPES)
     platforms = table.platform.nunique()
-    if cross:
-        pass  # the historical models are fitted on the target platform's other applications
-    elif args.pretrained is None and platforms < 2:
+    if not cross and args.pretrained is None and platforms < 2:
         # Historical models are fitted on the other machines: with one machine only cold starts are possible.
         print(f'{args.app}: data from one machine only: running cold-start policies only', flush=True)
         args.pretrained = ['none']
     sources = args.pretrained or ['none'] + [m for m in MODEL_TYPES if m != 'random']
     if not cross and any(s != 'none' for s in sources) and platforms < 2:
         parser.error('historical fitting requires data from at least two platforms')
-    if args.train_on == 'gpu' and not is_gpu(table.platform).any():
+    if args.train_on == 'gpu' and not is_gpu((history if args.transfer == NOTHING_FIXED else table).platform).any():
         parser.error('--train-on gpu: the data has no GPU platform')
 
     # A sidecar prevents resuming an output with different data or sampling rules.
@@ -320,7 +324,7 @@ def main():
                 **({'train_on': args.train_on} if args.train_on != 'all' else {}),
                 **({'historical_fits': args.historical_fits} if args.historical_fits != 1 else {}),
                 **({'fit_fraction': args.fit_fraction} if args.fit_fraction != 1 else {}),
-                **({'transfer': 'application',
+                **({'transfer': args.transfer,
                     'pretrain_applications': sorted(history.application.unique()),
                     # Shared concepts of the applications' own options (ml/concepts.py); outputs of
                     # earlier versions (compiler flags only) have no such entry and are not resumed
@@ -378,8 +382,7 @@ def main():
                          if (platform, source_name, local, seed) not in seen]
                 if cases:
                     pending[source_name] = cases
-            training = (application_history(history, args.app, platform) if cross
-                        else table[table.platform != platform])
+            training = select_history(platform) if cross else table[table.platform != platform]
             transfer = (args.app, args.app_properties) if cross else None
             if args.train_on == 'gpu':
                 training = training[is_gpu(training.platform)]
@@ -397,7 +400,7 @@ def main():
             priors = {}
             for source_name, fit, prior in parallel(
                     delayed(fit_prior)(source_name, training, pool, seed, args.fit_fraction, args.compact_bayes,
-                                       transfer)
+                                       transfer, transfer_mode=args.transfer)
                     for source_name, seed in fits):
                 priors[source_name, fit] = prior
             for source_name, cases in pending.items():
@@ -410,7 +413,7 @@ def main():
             for result in results:
                 tables = result.pop('_evaluation')
                 if cross:
-                    result.update(transfer='application',
+                    result.update(transfer=args.transfer,
                                   trained_on='+'.join(sorted(training.application.unique())))
                 identity = {key: result[key] for key in ('application', 'platform', 'pretrained', 'model', 'seed', 'workload',
                                                           *(['transfer', 'trained_on'] if cross else []))}
