@@ -1,0 +1,4025 @@
+SU3 with improved KS action
+Microcanonical simulation with refreshing
+Rational function hybrid Monte Carlo algorithm
+MIMD version 551d
+Machine = Scalar processor, with 1 nodes
+Host(0) = sonja-xmg
+Username = sjoost
+start: Fri Dec  4 12:25:03 2026
+
+Options selected...
+Generic double precision
+C_GLOBAL_INLINE
+DBLSTORE_FN
+D_FN_GATHER13
+FEWSUMS
+KS_MULTICG=HYBRID
+KS_MULTIFF=FNMAT
+VECLENGTH=4
+INT_ALG=INT_3G1F
+HISQ_REUNIT_ALLOW_SVD
+HISQ_REUNIT_SVD_REL_ERROR = 1e-08
+HISQ_REUNIT_SVD_ABS_ERROR = 1e-08
+HISQ_FORCE_FILTER = 5e-05
+HISQ_FF_MULTI_WRAPPER is ON
+type 0 for no prompts, 1 for prompts, or 2 for proofreading
+nx 8
+ny 8
+nz 8
+nt 8
+iseed 86658
+n_pseudo 4
+load_rhmc_params /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/milc-src/ks_imp_rhmc/test/rationals.sample.su3_rhmc_hisq
+beta 7.4
+n_dyn_masses 2
+dyn_mass 0.0018 0.018 
+dyn_flavors 2 1 
+u0 0.89
+n_pseudo 4
+Loading rational function parameters for phi field 0
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 75
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.001800^2)^(2/4) (x+4*0.018000^2)^(1/4) (x+4*0.200000^2)^(-3/4) (x+4*1.000000^2)^(0/4)
+# Converged at 2193 iterations, error = 7.142803e-07
+# Rational function for MD
+y_MD -2 -1 3 0 
+z_MD 4 4 4 4 
+m_MD 0.0018 0.018 0.2 1 
+order_MD 9
+Loading order 9 rational function approximation for MD:
+f(x) = (x+4*0.001800^2)^(-2/4) (x+4*0.018000^2)^(-1/4)
+       (x+4*0.200000^2)^(3/4) (x+4*1.000000^2)^(0/4)
+res_MD 1
+res_MD 0.00204485
+res_MD 0.00290467
+res_MD 0.00501695
+res_MD 0.00952897
+res_MD 0.0212092
+res_MD 0.0199943
+res_MD 0.0226512
+res_MD 0.0237042
+res_MD 0.0126097
+pole_MD 99.9
+pole_MD 1.43113e-05
+pole_MD 2.87352e-05
+pole_MD 8.40811e-05
+pole_MD 0.000281161
+pole_MD 0.000954202
+pole_MD 0.0029716
+pole_MD 0.0107592
+pole_MD 0.036199
+pole_MD 0.0989838
+# CHECK: f(1.000000e-15) = 3.703701e+02 = 6.085806e+01?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 75
+# Degree of the approximation is (11,11)
+# Approximating the function (x+4*0.001800^2)^(2/8) (x+4*0.018000^2)^(1/8) (x+4*0.200000^2)^(-3/8) (x+4*1.000000^2)^(0/8)
+# Converged at 1854 iterations, error = 2.609214e-08
+# Rational function for GR
+y_GR 2 1 -3 0 
+z_GR 8 8 8 8 
+m_GR 0.0018 0.018 0.2 1 
+order_GR 11
+Loading order 11 rational function approximation for GR:
+f(x) = (x+4*0.001800^2)^(2/8) (x+4*0.018000^2)^(1/8)
+       (x+4*0.200000^2)^(-3/8) (x+4*1.000000^2)^(0/8)
+res_GR 1
+res_GR -6.1182e-08
+res_GR -3.19729e-07
+res_GR -1.28897e-06
+res_GR -4.91642e-06
+res_GR -1.78857e-05
+res_GR -8.96491e-05
+res_GR -0.000423832
+res_GR -0.00175458
+res_GR -0.00654152
+res_GR -0.0192293
+res_GR -0.0317711
+pole_GR 99.9
+pole_GR 1.60773e-05
+pole_GR 3.10382e-05
+pole_GR 7.66803e-05
+pole_GR 0.000210211
+pole_GR 0.000600022
+pole_GR 0.00186906
+pole_GR 0.00519622
+pole_GR 0.0143729
+pole_GR 0.0377859
+pole_GR 0.0865726
+pole_GR 0.146356
+# CHECK: f(1.000000e-15) = 5.196153e-02 = 1.281861e-01?
+# Rational function for FA
+y_FA -2 -1 3 0 
+z_FA 8 8 8 8 
+m_FA 0.0018 0.018 0.2 1 
+order_FA 11
+Loading order 11 rational function approximation for FA:
+f(x) = (x+4*0.001800^2)^(-2/8) (x+4*0.018000^2)^(-1/8)
+       (x+4*0.200000^2)^(3/8) (x+4*1.000000^2)^(0/8)
+res_FA 1
+res_FA 3.67927e-05
+res_FA 8.34287e-05
+res_FA 0.000179646
+res_FA 0.000397614
+res_FA 0.000916432
+res_FA 0.00260832
+res_FA 0.00468862
+res_FA 0.00831646
+res_FA 0.0138142
+res_FA 0.0178882
+res_FA 0.0109047
+pole_FA 99.9
+pole_FA 1.45263e-05
+pole_FA 2.55335e-05
+pole_FA 6.03301e-05
+pole_FA 0.000162506
+pole_FA 0.000460594
+pole_FA 0.00131886
+pole_FA 0.00353418
+pole_FA 0.00984542
+pole_FA 0.0265604
+pole_FA 0.0650361
+pole_FA 0.126233
+Loading rational function parameters for phi field 1
+# CHECK: f(1.000000e-15) = 1.924501e+01 = 7.801158e+00?
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Loading rational function parameters for phi field 2
+# CHECK: f(1.000000e-15) = 1.257433e+00 = 1.257433e+00?
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Loading rational function parameters for phi field 3
+# CHECK: f(1.000000e-15) = 1.257433e+00 = 1.257433e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+naik_term_epsilon 0
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Maximum rational func order is 11
+Naik term correction structure of multi_x:
+n_naiks 1
+n_pseudo_naik[0]=4
+n_orders_naik[0]=30
+eps_naik[0]=0.000000
+n_order_naik_total 30
+LAYOUT = Hypercubes, options = with fixed input-parameter node_geometry
+ON EACH NODE (RANK) 8 x 8 x 8 x 8
+Mallocing 6.4 MBytes per node for lattice
+Aggregate time to setup 2.184105e-02
+
+
+warms 0
+trajecs 1
+traj_between_meas 1
+microcanonical_time_step 0.02
+steps_per_trajectory 10
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+prec_ff 2
+number_of_pbp_masses 1
+max_cg_prop 500
+max_cg_prop_restarts 5
+npbp_reps 1
+prec_pbp 2
+mass 0.018
+naik_term_epsilon 0
+error_for_propagator 0.0001
+rel_error_for_propagator 0
+reload_serial /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/inputs/lattice.l8888
+forget 
+r_serial_i: Open for sniffing succeeded
+Restored binary gauge configuration serially from file /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/inputs/lattice.l8888
+Time stamp Fri Dec  4 02:49:49 2026
+Checksums b14557e1 2cde1c84 OK
+Time to reload gauge configuration = 3.870010e-03
+CHECK PLAQ: 2.2865314552790932e+00 2.2861678489746695e+00
+CHECK NERSC LINKTR: 9.1278576835793501e-01 CKSUM: b00aebe4
+Reunitarized for double precision. Max deviation 5.70e-08 changed to 4.44e-16
+Time to check unitarity = 3.365040e-03
+"Fat 7 (level 1)"
+path coefficients: npath  path_coeff
+                    0      1.250000e-01
+                    1      -6.250000e-02
+                    2      1.562500e-02
+                    3      -2.604167e-03
+Unitarization method = UNITARIZE_ANALYTIC
+Unitarization group = U(3)
+"Fat7 + 2xLepage"
+path coefficients: npath  path_coeff
+                    0      1.000000e+00
+                    1      -4.166667e-02
+                    2      -6.250000e-02
+                    3      1.562500e-02
+                    4      -2.604167e-03
+                    5      -1.250000e-01
+"1-link + Naik"
+path coefficients: npath  path_coeff
+                    0      1.250000e-01
+                    1      -4.166667e-02
+MAKING PATH TABLES
+Combined fattening and long-link calculation time: 0.026226
+FLTIME: time = 6.082702e-02 (HISQ MILC D) mflops = 8.612862e+03
+Symanzik 1x1 + 1x2 + 1x1x1 action with HISQ quark loops
+gauge_action: total_dyn_flavors = 3
+loop coefficients: nloop rep loop_coeff  multiplicity
+                    0 0      1.000000e+00     6
+                    1 0      -4.181006e-02     12
+                    2 0      5.149203e-04     16
+WARMUPS COMPLETED
+Omelyan integration, 3 gauge for one 1 fermion step, steps= 10 eps= 2.000000e-02 alpha= 1.000000e-01 beta= 1.000000e-01
+GRSOURCE: sum = 6.0700710496e+03
+CONGRAD5: time = 1.861310e-02 (multicg_offset D) masses = 11 iters = 32 mflops = 9.647433e+03
+ OK converged final_rsq= 8.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+GRSOURCETIME: time = 2.250671e-04
+GRSOURCE: sum = 6.0352003870e+03
+CONGRAD5: time = 1.423001e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.041414e+04
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 1.308918e-04
+GRSOURCE: sum = 6.1700772691e+03
+CONGRAD5: time = 1.308799e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.132285e+04
+ OK converged final_rsq= 8.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 1.320839e-04
+GRSOURCE: sum = 6.0994675541e+03
+CONGRAD5: time = 1.421905e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.042217e+04
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 1.280308e-04
+PLAQUETTE ACTION: -1.386003e+05
+CONGRAD5: time = 1.151109e-02 (multicg_offset D) masses = 11 iters = 32 mflops = 1.559962e+04
+ OK converged final_rsq= 7.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+CONGRAD5: time = 6.083512e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 2.435982e+03
+ OK converged final_rsq= 7.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 3.525710e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 4.203218e+03
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 2.132607e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 6.948928e+03
+ OK converged final_rsq= 7.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+ACTION: g,h,f = 3.78212797883492e+04  -1.42789381311028e+02  2.43748162596294e+04  6.20533066666676e+04
+DG = 3.782128e+04, DH = -1.427894e+02, DF = 2.437482e+04, D = 6.205331e+04
+ACTIONTIME: time = 1.537549e-01
+LINK_UPDATE: time = 8.276939e-03  mflops = 2.779184e+03
+GFTIME:   time = 7.904005e-02 (Symanzik1) mflops = 7.928947e+03
+LINK_UPDATE: time = 1.892090e-03  mflops = 1.215753e+04
+Combined fattening and long-link calculation time: 0.021983
+FLTIME: time = 5.231500e-02 (HISQ MILC D) mflops = 1.002251e+04
+CONGRAD5: time = 1.826406e-02 (multicg_offset D) masses = 9 iters = 32 mflops = 9.616511e+03
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+CONGRAD5: time = 1.397610e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.036595e+04
+ OK converged final_rsq= 7.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.371598e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.056253e+04
+ OK converged final_rsq= 7.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.349711e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.073381e+04
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+FFTIME:  time = 1.123531e+00 (HISQ MILC D) terms = 30 flops/site = 2152538 mflops = 7.847400e+03
+LINK_UPDATE: time = 8.056164e-03  mflops = 2.855346e+03
+GFTIME:   time = 7.984710e-02 (Symanzik1) mflops = 7.848806e+03
+LINK_UPDATE: time = 1.934052e-03  mflops = 1.189376e+04
+GFTIME:   time = 7.503414e-02 (Symanzik1) mflops = 8.352256e+03
+LINK_UPDATE: time = 1.418114e-03  mflops = 1.622094e+04
+GFTIME:   time = 7.411313e-02 (Symanzik1) mflops = 8.456051e+03
+LINK_UPDATE: time = 1.377106e-03  mflops = 1.670397e+04
+GFTIME:   time = 6.812000e-02 (Symanzik1) mflops = 9.200005e+03
+LINK_UPDATE: time = 1.505852e-03  mflops = 1.527583e+04
+Combined fattening and long-link calculation time: 0.015320
+FLTIME: time = 4.533482e-02 (HISQ MILC D) mflops = 1.157530e+04
+CONGRAD5: time = 1.653504e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 1.095402e+04
+ OK converged final_rsq= 6.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.209307e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.198005e+04
+ OK converged final_rsq= 9.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.114297e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.300152e+04
+ OK converged final_rsq= 9.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.184082e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.223526e+04
+ OK converged final_rsq= 9.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+FFTIME:  time = 1.028997e+00 (HISQ MILC D) terms = 30 flops/site = 2152404 mflops = 8.567807e+03
+LINK_UPDATE: time = 7.908106e-03  mflops = 2.908805e+03
+GFTIME:   time = 7.511497e-02 (Symanzik1) mflops = 8.343269e+03
+LINK_UPDATE: time = 1.931906e-03  mflops = 1.190697e+04
+LINK_UPDATE: time = 1.739979e-03  mflops = 1.322035e+04
+GFTIME:   time = 7.427311e-02 (Symanzik1) mflops = 8.437837e+03
+LINK_UPDATE: time = 2.249956e-03  mflops = 1.022382e+04
+Combined fattening and long-link calculation time: 0.022677
+FLTIME: time = 5.552602e-02 (HISQ MILC D) mflops = 9.450977e+03
+CONGRAD5: time = 1.565599e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 1.156906e+04
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.313305e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.143994e+04
+ OK converged final_rsq= 2.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.174402e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.279300e+04
+ OK converged final_rsq= 3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.606679e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.351045e+03
+ OK converged final_rsq= 3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.022824e+00 (HISQ MILC D) terms = 30 flops/site = 2152473 mflops = 8.619794e+03
+LINK_UPDATE: time = 7.339001e-03  mflops = 3.134369e+03
+GFTIME:   time = 7.592082e-02 (Symanzik1) mflops = 8.254710e+03
+LINK_UPDATE: time = 1.473904e-03  mflops = 1.560695e+04
+GFTIME:   time = 7.263994e-02 (Symanzik1) mflops = 8.627545e+03
+LINK_UPDATE: time = 1.842022e-03  mflops = 1.248798e+04
+GFTIME:   time = 7.005310e-02 (Symanzik1) mflops = 8.946133e+03
+LINK_UPDATE: time = 1.470804e-03  mflops = 1.563984e+04
+GFTIME:   time = 8.101201e-02 (Symanzik1) mflops = 7.735944e+03
+LINK_UPDATE: time = 1.441002e-03  mflops = 1.596329e+04
+Combined fattening and long-link calculation time: 0.021662
+FLTIME: time = 5.046582e-02 (HISQ MILC D) mflops = 1.039892e+04
+CONGRAD5: time = 1.758790e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 1.029828e+04
+ OK converged final_rsq= 9.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.498508e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.002605e+04
+ OK converged final_rsq= 3.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.311803e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.145304e+04
+ OK converged final_rsq= 3.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.481795e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.013914e+04
+ OK converged final_rsq= 3.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.031007e+00 (HISQ MILC D) terms = 30 flops/site = 2152399 mflops = 8.551086e+03
+LINK_UPDATE: time = 8.898020e-03  mflops = 2.585197e+03
+GFTIME:   time = 7.423210e-02 (Symanzik1) mflops = 8.442498e+03
+LINK_UPDATE: time = 1.447916e-03  mflops = 1.588706e+04
+LINK_UPDATE: time = 1.339912e-03  mflops = 1.716764e+04
+GFTIME:   time = 6.956887e-02 (Symanzik1) mflops = 9.008402e+03
+LINK_UPDATE: time = 1.914978e-03  mflops = 1.201222e+04
+Combined fattening and long-link calculation time: 0.015120
+FLTIME: time = 3.870702e-02 (HISQ MILC D) mflops = 1.356122e+04
+CONGRAD5: time = 1.634192e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 1.141933e+04
+ OK converged final_rsq= 4.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.222396e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.229072e+04
+ OK converged final_rsq= 4.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.268697e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.184217e+04
+ OK converged final_rsq= 4.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.339602e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.121536e+04
+ OK converged final_rsq= 4.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.040159e+00 (HISQ MILC D) terms = 30 flops/site = 2152275 mflops = 8.475359e+03
+LINK_UPDATE: time = 7.821083e-03  mflops = 2.941170e+03
+GFTIME:   time = 8.031797e-02 (Symanzik1) mflops = 7.802791e+03
+LINK_UPDATE: time = 1.872778e-03  mflops = 1.228290e+04
+GFTIME:   time = 7.059598e-02 (Symanzik1) mflops = 8.877338e+03
+LINK_UPDATE: time = 2.891064e-03  mflops = 7.956634e+03
+GFTIME:   time = 7.546282e-02 (Symanzik1) mflops = 8.304810e+03
+LINK_UPDATE: time = 1.895905e-03  mflops = 1.213307e+04
+GFTIME:   time = 7.592201e-02 (Symanzik1) mflops = 8.254581e+03
+LINK_UPDATE: time = 3.507853e-03  mflops = 6.557612e+03
+Combined fattening and long-link calculation time: 0.024930
+FLTIME: time = 5.226398e-02 (HISQ MILC D) mflops = 1.003638e+04
+CONGRAD5: time = 1.581693e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 1.179836e+04
+ OK converged final_rsq= 6.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.100278e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.365485e+04
+ OK converged final_rsq= 5.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.054192e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.425180e+04
+ OK converged final_rsq= 5.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.065493e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.410064e+04
+ OK converged final_rsq= 5.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.032969e+00 (HISQ MILC D) terms = 30 flops/site = 2152487 mflops = 8.535192e+03
+LINK_UPDATE: time = 7.457972e-03  mflops = 3.084369e+03
+GFTIME:   time = 7.418013e-02 (Symanzik1) mflops = 8.448414e+03
+LINK_UPDATE: time = 1.769066e-03  mflops = 1.300298e+04
+LINK_UPDATE: time = 1.682043e-03  mflops = 1.367571e+04
+GFTIME:   time = 7.210612e-02 (Symanzik1) mflops = 8.691417e+03
+LINK_UPDATE: time = 1.398087e-03  mflops = 1.645330e+04
+Combined fattening and long-link calculation time: 0.023184
+FLTIME: time = 5.431390e-02 (HISQ MILC D) mflops = 9.627553e+03
+CONGRAD5: time = 1.647401e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 1.132777e+04
+ OK converged final_rsq= 8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.231813e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.219676e+04
+ OK converged final_rsq= 6.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.343989e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.117876e+04
+ OK converged final_rsq= 7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.464987e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.025547e+04
+ OK converged final_rsq= 6.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.059816e+00 (HISQ MILC D) terms = 30 flops/site = 2152425 mflops = 8.318741e+03
+LINK_UPDATE: time = 8.503199e-03  mflops = 2.705233e+03
+GFTIME:   time = 8.343887e-02 (Symanzik1) mflops = 7.510940e+03
+LINK_UPDATE: time = 1.892090e-03  mflops = 1.215753e+04
+GFTIME:   time = 8.265615e-02 (Symanzik1) mflops = 7.582066e+03
+LINK_UPDATE: time = 1.564980e-03  mflops = 1.469868e+04
+GFTIME:   time = 7.973814e-02 (Symanzik1) mflops = 7.859531e+03
+LINK_UPDATE: time = 1.892090e-03  mflops = 1.215753e+04
+GFTIME:   time = 7.001209e-02 (Symanzik1) mflops = 8.951373e+03
+LINK_UPDATE: time = 1.914978e-03  mflops = 1.201222e+04
+Combined fattening and long-link calculation time: 0.025327
+FLTIME: time = 5.530596e-02 (HISQ MILC D) mflops = 9.487023e+03
+CONGRAD5: time = 1.710081e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 1.123353e+04
+ OK converged final_rsq= 3.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.419306e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.058555e+04
+ OK converged final_rsq= 8.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.227498e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.223963e+04
+ OK converged final_rsq= 9.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.281786e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.172125e+04
+ OK converged final_rsq= 8.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.134049e+00 (HISQ MILC D) terms = 30 flops/site = 2152402 mflops = 7.774126e+03
+LINK_UPDATE: time = 7.519960e-03  mflops = 3.058944e+03
+GFTIME:   time = 8.737803e-02 (Symanzik1) mflops = 7.172334e+03
+LINK_UPDATE: time = 2.045155e-03  mflops = 1.124763e+04
+LINK_UPDATE: time = 1.976967e-03  mflops = 1.163557e+04
+GFTIME:   time = 7.567811e-02 (Symanzik1) mflops = 8.281184e+03
+LINK_UPDATE: time = 1.462936e-03  mflops = 1.572395e+04
+Combined fattening and long-link calculation time: 0.026293
+FLTIME: time = 5.934906e-02 (HISQ MILC D) mflops = 8.838609e+03
+CONGRAD5: time = 1.781487e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 1.078326e+04
+ OK converged final_rsq= 3.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.251793e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.243073e+04
+ OK converged final_rsq= 3.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.404381e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.108012e+04
+ OK converged final_rsq= 4.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.401997e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.071624e+04
+ OK converged final_rsq= 9.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.146975e+00 (HISQ MILC D) terms = 30 flops/site = 2152522 mflops = 7.686942e+03
+LINK_UPDATE: time = 9.051085e-03  mflops = 2.541478e+03
+GFTIME:   time = 8.876085e-02 (Symanzik1) mflops = 7.060594e+03
+LINK_UPDATE: time = 1.533985e-03  mflops = 1.499567e+04
+GFTIME:   time = 8.670807e-02 (Symanzik1) mflops = 7.227752e+03
+LINK_UPDATE: time = 1.523972e-03  mflops = 1.509420e+04
+GFTIME:   time = 7.271004e-02 (Symanzik1) mflops = 8.619228e+03
+LINK_UPDATE: time = 1.492023e-03  mflops = 1.541741e+04
+GFTIME:   time = 6.912494e-02 (Symanzik1) mflops = 9.066256e+03
+LINK_UPDATE: time = 1.981020e-03  mflops = 1.161176e+04
+Combined fattening and long-link calculation time: 0.023498
+FLTIME: time = 5.712795e-02 (HISQ MILC D) mflops = 9.186473e+03
+CONGRAD5: time = 1.842284e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 1.042740e+04
+ OK converged final_rsq= 5.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.029086e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.512090e+04
+ OK converged final_rsq= 4.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.722217e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 9.035277e+03
+ OK converged final_rsq= 5.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.541615e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.009377e+04
+ OK converged final_rsq= 5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+FFTIME:  time = 1.127924e+00 (HISQ MILC D) terms = 30 flops/site = 2152551 mflops = 7.816886e+03
+LINK_UPDATE: time = 9.262800e-03  mflops = 2.483389e+03
+GFTIME:   time = 8.840418e-02 (Symanzik1) mflops = 7.089081e+03
+LINK_UPDATE: time = 2.234936e-03  mflops = 1.029253e+04
+PLAQUETTE ACTION: -1.208342e+05
+Combined fattening and long-link calculation time: 0.022197
+FLTIME: time = 5.490899e-02 (HISQ MILC D) mflops = 9.553276e+03
+CONGRAD5: time = 1.855993e-02 (multicg_offset D) masses = 11 iters = 35 mflops = 1.058211e+04
+ OK converged final_rsq= 6.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.618218e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 9.836160e+03
+ OK converged final_rsq= 5.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.582313e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 1.005936e+04
+ OK converged final_rsq= 6.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.530385e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 1.040069e+04
+ OK converged final_rsq= 5.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+ACTION: g,h,f = 5.33720953627225e+04  -1.57111296714889e+04  2.43923995649163e+04  6.20533652561499e+04
+DG = 1.555082e+04, DH = -1.556834e+04, DF = 1.758331e+01, D = 5.858948e-02
+ACTIONTIME: time = 1.405640e-01
+CHECK: delta S = 5.858948e-02
+Aggregate time to do one trajectory 1.476666e+01
+PLAQ:	1.9937350040386699	1.9928230166455101
+P_LOOP:	9.092708e-01	-1.469729e-04
+G_LOOP:  0  0  4   	1.9814834885261920e+00	( 0 1 7 6  )
+G_LOOP:  0  1  4   	1.9974009062008813e+00	( 0 2 7 5  )
+G_LOOP:  0  2  4   	1.9950754205426111e+00	( 0 3 7 4  )
+G_LOOP:  0  3  4   	2.0023206173889307e+00	( 1 2 6 5  )
+G_LOOP:  0  4  4   	1.9810246274597489e+00	( 1 3 6 4  )
+G_LOOP:  0  5  4   	2.0023690019341691e+00	( 2 3 5 4  )
+G_LOOP:  1  0  6   	1.4535270493884038e+00	( 0 0 1 7 7 6  )
+G_LOOP:  1  1  6   	1.4828382532612023e+00	( 0 0 2 7 7 5  )
+G_LOOP:  1  2  6   	1.4625170053000169e+00	( 0 0 3 7 7 4  )
+G_LOOP:  1  3  6   	1.4556788843521891e+00	( 1 1 0 6 6 7  )
+G_LOOP:  1  4  6   	1.4762705640768286e+00	( 1 1 2 6 6 5  )
+G_LOOP:  1  5  6   	1.4345354024434185e+00	( 1 1 3 6 6 4  )
+G_LOOP:  1  6  6   	1.4792788491232687e+00	( 2 2 0 5 5 7  )
+G_LOOP:  1  7  6   	1.4719856732533152e+00	( 2 2 1 5 5 6  )
+G_LOOP:  1  8  6   	1.4745565988387990e+00	( 2 2 3 5 5 4  )
+G_LOOP:  1  9  6   	1.4522696396714549e+00	( 3 3 0 4 4 7  )
+G_LOOP:  1  10  6   	1.4614567393572617e+00	( 3 3 1 4 4 6  )
+G_LOOP:  1  11  6   	1.4710913788919093e+00	( 3 3 2 4 4 5  )
+G_LOOP:  2  0  6   	1.4739778540036612e+00	( 0 1 2 7 6 5  )
+G_LOOP:  2  1  6   	1.4810263037027285e+00	( 0 1 5 7 6 2  )
+G_LOOP:  2  2  6   	1.4729224217030357e+00	( 0 6 2 7 1 5  )
+G_LOOP:  2  3  6   	1.4780057261740318e+00	( 0 6 5 7 1 2  )
+G_LOOP:  2  4  6   	1.4734252494940250e+00	( 0 1 3 7 6 4  )
+G_LOOP:  2  5  6   	1.4564963139496165e+00	( 0 1 4 7 6 3  )
+G_LOOP:  2  6  6   	1.4669685203041229e+00	( 0 6 3 7 1 4  )
+G_LOOP:  2  7  6   	1.4746450696323155e+00	( 0 6 4 7 1 3  )
+G_LOOP:  2  8  6   	1.5022460308723735e+00	( 0 2 3 7 5 4  )
+G_LOOP:  2  9  6   	1.4842522180696407e+00	( 0 2 4 7 5 3  )
+G_LOOP:  2  10  6   	1.4925522494767600e+00	( 0 5 3 7 2 4  )
+G_LOOP:  2  11  6   	1.4790930789891126e+00	( 0 5 4 7 2 3  )
+G_LOOP:  2  12  6   	1.4711387958853523e+00	( 1 2 3 6 5 4  )
+G_LOOP:  2  13  6   	1.4858539090144467e+00	( 1 2 4 6 5 3  )
+G_LOOP:  2  14  6   	1.4805153105450943e+00	( 1 5 3 6 2 4  )
+G_LOOP:  2  15  6   	1.4832656804965465e+00	( 1 5 4 6 2 3  )
+GACTION: 5.282553e+00
+Aggregate time to do gauge measurement 1.772189e-02
+Combined fattening and long-link calculation time: 0.016943
+FLTIME: time = 4.755998e-02 (HISQ MILC D) mflops = 1.103531e+04
+UML inversion with mass 0.018000
+CONGRAD5: time = 1.289201e-02 (fn D) masses = 1 iters = 27 mflops = 1.018249e+04
+ OK converged final_rsq= 7.2e-09 (cf 1e-08) rel = 1 (cf 0) restarts = 1 iters= 27
+CONGRAD5: time = 5.399942e-03 (fn D) masses = 1 iters = 13 mflops = 1.170482e+04
+ OK converged final_rsq= 6.7e-09 (cf 1e-08) rel = 1 (cf 0) restarts = 1 iters= 13
+PBP: mass 1.800000e-02     1.078524e-02  1.932347e-02  -1.738323e-02  -1.738194e-02 ( 1 of 1 )
+FACTION: mass = 1.800000e-02,  1.539328e+00 ( 1 of 1 )
+Aggregate time to do pbp measurements 7.607889e-02
+RUNNING COMPLETED
+average cg iters for step= 1.170000e+02
+Time = 1.495884e+01 seconds
+total_iters = 1565
+
+
+get_i(0): EOF on input.
+exit: Fri Dec  4 12:25:18 2026
+
+SU3 with improved KS action
+Microcanonical simulation with refreshing
+Rational function hybrid Monte Carlo algorithm
+MIMD version 551d
+Machine = Scalar processor, with 1 nodes
+Host(0) = sonja-xmg
+Username = sjoost
+start: Fri Dec  4 12:25:18 2026
+
+Options selected...
+Generic double precision
+C_GLOBAL_INLINE
+DBLSTORE_FN
+D_FN_GATHER13
+FEWSUMS
+KS_MULTICG=HYBRID
+KS_MULTIFF=FNMAT
+VECLENGTH=4
+INT_ALG=INT_3G1F
+HISQ_REUNIT_ALLOW_SVD
+HISQ_REUNIT_SVD_REL_ERROR = 1e-08
+HISQ_REUNIT_SVD_ABS_ERROR = 1e-08
+HISQ_FORCE_FILTER = 5e-05
+HISQ_FF_MULTI_WRAPPER is ON
+type 0 for no prompts, 1 for prompts, or 2 for proofreading
+nx 8
+ny 8
+nz 8
+nt 8
+iseed 86658
+n_pseudo 4
+load_rhmc_params /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/milc-src/ks_imp_rhmc/test/rationals.sample.su3_rhmc_hisq
+beta 7.4
+n_dyn_masses 2
+dyn_mass 0.0018 0.018 
+dyn_flavors 2 1 
+u0 0.89
+n_pseudo 4
+Loading rational function parameters for phi field 0
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 75
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.001800^2)^(2/4) (x+4*0.018000^2)^(1/4) (x+4*0.200000^2)^(-3/4) (x+4*1.000000^2)^(0/4)
+# Converged at 2193 iterations, error = 7.142803e-07
+# Rational function for MD
+y_MD -2 -1 3 0 
+z_MD 4 4 4 4 
+m_MD 0.0018 0.018 0.2 1 
+order_MD 9
+Loading order 9 rational function approximation for MD:
+f(x) = (x+4*0.001800^2)^(-2/4) (x+4*0.018000^2)^(-1/4)
+       (x+4*0.200000^2)^(3/4) (x+4*1.000000^2)^(0/4)
+res_MD 1
+res_MD 0.00204485
+res_MD 0.00290467
+res_MD 0.00501695
+res_MD 0.00952897
+res_MD 0.0212092
+res_MD 0.0199943
+res_MD 0.0226512
+res_MD 0.0237042
+res_MD 0.0126097
+pole_MD 99.9
+pole_MD 1.43113e-05
+pole_MD 2.87352e-05
+pole_MD 8.40811e-05
+pole_MD 0.000281161
+pole_MD 0.000954202
+pole_MD 0.0029716
+pole_MD 0.0107592
+pole_MD 0.036199
+pole_MD 0.0989838
+# CHECK: f(1.000000e-15) = 3.703701e+02 = 6.085806e+01?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 75
+# Degree of the approximation is (11,11)
+# Approximating the function (x+4*0.001800^2)^(2/8) (x+4*0.018000^2)^(1/8) (x+4*0.200000^2)^(-3/8) (x+4*1.000000^2)^(0/8)
+# Converged at 1854 iterations, error = 2.609214e-08
+# Rational function for GR
+y_GR 2 1 -3 0 
+z_GR 8 8 8 8 
+m_GR 0.0018 0.018 0.2 1 
+order_GR 11
+Loading order 11 rational function approximation for GR:
+f(x) = (x+4*0.001800^2)^(2/8) (x+4*0.018000^2)^(1/8)
+       (x+4*0.200000^2)^(-3/8) (x+4*1.000000^2)^(0/8)
+res_GR 1
+res_GR -6.1182e-08
+res_GR -3.19729e-07
+res_GR -1.28897e-06
+res_GR -4.91642e-06
+res_GR -1.78857e-05
+res_GR -8.96491e-05
+res_GR -0.000423832
+res_GR -0.00175458
+res_GR -0.00654152
+res_GR -0.0192293
+res_GR -0.0317711
+pole_GR 99.9
+pole_GR 1.60773e-05
+pole_GR 3.10382e-05
+pole_GR 7.66803e-05
+pole_GR 0.000210211
+pole_GR 0.000600022
+pole_GR 0.00186906
+pole_GR 0.00519622
+pole_GR 0.0143729
+pole_GR 0.0377859
+pole_GR 0.0865726
+pole_GR 0.146356
+# CHECK: f(1.000000e-15) = 5.196153e-02 = 1.281861e-01?
+# Rational function for FA
+y_FA -2 -1 3 0 
+z_FA 8 8 8 8 
+m_FA 0.0018 0.018 0.2 1 
+order_FA 11
+Loading order 11 rational function approximation for FA:
+f(x) = (x+4*0.001800^2)^(-2/8) (x+4*0.018000^2)^(-1/8)
+       (x+4*0.200000^2)^(3/8) (x+4*1.000000^2)^(0/8)
+res_FA 1
+res_FA 3.67927e-05
+res_FA 8.34287e-05
+res_FA 0.000179646
+res_FA 0.000397614
+res_FA 0.000916432
+res_FA 0.00260832
+res_FA 0.00468862
+res_FA 0.00831646
+res_FA 0.0138142
+res_FA 0.0178882
+res_FA 0.0109047
+pole_FA 99.9
+pole_FA 1.45263e-05
+pole_FA 2.55335e-05
+pole_FA 6.03301e-05
+pole_FA 0.000162506
+pole_FA 0.000460594
+pole_FA 0.00131886
+pole_FA 0.00353418
+pole_FA 0.00984542
+pole_FA 0.0265604
+pole_FA 0.0650361
+pole_FA 0.126233
+Loading rational function parameters for phi field 1
+# CHECK: f(1.000000e-15) = 1.924501e+01 = 7.801158e+00?
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Loading rational function parameters for phi field 2
+# CHECK: f(1.000000e-15) = 1.257433e+00 = 1.257433e+00?
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Loading rational function parameters for phi field 3
+# CHECK: f(1.000000e-15) = 1.257433e+00 = 1.257433e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+naik_term_epsilon 0
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Maximum rational func order is 11
+Naik term correction structure of multi_x:
+n_naiks 1
+n_pseudo_naik[0]=4
+n_orders_naik[0]=30
+eps_naik[0]=0.000000
+n_order_naik_total 30
+LAYOUT = Hypercubes, options = with fixed input-parameter node_geometry
+ON EACH NODE (RANK) 8 x 8 x 8 x 8
+Mallocing 6.4 MBytes per node for lattice
+Aggregate time to setup 1.891708e-02
+
+
+warms 0
+trajecs 1
+traj_between_meas 1
+microcanonical_time_step 0.02
+steps_per_trajectory 10
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+prec_ff 2
+number_of_pbp_masses 1
+max_cg_prop 500
+max_cg_prop_restarts 5
+npbp_reps 1
+prec_pbp 2
+mass 0.018
+naik_term_epsilon 0
+error_for_propagator 0.0001
+rel_error_for_propagator 0
+reload_serial /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/inputs/lattice.l8888
+forget 
+r_serial_i: Open for sniffing succeeded
+Restored binary gauge configuration serially from file /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/inputs/lattice.l8888
+Time stamp Fri Dec  4 02:49:49 2026
+Checksums b14557e1 2cde1c84 OK
+Time to reload gauge configuration = 3.350019e-03
+CHECK PLAQ: 2.2865314552790932e+00 2.2861678489746695e+00
+CHECK NERSC LINKTR: 9.1278576835793501e-01 CKSUM: b00aebe4
+Reunitarized for double precision. Max deviation 5.70e-08 changed to 4.44e-16
+Time to check unitarity = 3.229856e-03
+"Fat 7 (level 1)"
+path coefficients: npath  path_coeff
+                    0      1.250000e-01
+                    1      -6.250000e-02
+                    2      1.562500e-02
+                    3      -2.604167e-03
+Unitarization method = UNITARIZE_ANALYTIC
+Unitarization group = U(3)
+"Fat7 + 2xLepage"
+path coefficients: npath  path_coeff
+                    0      1.000000e+00
+                    1      -4.166667e-02
+                    2      -6.250000e-02
+                    3      1.562500e-02
+                    4      -2.604167e-03
+                    5      -1.250000e-01
+"1-link + Naik"
+path coefficients: npath  path_coeff
+                    0      1.250000e-01
+                    1      -4.166667e-02
+MAKING PATH TABLES
+Combined fattening and long-link calculation time: 0.026362
+FLTIME: time = 6.488204e-02 (HISQ MILC D) mflops = 8.085593e+03
+Symanzik 1x1 + 1x2 + 1x1x1 action with HISQ quark loops
+gauge_action: total_dyn_flavors = 3
+loop coefficients: nloop rep loop_coeff  multiplicity
+                    0 0      1.000000e+00     6
+                    1 0      -4.181006e-02     12
+                    2 0      5.149203e-04     16
+WARMUPS COMPLETED
+Omelyan integration, 3 gauge for one 1 fermion step, steps= 10 eps= 2.000000e-02 alpha= 1.000000e-01 beta= 1.000000e-01
+GRSOURCE: sum = 6.0700710496e+03
+CONGRAD5: time = 1.809812e-02 (multicg_offset D) masses = 11 iters = 32 mflops = 9.921952e+03
+ OK converged final_rsq= 8.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+GRSOURCETIME: time = 2.450943e-04
+GRSOURCE: sum = 6.0352003870e+03
+CONGRAD5: time = 1.403308e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.056028e+04
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 1.940727e-04
+GRSOURCE: sum = 6.1700772691e+03
+CONGRAD5: time = 1.446700e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.024354e+04
+ OK converged final_rsq= 8.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 1.349449e-04
+GRSOURCE: sum = 6.0994675541e+03
+CONGRAD5: time = 1.343513e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.103029e+04
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 1.559258e-04
+PLAQUETTE ACTION: -1.386003e+05
+CONGRAD5: time = 1.918602e-02 (multicg_offset D) masses = 11 iters = 32 mflops = 9.359348e+03
+ OK converged final_rsq= 7.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+CONGRAD5: time = 1.084495e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.366473e+04
+ OK converged final_rsq= 7.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.479506e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.001640e+04
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.317000e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.125233e+04
+ OK converged final_rsq= 7.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+ACTION: g,h,f = 3.78212797883492e+04  -1.42789381311028e+02  2.43748162596294e+04  6.20533066666676e+04
+DG = 3.782128e+04, DH = -1.427894e+02, DF = 2.437482e+04, D = 6.205331e+04
+ACTIONTIME: time = 7.986498e-02
+LINK_UPDATE: time = 7.380962e-03  mflops = 3.116550e+03
+GFTIME:   time = 7.698298e-02 (Symanzik1) mflops = 8.140818e+03
+LINK_UPDATE: time = 1.766920e-03  mflops = 1.301878e+04
+Combined fattening and long-link calculation time: 0.025552
+FLTIME: time = 6.013894e-02 (HISQ MILC D) mflops = 8.720692e+03
+CONGRAD5: time = 1.712322e-02 (multicg_offset D) masses = 9 iters = 32 mflops = 1.025721e+04
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+CONGRAD5: time = 1.305485e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.109745e+04
+ OK converged final_rsq= 7.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.585197e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 9.139273e+03
+ OK converged final_rsq= 7.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.362395e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.063388e+04
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+FFTIME:  time = 1.169671e+00 (HISQ MILC D) terms = 30 flops/site = 2152423 mflops = 7.537439e+03
+LINK_UPDATE: time = 8.067846e-03  mflops = 2.851211e+03
+GFTIME:   time = 8.144712e-02 (Symanzik1) mflops = 7.694616e+03
+LINK_UPDATE: time = 2.226114e-03  mflops = 1.033331e+04
+GFTIME:   time = 8.015919e-02 (Symanzik1) mflops = 7.818248e+03
+LINK_UPDATE: time = 1.781940e-03  mflops = 1.290904e+04
+GFTIME:   time = 7.763720e-02 (Symanzik1) mflops = 8.072218e+03
+LINK_UPDATE: time = 1.929998e-03  mflops = 1.191873e+04
+GFTIME:   time = 7.810593e-02 (Symanzik1) mflops = 8.023775e+03
+LINK_UPDATE: time = 2.466917e-03  mflops = 9.324649e+03
+Combined fattening and long-link calculation time: 0.024304
+FLTIME: time = 5.444217e-02 (HISQ MILC D) mflops = 9.629308e+03
+CONGRAD5: time = 1.719785e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 1.053185e+04
+ OK converged final_rsq= 6.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.181698e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.225995e+04
+ OK converged final_rsq= 9.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.284218e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.128123e+04
+ OK converged final_rsq= 9.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.028395e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.408754e+04
+ OK converged final_rsq= 9.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+FFTIME:  time = 1.219281e+00 (HISQ MILC D) terms = 30 flops/site = 2152201 mflops = 7.230015e+03
+LINK_UPDATE: time = 9.675980e-03  mflops = 2.377344e+03
+GFTIME:   time = 1.008101e-01 (Symanzik1) mflops = 6.216686e+03
+LINK_UPDATE: time = 2.056837e-03  mflops = 1.118374e+04
+LINK_UPDATE: time = 2.074957e-03  mflops = 1.108608e+04
+GFTIME:   time = 9.141588e-02 (Symanzik1) mflops = 6.855531e+03
+LINK_UPDATE: time = 1.642942e-03  mflops = 1.400118e+04
+Combined fattening and long-link calculation time: 0.024734
+FLTIME: time = 5.981898e-02 (HISQ MILC D) mflops = 8.772613e+03
+CONGRAD5: time = 2.088690e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 8.671710e+03
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.485491e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.011392e+04
+ OK converged final_rsq= 2.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.661992e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.039831e+03
+ OK converged final_rsq= 3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.469898e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.022120e+04
+ OK converged final_rsq= 3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.215800e+00 (HISQ MILC D) terms = 30 flops/site = 2152568 mflops = 7.251948e+03
+LINK_UPDATE: time = 9.108067e-03  mflops = 2.525578e+03
+GFTIME:   time = 9.033513e-02 (Symanzik1) mflops = 6.937549e+03
+LINK_UPDATE: time = 1.584053e-03  mflops = 1.452170e+04
+GFTIME:   time = 8.926892e-02 (Symanzik1) mflops = 7.020409e+03
+LINK_UPDATE: time = 3.054857e-03  mflops = 7.530020e+03
+GFTIME:   time = 8.207011e-02 (Symanzik1) mflops = 7.636207e+03
+LINK_UPDATE: time = 2.274036e-03  mflops = 1.011555e+04
+GFTIME:   time = 8.847594e-02 (Symanzik1) mflops = 7.083331e+03
+LINK_UPDATE: time = 2.175093e-03  mflops = 1.057570e+04
+Combined fattening and long-link calculation time: 0.027120
+FLTIME: time = 6.267095e-02 (HISQ MILC D) mflops = 8.371909e+03
+CONGRAD5: time = 1.703000e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 1.063565e+04
+ OK converged final_rsq= 9.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.482582e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.013376e+04
+ OK converged final_rsq= 3.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.569700e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.571336e+03
+ OK converged final_rsq= 3.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.469398e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.022469e+04
+ OK converged final_rsq= 3.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.193161e+00 (HISQ MILC D) terms = 30 flops/site = 2152588 mflops = 7.389619e+03
+LINK_UPDATE: time = 1.200104e-02  mflops = 1.916762e+03
+GFTIME:   time = 9.293699e-02 (Symanzik1) mflops = 6.743325e+03
+LINK_UPDATE: time = 1.703978e-03  mflops = 1.349967e+04
+LINK_UPDATE: time = 2.010822e-03  mflops = 1.143967e+04
+GFTIME:   time = 9.085107e-02 (Symanzik1) mflops = 6.898151e+03
+LINK_UPDATE: time = 2.877951e-03  mflops = 7.992888e+03
+Combined fattening and long-link calculation time: 0.026870
+FLTIME: time = 6.089807e-02 (HISQ MILC D) mflops = 8.614543e+03
+CONGRAD5: time = 1.885700e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 9.896258e+03
+ OK converged final_rsq= 4.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.210785e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.240859e+04
+ OK converged final_rsq= 4.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.241088e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.210561e+04
+ OK converged final_rsq= 4.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.574588e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.541626e+03
+ OK converged final_rsq= 4.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.214898e+00 (HISQ MILC D) terms = 30 flops/site = 2152321 mflops = 7.256501e+03
+LINK_UPDATE: time = 7.981062e-03  mflops = 2.882215e+03
+GFTIME:   time = 8.864808e-02 (Symanzik1) mflops = 7.069576e+03
+LINK_UPDATE: time = 1.481771e-03  mflops = 1.552408e+04
+GFTIME:   time = 6.579494e-02 (Symanzik1) mflops = 9.525115e+03
+LINK_UPDATE: time = 2.002954e-03  mflops = 1.148460e+04
+GFTIME:   time = 7.278490e-02 (Symanzik1) mflops = 8.610363e+03
+LINK_UPDATE: time = 2.024889e-03  mflops = 1.136020e+04
+GFTIME:   time = 8.179498e-02 (Symanzik1) mflops = 7.661893e+03
+LINK_UPDATE: time = 1.501083e-03  mflops = 1.532436e+04
+Combined fattening and long-link calculation time: 0.023264
+FLTIME: time = 5.323720e-02 (HISQ MILC D) mflops = 9.824658e+03
+CONGRAD5: time = 1.899481e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 9.824461e+03
+ OK converged final_rsq= 6.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.433802e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.047853e+04
+ OK converged final_rsq= 5.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.337314e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.123456e+04
+ OK converged final_rsq= 5.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.252508e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.199523e+04
+ OK converged final_rsq= 5.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.101039e+00 (HISQ MILC D) terms = 30 flops/site = 2152563 mflops = 8.007800e+03
+LINK_UPDATE: time = 9.799957e-03  mflops = 2.347269e+03
+GFTIME:   time = 8.080006e-02 (Symanzik1) mflops = 7.756237e+03
+LINK_UPDATE: time = 2.774954e-03  mflops = 8.289556e+03
+LINK_UPDATE: time = 1.477957e-03  mflops = 1.556415e+04
+GFTIME:   time = 8.347011e-02 (Symanzik1) mflops = 7.508130e+03
+LINK_UPDATE: time = 2.632141e-03  mflops = 8.739325e+03
+Combined fattening and long-link calculation time: 0.028124
+FLTIME: time = 5.676413e-02 (HISQ MILC D) mflops = 9.237298e+03
+CONGRAD5: time = 1.827002e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 1.021421e+04
+ OK converged final_rsq= 8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.481700e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.013979e+04
+ OK converged final_rsq= 6.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.370120e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.096556e+04
+ OK converged final_rsq= 7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.442194e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.041755e+04
+ OK converged final_rsq= 6.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.219047e+00 (HISQ MILC D) terms = 30 flops/site = 2152547 mflops = 7.232562e+03
+LINK_UPDATE: time = 9.279966e-03  mflops = 2.478795e+03
+GFTIME:   time = 9.263086e-02 (Symanzik1) mflops = 6.765611e+03
+LINK_UPDATE: time = 1.676798e-03  mflops = 1.371849e+04
+GFTIME:   time = 8.594894e-02 (Symanzik1) mflops = 7.291589e+03
+LINK_UPDATE: time = 2.010107e-03  mflops = 1.144374e+04
+GFTIME:   time = 8.771610e-02 (Symanzik1) mflops = 7.144690e+03
+LINK_UPDATE: time = 2.087116e-03  mflops = 1.102149e+04
+GFTIME:   time = 8.803391e-02 (Symanzik1) mflops = 7.118897e+03
+LINK_UPDATE: time = 2.154112e-03  mflops = 1.067871e+04
+Combined fattening and long-link calculation time: 0.028069
+FLTIME: time = 6.539297e-02 (HISQ MILC D) mflops = 8.023616e+03
+CONGRAD5: time = 1.948690e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 9.858026e+03
+ OK converged final_rsq= 3.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.332712e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.127335e+04
+ OK converged final_rsq= 8.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.576114e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.532388e+03
+ OK converged final_rsq= 9.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.518798e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.892118e+03
+ OK converged final_rsq= 8.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.244001e+00 (HISQ MILC D) terms = 30 flops/site = 2152577 mflops = 7.087579e+03
+LINK_UPDATE: time = 1.021194e-02  mflops = 2.252572e+03
+GFTIME:   time = 8.222604e-02 (Symanzik1) mflops = 7.621727e+03
+LINK_UPDATE: time = 1.116991e-03  mflops = 2.059384e+04
+LINK_UPDATE: time = 1.055002e-03  mflops = 2.180387e+04
+GFTIME:   time = 8.532786e-02 (Symanzik1) mflops = 7.344663e+03
+LINK_UPDATE: time = 2.042055e-03  mflops = 1.126470e+04
+Combined fattening and long-link calculation time: 0.024111
+FLTIME: time = 5.503607e-02 (HISQ MILC D) mflops = 9.528588e+03
+CONGRAD5: time = 1.546001e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 1.242576e+04
+ OK converged final_rsq= 3.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.478791e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.052258e+04
+ OK converged final_rsq= 3.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.173401e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.326120e+04
+ OK converged final_rsq= 4.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.275420e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.177975e+04
+ OK converged final_rsq= 9.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 2.352753e+00 (HISQ MILC D) terms = 30 flops/site = 2152570 mflops = 3.747494e+03
+LINK_UPDATE: time = 8.441925e-03  mflops = 2.724869e+03
+GFTIME:   time = 8.848000e-02 (Symanzik1) mflops = 7.083006e+03
+LINK_UPDATE: time = 2.894878e-03  mflops = 7.946149e+03
+GFTIME:   time = 7.829905e-02 (Symanzik1) mflops = 8.003985e+03
+LINK_UPDATE: time = 1.979828e-03  mflops = 1.161876e+04
+GFTIME:   time = 8.295703e-02 (Symanzik1) mflops = 7.554566e+03
+LINK_UPDATE: time = 1.860142e-03  mflops = 1.236633e+04
+GFTIME:   time = 8.011389e-02 (Symanzik1) mflops = 7.822668e+03
+LINK_UPDATE: time = 1.564980e-03  mflops = 1.469868e+04
+Combined fattening and long-link calculation time: 0.026902
+FLTIME: time = 5.903196e-02 (HISQ MILC D) mflops = 8.887091e+03
+CONGRAD5: time = 1.737595e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 1.105565e+04
+ OK converged final_rsq= 5.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.313901e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.184313e+04
+ OK converged final_rsq= 4.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.238799e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.256112e+04
+ OK converged final_rsq= 5.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.777315e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 8.755174e+03
+ OK converged final_rsq= 5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+FFTIME:  time = 1.097838e+00 (HISQ MILC D) terms = 30 flops/site = 2152459 mflops = 8.030762e+03
+LINK_UPDATE: time = 8.248091e-03  mflops = 2.788904e+03
+GFTIME:   time = 8.725595e-02 (Symanzik1) mflops = 7.182368e+03
+LINK_UPDATE: time = 2.105951e-03  mflops = 1.092292e+04
+PLAQUETTE ACTION: -1.208342e+05
+Combined fattening and long-link calculation time: 0.023667
+FLTIME: time = 5.650401e-02 (HISQ MILC D) mflops = 9.250900e+03
+CONGRAD5: time = 1.748300e-02 (multicg_offset D) masses = 11 iters = 35 mflops = 1.123396e+04
+ OK converged final_rsq= 6.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.514411e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 1.051039e+04
+ OK converged final_rsq= 5.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.446295e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 1.100540e+04
+ OK converged final_rsq= 6.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.483893e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 1.072655e+04
+ OK converged final_rsq= 5.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+ACTION: g,h,f = 5.33720953627225e+04  -1.57111296714889e+04  2.43923995649163e+04  6.20533652561499e+04
+DG = 1.555082e+04, DH = -1.556834e+04, DF = 1.758331e+01, D = 5.858948e-02
+ACTIONTIME: time = 1.420641e-01
+CHECK: delta S = 5.858948e-02
+Aggregate time to do one trajectory 1.733705e+01
+PLAQ:	1.9937350040386699	1.9928230166455101
+P_LOOP:	9.092708e-01	-1.469729e-04
+G_LOOP:  0  0  4   	1.9814834885261920e+00	( 0 1 7 6  )
+G_LOOP:  0  1  4   	1.9974009062008813e+00	( 0 2 7 5  )
+G_LOOP:  0  2  4   	1.9950754205426111e+00	( 0 3 7 4  )
+G_LOOP:  0  3  4   	2.0023206173889307e+00	( 1 2 6 5  )
+G_LOOP:  0  4  4   	1.9810246274597489e+00	( 1 3 6 4  )
+G_LOOP:  0  5  4   	2.0023690019341691e+00	( 2 3 5 4  )
+G_LOOP:  1  0  6   	1.4535270493884038e+00	( 0 0 1 7 7 6  )
+G_LOOP:  1  1  6   	1.4828382532612023e+00	( 0 0 2 7 7 5  )
+G_LOOP:  1  2  6   	1.4625170053000169e+00	( 0 0 3 7 7 4  )
+G_LOOP:  1  3  6   	1.4556788843521891e+00	( 1 1 0 6 6 7  )
+G_LOOP:  1  4  6   	1.4762705640768286e+00	( 1 1 2 6 6 5  )
+G_LOOP:  1  5  6   	1.4345354024434185e+00	( 1 1 3 6 6 4  )
+G_LOOP:  1  6  6   	1.4792788491232687e+00	( 2 2 0 5 5 7  )
+G_LOOP:  1  7  6   	1.4719856732533152e+00	( 2 2 1 5 5 6  )
+G_LOOP:  1  8  6   	1.4745565988387990e+00	( 2 2 3 5 5 4  )
+G_LOOP:  1  9  6   	1.4522696396714549e+00	( 3 3 0 4 4 7  )
+G_LOOP:  1  10  6   	1.4614567393572617e+00	( 3 3 1 4 4 6  )
+G_LOOP:  1  11  6   	1.4710913788919093e+00	( 3 3 2 4 4 5  )
+G_LOOP:  2  0  6   	1.4739778540036612e+00	( 0 1 2 7 6 5  )
+G_LOOP:  2  1  6   	1.4810263037027285e+00	( 0 1 5 7 6 2  )
+G_LOOP:  2  2  6   	1.4729224217030357e+00	( 0 6 2 7 1 5  )
+G_LOOP:  2  3  6   	1.4780057261740318e+00	( 0 6 5 7 1 2  )
+G_LOOP:  2  4  6   	1.4734252494940250e+00	( 0 1 3 7 6 4  )
+G_LOOP:  2  5  6   	1.4564963139496165e+00	( 0 1 4 7 6 3  )
+G_LOOP:  2  6  6   	1.4669685203041229e+00	( 0 6 3 7 1 4  )
+G_LOOP:  2  7  6   	1.4746450696323155e+00	( 0 6 4 7 1 3  )
+G_LOOP:  2  8  6   	1.5022460308723735e+00	( 0 2 3 7 5 4  )
+G_LOOP:  2  9  6   	1.4842522180696407e+00	( 0 2 4 7 5 3  )
+G_LOOP:  2  10  6   	1.4925522494767600e+00	( 0 5 3 7 2 4  )
+G_LOOP:  2  11  6   	1.4790930789891126e+00	( 0 5 4 7 2 3  )
+G_LOOP:  2  12  6   	1.4711387958853523e+00	( 1 2 3 6 5 4  )
+G_LOOP:  2  13  6   	1.4858539090144467e+00	( 1 2 4 6 5 3  )
+G_LOOP:  2  14  6   	1.4805153105450943e+00	( 1 5 3 6 2 4  )
+G_LOOP:  2  15  6   	1.4832656804965465e+00	( 1 5 4 6 2 3  )
+GACTION: 5.282553e+00
+Aggregate time to do gauge measurement 1.962805e-02
+Combined fattening and long-link calculation time: 0.024203
+FLTIME: time = 5.706501e-02 (HISQ MILC D) mflops = 9.193999e+03
+UML inversion with mass 0.018000
+CONGRAD5: time = 1.220798e-02 (fn D) masses = 1 iters = 27 mflops = 1.075302e+04
+ OK converged final_rsq= 7.2e-09 (cf 1e-08) rel = 1 (cf 0) restarts = 1 iters= 27
+CONGRAD5: time = 7.550955e-03 (fn D) masses = 1 iters = 13 mflops = 8.370514e+03
+ OK converged final_rsq= 6.7e-09 (cf 1e-08) rel = 1 (cf 0) restarts = 1 iters= 13
+PBP: mass 1.800000e-02     1.078524e-02  1.932347e-02  -1.738323e-02  -1.738194e-02 ( 1 of 1 )
+FACTION: mass = 1.800000e-02,  1.539328e+00 ( 1 of 1 )
+Aggregate time to do pbp measurements 8.598804e-02
+RUNNING COMPLETED
+average cg iters for step= 1.170000e+02
+Time = 1.754127e+01 seconds
+total_iters = 1565
+
+
+get_i(0): EOF on input.
+exit: Fri Dec  4 12:25:36 2026
+
+SU3 with improved KS action
+Microcanonical simulation with refreshing
+Rational function hybrid Monte Carlo algorithm
+MIMD version 551d
+Machine = Scalar processor, with 1 nodes
+Host(0) = sonja-xmg
+Username = sjoost
+start: Fri Dec  4 12:25:36 2026
+
+Options selected...
+Generic double precision
+C_GLOBAL_INLINE
+DBLSTORE_FN
+D_FN_GATHER13
+FEWSUMS
+KS_MULTICG=HYBRID
+KS_MULTIFF=FNMAT
+VECLENGTH=4
+INT_ALG=INT_3G1F
+HISQ_REUNIT_ALLOW_SVD
+HISQ_REUNIT_SVD_REL_ERROR = 1e-08
+HISQ_REUNIT_SVD_ABS_ERROR = 1e-08
+HISQ_FORCE_FILTER = 5e-05
+HISQ_FF_MULTI_WRAPPER is ON
+type 0 for no prompts, 1 for prompts, or 2 for proofreading
+nx 8
+ny 8
+nz 8
+nt 8
+iseed 86658
+n_pseudo 4
+load_rhmc_params /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/milc-src/ks_imp_rhmc/test/rationals.sample.su3_rhmc_hisq
+beta 7.4
+n_dyn_masses 2
+dyn_mass 0.0018 0.018 
+dyn_flavors 2 1 
+u0 0.89
+n_pseudo 4
+Loading rational function parameters for phi field 0
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 75
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.001800^2)^(2/4) (x+4*0.018000^2)^(1/4) (x+4*0.200000^2)^(-3/4) (x+4*1.000000^2)^(0/4)
+# Converged at 2193 iterations, error = 7.142803e-07
+# Rational function for MD
+y_MD -2 -1 3 0 
+z_MD 4 4 4 4 
+m_MD 0.0018 0.018 0.2 1 
+order_MD 9
+Loading order 9 rational function approximation for MD:
+f(x) = (x+4*0.001800^2)^(-2/4) (x+4*0.018000^2)^(-1/4)
+       (x+4*0.200000^2)^(3/4) (x+4*1.000000^2)^(0/4)
+res_MD 1
+res_MD 0.00204485
+res_MD 0.00290467
+res_MD 0.00501695
+res_MD 0.00952897
+res_MD 0.0212092
+res_MD 0.0199943
+res_MD 0.0226512
+res_MD 0.0237042
+res_MD 0.0126097
+pole_MD 99.9
+pole_MD 1.43113e-05
+pole_MD 2.87352e-05
+pole_MD 8.40811e-05
+pole_MD 0.000281161
+pole_MD 0.000954202
+pole_MD 0.0029716
+pole_MD 0.0107592
+pole_MD 0.036199
+pole_MD 0.0989838
+# CHECK: f(1.000000e-15) = 3.703701e+02 = 6.085806e+01?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 75
+# Degree of the approximation is (11,11)
+# Approximating the function (x+4*0.001800^2)^(2/8) (x+4*0.018000^2)^(1/8) (x+4*0.200000^2)^(-3/8) (x+4*1.000000^2)^(0/8)
+# Converged at 1854 iterations, error = 2.609214e-08
+# Rational function for GR
+y_GR 2 1 -3 0 
+z_GR 8 8 8 8 
+m_GR 0.0018 0.018 0.2 1 
+order_GR 11
+Loading order 11 rational function approximation for GR:
+f(x) = (x+4*0.001800^2)^(2/8) (x+4*0.018000^2)^(1/8)
+       (x+4*0.200000^2)^(-3/8) (x+4*1.000000^2)^(0/8)
+res_GR 1
+res_GR -6.1182e-08
+res_GR -3.19729e-07
+res_GR -1.28897e-06
+res_GR -4.91642e-06
+res_GR -1.78857e-05
+res_GR -8.96491e-05
+res_GR -0.000423832
+res_GR -0.00175458
+res_GR -0.00654152
+res_GR -0.0192293
+res_GR -0.0317711
+pole_GR 99.9
+pole_GR 1.60773e-05
+pole_GR 3.10382e-05
+pole_GR 7.66803e-05
+pole_GR 0.000210211
+pole_GR 0.000600022
+pole_GR 0.00186906
+pole_GR 0.00519622
+pole_GR 0.0143729
+pole_GR 0.0377859
+pole_GR 0.0865726
+pole_GR 0.146356
+# CHECK: f(1.000000e-15) = 5.196153e-02 = 1.281861e-01?
+# Rational function for FA
+y_FA -2 -1 3 0 
+z_FA 8 8 8 8 
+m_FA 0.0018 0.018 0.2 1 
+order_FA 11
+Loading order 11 rational function approximation for FA:
+f(x) = (x+4*0.001800^2)^(-2/8) (x+4*0.018000^2)^(-1/8)
+       (x+4*0.200000^2)^(3/8) (x+4*1.000000^2)^(0/8)
+res_FA 1
+res_FA 3.67927e-05
+res_FA 8.34287e-05
+res_FA 0.000179646
+res_FA 0.000397614
+res_FA 0.000916432
+res_FA 0.00260832
+res_FA 0.00468862
+res_FA 0.00831646
+res_FA 0.0138142
+res_FA 0.0178882
+res_FA 0.0109047
+pole_FA 99.9
+pole_FA 1.45263e-05
+pole_FA 2.55335e-05
+pole_FA 6.03301e-05
+pole_FA 0.000162506
+pole_FA 0.000460594
+pole_FA 0.00131886
+pole_FA 0.00353418
+pole_FA 0.00984542
+pole_FA 0.0265604
+pole_FA 0.0650361
+pole_FA 0.126233
+Loading rational function parameters for phi field 1
+# CHECK: f(1.000000e-15) = 1.924501e+01 = 7.801158e+00?
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Loading rational function parameters for phi field 2
+# CHECK: f(1.000000e-15) = 1.257433e+00 = 1.257433e+00?
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Loading rational function parameters for phi field 3
+# CHECK: f(1.000000e-15) = 1.257433e+00 = 1.257433e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+naik_term_epsilon 0
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Maximum rational func order is 11
+Naik term correction structure of multi_x:
+n_naiks 1
+n_pseudo_naik[0]=4
+n_orders_naik[0]=30
+eps_naik[0]=0.000000
+n_order_naik_total 30
+LAYOUT = Hypercubes, options = with fixed input-parameter node_geometry
+ON EACH NODE (RANK) 8 x 8 x 8 x 8
+Mallocing 6.4 MBytes per node for lattice
+Aggregate time to setup 1.691699e-02
+
+
+warms 0
+trajecs 1
+traj_between_meas 1
+microcanonical_time_step 0.02
+steps_per_trajectory 10
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+prec_ff 2
+number_of_pbp_masses 1
+max_cg_prop 500
+max_cg_prop_restarts 5
+npbp_reps 1
+prec_pbp 2
+mass 0.018
+naik_term_epsilon 0
+error_for_propagator 0.0001
+rel_error_for_propagator 0
+reload_serial /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/inputs/lattice.l8888
+forget 
+r_serial_i: Open for sniffing succeeded
+Restored binary gauge configuration serially from file /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/inputs/lattice.l8888
+Time stamp Fri Dec  4 02:49:49 2026
+Checksums b14557e1 2cde1c84 OK
+Time to reload gauge configuration = 3.628969e-03
+CHECK PLAQ: 2.2865314552790932e+00 2.2861678489746695e+00
+CHECK NERSC LINKTR: 9.1278576835793501e-01 CKSUM: b00aebe4
+Reunitarized for double precision. Max deviation 5.70e-08 changed to 4.44e-16
+Time to check unitarity = 3.254890e-03
+"Fat 7 (level 1)"
+path coefficients: npath  path_coeff
+                    0      1.250000e-01
+                    1      -6.250000e-02
+                    2      1.562500e-02
+                    3      -2.604167e-03
+Unitarization method = UNITARIZE_ANALYTIC
+Unitarization group = U(3)
+"Fat7 + 2xLepage"
+path coefficients: npath  path_coeff
+                    0      1.000000e+00
+                    1      -4.166667e-02
+                    2      -6.250000e-02
+                    3      1.562500e-02
+                    4      -2.604167e-03
+                    5      -1.250000e-01
+"1-link + Naik"
+path coefficients: npath  path_coeff
+                    0      1.250000e-01
+                    1      -4.166667e-02
+MAKING PATH TABLES
+Combined fattening and long-link calculation time: 0.023536
+FLTIME: time = 5.422306e-02 (HISQ MILC D) mflops = 9.668510e+03
+Symanzik 1x1 + 1x2 + 1x1x1 action with HISQ quark loops
+gauge_action: total_dyn_flavors = 3
+loop coefficients: nloop rep loop_coeff  multiplicity
+                    0 0      1.000000e+00     6
+                    1 0      -4.181006e-02     12
+                    2 0      5.149203e-04     16
+WARMUPS COMPLETED
+Omelyan integration, 3 gauge for one 1 fermion step, steps= 10 eps= 2.000000e-02 alpha= 1.000000e-01 beta= 1.000000e-01
+GRSOURCE: sum = 6.0700710496e+03
+CONGRAD5: time = 1.670194e-02 (multicg_offset D) masses = 11 iters = 32 mflops = 1.075137e+04
+ OK converged final_rsq= 8.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+GRSOURCETIME: time = 2.076626e-04
+GRSOURCE: sum = 6.0352003870e+03
+CONGRAD5: time = 1.293588e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.145599e+04
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 1.509190e-04
+GRSOURCE: sum = 6.1700772691e+03
+CONGRAD5: time = 1.101995e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.344773e+04
+ OK converged final_rsq= 8.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 1.168251e-04
+GRSOURCE: sum = 6.0994675541e+03
+CONGRAD5: time = 1.340199e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.105756e+04
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 2.000332e-04
+PLAQUETTE ACTION: -1.386003e+05
+CONGRAD5: time = 1.151896e-02 (multicg_offset D) masses = 11 iters = 32 mflops = 1.558897e+04
+ OK converged final_rsq= 7.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+CONGRAD5: time = 1.368904e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.082569e+04
+ OK converged final_rsq= 7.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.326108e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.117505e+04
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.419902e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.043687e+04
+ OK converged final_rsq= 7.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+ACTION: g,h,f = 3.78212797883492e+04  -1.42789381311028e+02  2.43748162596294e+04  6.20533066666676e+04
+DG = 3.782128e+04, DH = -1.427894e+02, DF = 2.437482e+04, D = 6.205331e+04
+ACTIONTIME: time = 7.565784e-02
+LINK_UPDATE: time = 8.962870e-03  mflops = 2.566492e+03
+GFTIME:   time = 7.840204e-02 (Symanzik1) mflops = 7.993470e+03
+LINK_UPDATE: time = 1.889944e-03  mflops = 1.217133e+04
+Combined fattening and long-link calculation time: 0.025382
+FLTIME: time = 5.565310e-02 (HISQ MILC D) mflops = 9.427520e+03
+CONGRAD5: time = 1.562500e-02 (multicg_offset D) masses = 9 iters = 32 mflops = 1.124073e+04
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+CONGRAD5: time = 1.353288e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.070545e+04
+ OK converged final_rsq= 7.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.338005e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.082773e+04
+ OK converged final_rsq= 7.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.355195e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.069038e+04
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+FFTIME:  time = 1.194104e+00 (HISQ MILC D) terms = 30 flops/site = 2152420 mflops = 7.383206e+03
+LINK_UPDATE: time = 9.238958e-03  mflops = 2.489798e+03
+GFTIME:   time = 8.968902e-02 (Symanzik1) mflops = 6.987527e+03
+LINK_UPDATE: time = 1.789093e-03  mflops = 1.285743e+04
+GFTIME:   time = 8.351803e-02 (Symanzik1) mflops = 7.503822e+03
+LINK_UPDATE: time = 2.011061e-03  mflops = 1.143831e+04
+GFTIME:   time = 8.500314e-02 (Symanzik1) mflops = 7.372721e+03
+LINK_UPDATE: time = 1.963854e-03  mflops = 1.171326e+04
+GFTIME:   time = 8.354497e-02 (Symanzik1) mflops = 7.501402e+03
+LINK_UPDATE: time = 9.207726e-04  mflops = 2.498243e+04
+Combined fattening and long-link calculation time: 0.023036
+FLTIME: time = 4.840398e-02 (HISQ MILC D) mflops = 1.083997e+04
+CONGRAD5: time = 1.555610e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 1.164335e+04
+ OK converged final_rsq= 6.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.304388e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.110678e+04
+ OK converged final_rsq= 9.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.270103e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.140659e+04
+ OK converged final_rsq= 9.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.174808e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.233185e+04
+ OK converged final_rsq= 9.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+FFTIME:  time = 1.043003e+00 (HISQ MILC D) terms = 30 flops/site = 2152215 mflops = 8.452013e+03
+LINK_UPDATE: time = 8.509159e-03  mflops = 2.703338e+03
+GFTIME:   time = 6.855011e-02 (Symanzik1) mflops = 9.142281e+03
+LINK_UPDATE: time = 1.374006e-03  mflops = 1.674165e+04
+LINK_UPDATE: time = 1.806974e-03  mflops = 1.273019e+04
+GFTIME:   time = 7.191205e-02 (Symanzik1) mflops = 8.714873e+03
+LINK_UPDATE: time = 1.374960e-03  mflops = 1.673004e+04
+Combined fattening and long-link calculation time: 0.021501
+FLTIME: time = 5.034995e-02 (HISQ MILC D) mflops = 1.042163e+04
+CONGRAD5: time = 1.511002e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 1.198709e+04
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.245594e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.206182e+04
+ OK converged final_rsq= 2.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.339102e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.121956e+04
+ OK converged final_rsq= 3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.186681e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.266063e+04
+ OK converged final_rsq= 3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.011929e+00 (HISQ MILC D) terms = 30 flops/site = 2152231 mflops = 8.711621e+03
+LINK_UPDATE: time = 7.758856e-03  mflops = 2.964759e+03
+GFTIME:   time = 7.396388e-02 (Symanzik1) mflops = 8.473114e+03
+LINK_UPDATE: time = 2.471209e-03  mflops = 9.308456e+03
+GFTIME:   time = 7.436299e-02 (Symanzik1) mflops = 8.427638e+03
+LINK_UPDATE: time = 1.368999e-03  mflops = 1.680288e+04
+GFTIME:   time = 7.394886e-02 (Symanzik1) mflops = 8.474835e+03
+LINK_UPDATE: time = 1.770020e-03  mflops = 1.299598e+04
+GFTIME:   time = 7.404900e-02 (Symanzik1) mflops = 8.463374e+03
+LINK_UPDATE: time = 1.432896e-03  mflops = 1.605360e+04
+Combined fattening and long-link calculation time: 0.019797
+FLTIME: time = 4.251409e-02 (HISQ MILC D) mflops = 1.234655e+04
+CONGRAD5: time = 1.558995e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 1.161807e+04
+ OK converged final_rsq= 9.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.301813e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.154093e+04
+ OK converged final_rsq= 3.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.211905e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.239711e+04
+ OK converged final_rsq= 3.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.241803e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.209864e+04
+ OK converged final_rsq= 3.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.019048e+00 (HISQ MILC D) terms = 30 flops/site = 2152565 mflops = 8.652104e+03
+LINK_UPDATE: time = 7.993937e-03  mflops = 2.877573e+03
+GFTIME:   time = 7.839608e-02 (Symanzik1) mflops = 7.994078e+03
+LINK_UPDATE: time = 1.968145e-03  mflops = 1.168772e+04
+LINK_UPDATE: time = 1.956940e-03  mflops = 1.175465e+04
+GFTIME:   time = 7.483196e-02 (Symanzik1) mflops = 8.374822e+03
+LINK_UPDATE: time = 1.412153e-03  mflops = 1.628940e+04
+Combined fattening and long-link calculation time: 0.027616
+FLTIME: time = 5.899000e-02 (HISQ MILC D) mflops = 8.890624e+03
+CONGRAD5: time = 1.674700e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 1.114312e+04
+ OK converged final_rsq= 4.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.478815e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.015957e+04
+ OK converged final_rsq= 4.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.329112e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.130388e+04
+ OK converged final_rsq= 4.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.473713e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.019475e+04
+ OK converged final_rsq= 4.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.010966e+00 (HISQ MILC D) terms = 30 flops/site = 2152172 mflops = 8.719676e+03
+LINK_UPDATE: time = 8.540869e-03  mflops = 2.693302e+03
+GFTIME:   time = 7.581592e-02 (Symanzik1) mflops = 8.266132e+03
+LINK_UPDATE: time = 1.578093e-03  mflops = 1.457654e+04
+GFTIME:   time = 7.454610e-02 (Symanzik1) mflops = 8.406937e+03
+LINK_UPDATE: time = 1.857996e-03  mflops = 1.238062e+04
+GFTIME:   time = 7.133198e-02 (Symanzik1) mflops = 8.785742e+03
+LINK_UPDATE: time = 2.399206e-03  mflops = 9.587811e+03
+GFTIME:   time = 6.991386e-02 (Symanzik1) mflops = 8.963950e+03
+LINK_UPDATE: time = 2.063990e-03  mflops = 1.114499e+04
+Combined fattening and long-link calculation time: 0.023373
+FLTIME: time = 4.963899e-02 (HISQ MILC D) mflops = 1.057185e+04
+CONGRAD5: time = 1.585889e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 1.176714e+04
+ OK converged final_rsq= 6.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.166487e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.287981e+04
+ OK converged final_rsq= 5.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.246810e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.205005e+04
+ OK converged final_rsq= 5.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.378703e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.089729e+04
+ OK converged final_rsq= 5.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.032756e+00 (HISQ MILC D) terms = 30 flops/site = 2150332 mflops = 8.528404e+03
+LINK_UPDATE: time = 7.535934e-03  mflops = 3.052460e+03
+GFTIME:   time = 7.629395e-02 (Symanzik1) mflops = 8.214340e+03
+LINK_UPDATE: time = 2.994061e-03  mflops = 7.682923e+03
+LINK_UPDATE: time = 1.417875e-03  mflops = 1.622367e+04
+GFTIME:   time = 7.406807e-02 (Symanzik1) mflops = 8.461195e+03
+LINK_UPDATE: time = 1.355886e-03  mflops = 1.696539e+04
+Combined fattening and long-link calculation time: 0.023431
+FLTIME: time = 5.383301e-02 (HISQ MILC D) mflops = 9.747116e+03
+CONGRAD5: time = 1.610303e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 1.158874e+04
+ OK converged final_rsq= 8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.411605e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.064330e+04
+ OK converged final_rsq= 6.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.577115e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.526336e+03
+ OK converged final_rsq= 7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.303697e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.152425e+04
+ OK converged final_rsq= 6.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 9.832129e-01 (HISQ MILC D) terms = 30 flops/site = 2152342 mflops = 8.966516e+03
+LINK_UPDATE: time = 1.031113e-02  mflops = 2.230904e+03
+GFTIME:   time = 8.124590e-02 (Symanzik1) mflops = 7.713674e+03
+LINK_UPDATE: time = 1.929998e-03  mflops = 1.191873e+04
+GFTIME:   time = 7.817388e-02 (Symanzik1) mflops = 8.016801e+03
+LINK_UPDATE: time = 1.920938e-03  mflops = 1.197495e+04
+GFTIME:   time = 8.162093e-02 (Symanzik1) mflops = 7.678231e+03
+LINK_UPDATE: time = 1.541853e-03  mflops = 1.491915e+04
+GFTIME:   time = 8.250093e-02 (Symanzik1) mflops = 7.596331e+03
+LINK_UPDATE: time = 1.987934e-03  mflops = 1.157138e+04
+Combined fattening and long-link calculation time: 0.024782
+FLTIME: time = 5.496097e-02 (HISQ MILC D) mflops = 9.547350e+03
+CONGRAD5: time = 1.651907e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 1.162913e+04
+ OK converged final_rsq= 3.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.505899e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.976847e+03
+ OK converged final_rsq= 8.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.324987e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.133907e+04
+ OK converged final_rsq= 9.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.290703e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.164027e+04
+ OK converged final_rsq= 8.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.093263e+00 (HISQ MILC D) terms = 30 flops/site = 2152089 mflops = 8.062980e+03
+LINK_UPDATE: time = 7.123947e-03  mflops = 3.228987e+03
+GFTIME:   time = 8.585310e-02 (Symanzik1) mflops = 7.299729e+03
+LINK_UPDATE: time = 1.469135e-03  mflops = 1.565760e+04
+LINK_UPDATE: time = 1.834869e-03  mflops = 1.253666e+04
+GFTIME:   time = 8.093309e-02 (Symanzik1) mflops = 7.743487e+03
+LINK_UPDATE: time = 1.921892e-03  mflops = 1.196900e+04
+Combined fattening and long-link calculation time: 0.025944
+FLTIME: time = 5.796599e-02 (HISQ MILC D) mflops = 9.052390e+03
+CONGRAD5: time = 1.697493e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 1.131683e+04
+ OK converged final_rsq= 3.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.477599e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.053107e+04
+ OK converged final_rsq= 3.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 7.611036e-03 (multicg_offset D) masses = 7 iters = 29 mflops = 2.044492e+04
+ OK converged final_rsq= 4.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.049185e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.431981e+04
+ OK converged final_rsq= 9.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.100827e+00 (HISQ MILC D) terms = 30 flops/site = 2152462 mflops = 8.008965e+03
+LINK_UPDATE: time = 8.876085e-03  mflops = 2.591586e+03
+GFTIME:   time = 8.366799e-02 (Symanzik1) mflops = 7.490372e+03
+LINK_UPDATE: time = 2.604008e-03  mflops = 8.833743e+03
+GFTIME:   time = 7.882214e-02 (Symanzik1) mflops = 7.950868e+03
+LINK_UPDATE: time = 1.549006e-03  mflops = 1.485026e+04
+GFTIME:   time = 7.756901e-02 (Symanzik1) mflops = 8.079314e+03
+LINK_UPDATE: time = 1.595974e-03  mflops = 1.441323e+04
+GFTIME:   time = 8.103704e-02 (Symanzik1) mflops = 7.733554e+03
+LINK_UPDATE: time = 1.919031e-03  mflops = 1.198685e+04
+Combined fattening and long-link calculation time: 0.022892
+FLTIME: time = 5.621696e-02 (HISQ MILC D) mflops = 9.332962e+03
+CONGRAD5: time = 1.922703e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 9.991269e+03
+ OK converged final_rsq= 5.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.451588e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.071978e+04
+ OK converged final_rsq= 4.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.567793e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 9.925229e+03
+ OK converged final_rsq= 5.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.475501e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.054605e+04
+ OK converged final_rsq= 5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+FFTIME:  time = 1.133748e+00 (HISQ MILC D) terms = 30 flops/site = 2152574 mflops = 7.776813e+03
+LINK_UPDATE: time = 1.050687e-02  mflops = 2.189343e+03
+GFTIME:   time = 8.086395e-02 (Symanzik1) mflops = 7.750108e+03
+LINK_UPDATE: time = 2.619982e-03  mflops = 8.779884e+03
+PLAQUETTE ACTION: -1.208342e+05
+Combined fattening and long-link calculation time: 0.026722
+FLTIME: time = 5.955005e-02 (HISQ MILC D) mflops = 8.809030e+03
+CONGRAD5: time = 1.795697e-02 (multicg_offset D) masses = 11 iters = 35 mflops = 1.093743e+04
+ OK converged final_rsq= 6.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.408005e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 1.130469e+04
+ OK converged final_rsq= 5.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.519799e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 1.047313e+04
+ OK converged final_rsq= 6.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.636696e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 9.725115e+03
+ OK converged final_rsq= 5.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+ACTION: g,h,f = 5.33720953627225e+04  -1.57111296714889e+04  2.43923995649163e+04  6.20533652561499e+04
+DG = 1.555082e+04, DH = -1.556834e+04, DF = 1.758331e+01, D = 5.858948e-02
+ACTIONTIME: time = 1.424019e-01
+CHECK: delta S = 5.858948e-02
+Aggregate time to do one trajectory 1.460165e+01
+PLAQ:	1.9937350040386699	1.9928230166455101
+P_LOOP:	9.092708e-01	-1.469729e-04
+G_LOOP:  0  0  4   	1.9814834885261920e+00	( 0 1 7 6  )
+G_LOOP:  0  1  4   	1.9974009062008813e+00	( 0 2 7 5  )
+G_LOOP:  0  2  4   	1.9950754205426111e+00	( 0 3 7 4  )
+G_LOOP:  0  3  4   	2.0023206173889307e+00	( 1 2 6 5  )
+G_LOOP:  0  4  4   	1.9810246274597489e+00	( 1 3 6 4  )
+G_LOOP:  0  5  4   	2.0023690019341691e+00	( 2 3 5 4  )
+G_LOOP:  1  0  6   	1.4535270493884038e+00	( 0 0 1 7 7 6  )
+G_LOOP:  1  1  6   	1.4828382532612023e+00	( 0 0 2 7 7 5  )
+G_LOOP:  1  2  6   	1.4625170053000169e+00	( 0 0 3 7 7 4  )
+G_LOOP:  1  3  6   	1.4556788843521891e+00	( 1 1 0 6 6 7  )
+G_LOOP:  1  4  6   	1.4762705640768286e+00	( 1 1 2 6 6 5  )
+G_LOOP:  1  5  6   	1.4345354024434185e+00	( 1 1 3 6 6 4  )
+G_LOOP:  1  6  6   	1.4792788491232687e+00	( 2 2 0 5 5 7  )
+G_LOOP:  1  7  6   	1.4719856732533152e+00	( 2 2 1 5 5 6  )
+G_LOOP:  1  8  6   	1.4745565988387990e+00	( 2 2 3 5 5 4  )
+G_LOOP:  1  9  6   	1.4522696396714549e+00	( 3 3 0 4 4 7  )
+G_LOOP:  1  10  6   	1.4614567393572617e+00	( 3 3 1 4 4 6  )
+G_LOOP:  1  11  6   	1.4710913788919093e+00	( 3 3 2 4 4 5  )
+G_LOOP:  2  0  6   	1.4739778540036612e+00	( 0 1 2 7 6 5  )
+G_LOOP:  2  1  6   	1.4810263037027285e+00	( 0 1 5 7 6 2  )
+G_LOOP:  2  2  6   	1.4729224217030357e+00	( 0 6 2 7 1 5  )
+G_LOOP:  2  3  6   	1.4780057261740318e+00	( 0 6 5 7 1 2  )
+G_LOOP:  2  4  6   	1.4734252494940250e+00	( 0 1 3 7 6 4  )
+G_LOOP:  2  5  6   	1.4564963139496165e+00	( 0 1 4 7 6 3  )
+G_LOOP:  2  6  6   	1.4669685203041229e+00	( 0 6 3 7 1 4  )
+G_LOOP:  2  7  6   	1.4746450696323155e+00	( 0 6 4 7 1 3  )
+G_LOOP:  2  8  6   	1.5022460308723735e+00	( 0 2 3 7 5 4  )
+G_LOOP:  2  9  6   	1.4842522180696407e+00	( 0 2 4 7 5 3  )
+G_LOOP:  2  10  6   	1.4925522494767600e+00	( 0 5 3 7 2 4  )
+G_LOOP:  2  11  6   	1.4790930789891126e+00	( 0 5 4 7 2 3  )
+G_LOOP:  2  12  6   	1.4711387958853523e+00	( 1 2 3 6 5 4  )
+G_LOOP:  2  13  6   	1.4858539090144467e+00	( 1 2 4 6 5 3  )
+G_LOOP:  2  14  6   	1.4805153105450943e+00	( 1 5 3 6 2 4  )
+G_LOOP:  2  15  6   	1.4832656804965465e+00	( 1 5 4 6 2 3  )
+GACTION: 5.282553e+00
+Aggregate time to do gauge measurement 2.025294e-02
+Combined fattening and long-link calculation time: 0.023031
+FLTIME: time = 5.512309e-02 (HISQ MILC D) mflops = 9.513918e+03
+UML inversion with mass 0.018000
+CONGRAD5: time = 1.261711e-02 (fn D) masses = 1 iters = 27 mflops = 1.040434e+04
+ OK converged final_rsq= 7.2e-09 (cf 1e-08) rel = 1 (cf 0) restarts = 1 iters= 27
+CONGRAD5: time = 7.940054e-03 (fn D) masses = 1 iters = 13 mflops = 7.960321e+03
+ OK converged final_rsq= 6.7e-09 (cf 1e-08) rel = 1 (cf 0) restarts = 1 iters= 13
+PBP: mass 1.800000e-02     1.078524e-02  1.932347e-02  -1.738323e-02  -1.738194e-02 ( 1 of 1 )
+FACTION: mass = 1.800000e-02,  1.539328e+00 ( 1 of 1 )
+Aggregate time to do pbp measurements 8.648515e-02
+RUNNING COMPLETED
+average cg iters for step= 1.170000e+02
+Time = 1.479826e+01 seconds
+total_iters = 1565
+
+
+get_i(0): EOF on input.
+exit: Fri Dec  4 12:25:50 2026
+
+SU3 with improved KS action
+Microcanonical simulation with refreshing
+Rational function hybrid Monte Carlo algorithm
+MIMD version 551d
+Machine = Scalar processor, with 1 nodes
+Host(0) = sonja-xmg
+Username = sjoost
+start: Fri Dec  4 12:25:50 2026
+
+Options selected...
+Generic double precision
+C_GLOBAL_INLINE
+DBLSTORE_FN
+D_FN_GATHER13
+FEWSUMS
+KS_MULTICG=HYBRID
+KS_MULTIFF=FNMAT
+VECLENGTH=4
+INT_ALG=INT_3G1F
+HISQ_REUNIT_ALLOW_SVD
+HISQ_REUNIT_SVD_REL_ERROR = 1e-08
+HISQ_REUNIT_SVD_ABS_ERROR = 1e-08
+HISQ_FORCE_FILTER = 5e-05
+HISQ_FF_MULTI_WRAPPER is ON
+type 0 for no prompts, 1 for prompts, or 2 for proofreading
+nx 8
+ny 8
+nz 8
+nt 8
+iseed 86658
+n_pseudo 4
+load_rhmc_params /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/milc-src/ks_imp_rhmc/test/rationals.sample.su3_rhmc_hisq
+beta 7.4
+n_dyn_masses 2
+dyn_mass 0.0018 0.018 
+dyn_flavors 2 1 
+u0 0.89
+n_pseudo 4
+Loading rational function parameters for phi field 0
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 75
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.001800^2)^(2/4) (x+4*0.018000^2)^(1/4) (x+4*0.200000^2)^(-3/4) (x+4*1.000000^2)^(0/4)
+# Converged at 2193 iterations, error = 7.142803e-07
+# Rational function for MD
+y_MD -2 -1 3 0 
+z_MD 4 4 4 4 
+m_MD 0.0018 0.018 0.2 1 
+order_MD 9
+Loading order 9 rational function approximation for MD:
+f(x) = (x+4*0.001800^2)^(-2/4) (x+4*0.018000^2)^(-1/4)
+       (x+4*0.200000^2)^(3/4) (x+4*1.000000^2)^(0/4)
+res_MD 1
+res_MD 0.00204485
+res_MD 0.00290467
+res_MD 0.00501695
+res_MD 0.00952897
+res_MD 0.0212092
+res_MD 0.0199943
+res_MD 0.0226512
+res_MD 0.0237042
+res_MD 0.0126097
+pole_MD 99.9
+pole_MD 1.43113e-05
+pole_MD 2.87352e-05
+pole_MD 8.40811e-05
+pole_MD 0.000281161
+pole_MD 0.000954202
+pole_MD 0.0029716
+pole_MD 0.0107592
+pole_MD 0.036199
+pole_MD 0.0989838
+# CHECK: f(1.000000e-15) = 3.703701e+02 = 6.085806e+01?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 75
+# Degree of the approximation is (11,11)
+# Approximating the function (x+4*0.001800^2)^(2/8) (x+4*0.018000^2)^(1/8) (x+4*0.200000^2)^(-3/8) (x+4*1.000000^2)^(0/8)
+# Converged at 1854 iterations, error = 2.609214e-08
+# Rational function for GR
+y_GR 2 1 -3 0 
+z_GR 8 8 8 8 
+m_GR 0.0018 0.018 0.2 1 
+order_GR 11
+Loading order 11 rational function approximation for GR:
+f(x) = (x+4*0.001800^2)^(2/8) (x+4*0.018000^2)^(1/8)
+       (x+4*0.200000^2)^(-3/8) (x+4*1.000000^2)^(0/8)
+res_GR 1
+res_GR -6.1182e-08
+res_GR -3.19729e-07
+res_GR -1.28897e-06
+res_GR -4.91642e-06
+res_GR -1.78857e-05
+res_GR -8.96491e-05
+res_GR -0.000423832
+res_GR -0.00175458
+res_GR -0.00654152
+res_GR -0.0192293
+res_GR -0.0317711
+pole_GR 99.9
+pole_GR 1.60773e-05
+pole_GR 3.10382e-05
+pole_GR 7.66803e-05
+pole_GR 0.000210211
+pole_GR 0.000600022
+pole_GR 0.00186906
+pole_GR 0.00519622
+pole_GR 0.0143729
+pole_GR 0.0377859
+pole_GR 0.0865726
+pole_GR 0.146356
+# CHECK: f(1.000000e-15) = 5.196153e-02 = 1.281861e-01?
+# Rational function for FA
+y_FA -2 -1 3 0 
+z_FA 8 8 8 8 
+m_FA 0.0018 0.018 0.2 1 
+order_FA 11
+Loading order 11 rational function approximation for FA:
+f(x) = (x+4*0.001800^2)^(-2/8) (x+4*0.018000^2)^(-1/8)
+       (x+4*0.200000^2)^(3/8) (x+4*1.000000^2)^(0/8)
+res_FA 1
+res_FA 3.67927e-05
+res_FA 8.34287e-05
+res_FA 0.000179646
+res_FA 0.000397614
+res_FA 0.000916432
+res_FA 0.00260832
+res_FA 0.00468862
+res_FA 0.00831646
+res_FA 0.0138142
+res_FA 0.0178882
+res_FA 0.0109047
+pole_FA 99.9
+pole_FA 1.45263e-05
+pole_FA 2.55335e-05
+pole_FA 6.03301e-05
+pole_FA 0.000162506
+pole_FA 0.000460594
+pole_FA 0.00131886
+pole_FA 0.00353418
+pole_FA 0.00984542
+pole_FA 0.0265604
+pole_FA 0.0650361
+pole_FA 0.126233
+Loading rational function parameters for phi field 1
+# CHECK: f(1.000000e-15) = 1.924501e+01 = 7.801158e+00?
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Loading rational function parameters for phi field 2
+# CHECK: f(1.000000e-15) = 1.257433e+00 = 1.257433e+00?
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Loading rational function parameters for phi field 3
+# CHECK: f(1.000000e-15) = 1.257433e+00 = 1.257433e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+naik_term_epsilon 0
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Maximum rational func order is 11
+Naik term correction structure of multi_x:
+n_naiks 1
+n_pseudo_naik[0]=4
+n_orders_naik[0]=30
+eps_naik[0]=0.000000
+n_order_naik_total 30
+LAYOUT = Hypercubes, options = with fixed input-parameter node_geometry
+ON EACH NODE (RANK) 8 x 8 x 8 x 8
+Mallocing 6.4 MBytes per node for lattice
+Aggregate time to setup 1.750803e-02
+
+
+warms 0
+trajecs 1
+traj_between_meas 1
+microcanonical_time_step 0.02
+steps_per_trajectory 10
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+prec_ff 2
+number_of_pbp_masses 1
+max_cg_prop 500
+max_cg_prop_restarts 5
+npbp_reps 1
+prec_pbp 2
+mass 0.018
+naik_term_epsilon 0
+error_for_propagator 0.0001
+rel_error_for_propagator 0
+reload_serial /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/inputs/lattice.l8888
+forget 
+r_serial_i: Open for sniffing succeeded
+Restored binary gauge configuration serially from file /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/inputs/lattice.l8888
+Time stamp Fri Dec  4 02:49:49 2026
+Checksums b14557e1 2cde1c84 OK
+Time to reload gauge configuration = 4.393816e-03
+CHECK PLAQ: 2.2865314552790932e+00 2.2861678489746695e+00
+CHECK NERSC LINKTR: 9.1278576835793501e-01 CKSUM: b00aebe4
+Reunitarized for double precision. Max deviation 5.70e-08 changed to 4.44e-16
+Time to check unitarity = 3.941059e-03
+"Fat 7 (level 1)"
+path coefficients: npath  path_coeff
+                    0      1.250000e-01
+                    1      -6.250000e-02
+                    2      1.562500e-02
+                    3      -2.604167e-03
+Unitarization method = UNITARIZE_ANALYTIC
+Unitarization group = U(3)
+"Fat7 + 2xLepage"
+path coefficients: npath  path_coeff
+                    0      1.000000e+00
+                    1      -4.166667e-02
+                    2      -6.250000e-02
+                    3      1.562500e-02
+                    4      -2.604167e-03
+                    5      -1.250000e-01
+"1-link + Naik"
+path coefficients: npath  path_coeff
+                    0      1.250000e-01
+                    1      -4.166667e-02
+MAKING PATH TABLES
+Combined fattening and long-link calculation time: 0.026528
+FLTIME: time = 5.902195e-02 (HISQ MILC D) mflops = 8.889135e+03
+Symanzik 1x1 + 1x2 + 1x1x1 action with HISQ quark loops
+gauge_action: total_dyn_flavors = 3
+loop coefficients: nloop rep loop_coeff  multiplicity
+                    0 0      1.000000e+00     6
+                    1 0      -4.181006e-02     12
+                    2 0      5.149203e-04     16
+WARMUPS COMPLETED
+Omelyan integration, 3 gauge for one 1 fermion step, steps= 10 eps= 2.000000e-02 alpha= 1.000000e-01 beta= 1.000000e-01
+GRSOURCE: sum = 6.0700710496e+03
+CONGRAD5: time = 1.818085e-02 (multicg_offset D) masses = 11 iters = 32 mflops = 9.876803e+03
+ OK converged final_rsq= 8.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+GRSOURCETIME: time = 4.022121e-04
+GRSOURCE: sum = 6.0352003870e+03
+CONGRAD5: time = 1.542592e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 9.606771e+03
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 2.160072e-04
+GRSOURCE: sum = 6.1700772691e+03
+CONGRAD5: time = 1.288915e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.149752e+04
+ OK converged final_rsq= 8.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 1.430511e-04
+GRSOURCE: sum = 6.0994675541e+03
+CONGRAD5: time = 1.312709e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.128912e+04
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 1.349449e-04
+PLAQUETTE ACTION: -1.386003e+05
+CONGRAD5: time = 1.849604e-02 (multicg_offset D) masses = 11 iters = 32 mflops = 9.708493e+03
+ OK converged final_rsq= 7.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+CONGRAD5: time = 1.435590e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.032282e+04
+ OK converged final_rsq= 7.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.349497e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.098137e+04
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 6.882906e-03 (multicg_offset D) masses = 9 iters = 27 mflops = 2.153063e+04
+ OK converged final_rsq= 7.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+ACTION: g,h,f = 3.78212797883492e+04  -1.42789381311028e+02  2.43748162596294e+04  6.20533066666676e+04
+DG = 3.782128e+04, DH = -1.427894e+02, DF = 2.437482e+04, D = 6.205331e+04
+ACTIONTIME: time = 7.801104e-02
+LINK_UPDATE: time = 1.012707e-02  mflops = 2.271451e+03
+GFTIME:   time = 8.327389e-02 (Symanzik1) mflops = 7.525821e+03
+LINK_UPDATE: time = 1.983166e-03  mflops = 1.159920e+04
+Combined fattening and long-link calculation time: 0.018803
+FLTIME: time = 5.207515e-02 (HISQ MILC D) mflops = 1.007707e+04
+CONGRAD5: time = 1.728082e-02 (multicg_offset D) masses = 9 iters = 32 mflops = 1.016367e+04
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+CONGRAD5: time = 1.272607e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.138415e+04
+ OK converged final_rsq= 7.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.334500e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.085616e+04
+ OK converged final_rsq= 7.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.432109e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.011624e+04
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+FFTIME:  time = 1.178171e+00 (HISQ MILC D) terms = 30 flops/site = 2152294 mflops = 7.482611e+03
+LINK_UPDATE: time = 1.097202e-02  mflops = 2.096526e+03
+GFTIME:   time = 8.653188e-02 (Symanzik1) mflops = 7.242468e+03
+LINK_UPDATE: time = 1.610994e-03  mflops = 1.427884e+04
+GFTIME:   time = 8.003092e-02 (Symanzik1) mflops = 7.830778e+03
+LINK_UPDATE: time = 1.850128e-03  mflops = 1.243327e+04
+GFTIME:   time = 8.127594e-02 (Symanzik1) mflops = 7.710823e+03
+LINK_UPDATE: time = 1.467943e-03  mflops = 1.567032e+04
+GFTIME:   time = 7.831407e-02 (Symanzik1) mflops = 8.002450e+03
+LINK_UPDATE: time = 1.616955e-03  mflops = 1.422621e+04
+Combined fattening and long-link calculation time: 0.026049
+FLTIME: time = 5.883813e-02 (HISQ MILC D) mflops = 8.918076e+03
+CONGRAD5: time = 1.619887e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 1.118134e+04
+ OK converged final_rsq= 6.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.404095e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.031807e+04
+ OK converged final_rsq= 9.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.558113e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 9.298139e+03
+ OK converged final_rsq= 9.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.276588e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.134865e+04
+ OK converged final_rsq= 9.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+FFTIME:  time = 1.133386e+00 (HISQ MILC D) terms = 30 flops/site = 2152551 mflops = 7.779215e+03
+LINK_UPDATE: time = 1.046705e-02  mflops = 2.197671e+03
+GFTIME:   time = 9.068894e-02 (Symanzik1) mflops = 6.910483e+03
+LINK_UPDATE: time = 1.957893e-03  mflops = 1.174892e+04
+LINK_UPDATE: time = 2.106190e-03  mflops = 1.092168e+04
+GFTIME:   time = 7.751417e-02 (Symanzik1) mflops = 8.085030e+03
+LINK_UPDATE: time = 1.978874e-03  mflops = 1.162435e+04
+Combined fattening and long-link calculation time: 0.022446
+FLTIME: time = 5.142903e-02 (HISQ MILC D) mflops = 1.020647e+04
+CONGRAD5: time = 1.845694e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 9.813391e+03
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.545095e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.723754e+03
+ OK converged final_rsq= 2.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.329517e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.130044e+04
+ OK converged final_rsq= 3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.258492e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.193819e+04
+ OK converged final_rsq= 3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.238477e+00 (HISQ MILC D) terms = 30 flops/site = 2152593 mflops = 7.119246e+03
+LINK_UPDATE: time = 9.124041e-03  mflops = 2.521157e+03
+GFTIME:   time = 8.629298e-02 (Symanzik1) mflops = 7.262519e+03
+LINK_UPDATE: time = 2.190113e-03  mflops = 1.050317e+04
+GFTIME:   time = 9.093595e-02 (Symanzik1) mflops = 6.891712e+03
+LINK_UPDATE: time = 2.104998e-03  mflops = 1.092787e+04
+GFTIME:   time = 9.351778e-02 (Symanzik1) mflops = 6.701446e+03
+LINK_UPDATE: time = 2.127886e-03  mflops = 1.081032e+04
+GFTIME:   time = 8.409500e-02 (Symanzik1) mflops = 7.452338e+03
+LINK_UPDATE: time = 1.972914e-03  mflops = 1.165947e+04
+Combined fattening and long-link calculation time: 0.019140
+FLTIME: time = 5.383992e-02 (HISQ MILC D) mflops = 9.744483e+03
+CONGRAD5: time = 1.710701e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 1.058777e+04
+ OK converged final_rsq= 9.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.505208e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.981430e+03
+ OK converged final_rsq= 3.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.500988e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.000949e+04
+ OK converged final_rsq= 3.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.487017e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.010354e+04
+ OK converged final_rsq= 3.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.226693e+00 (HISQ MILC D) terms = 30 flops/site = 2152287 mflops = 7.186612e+03
+LINK_UPDATE: time = 8.760929e-03  mflops = 2.625650e+03
+GFTIME:   time = 9.313893e-02 (Symanzik1) mflops = 6.728705e+03
+LINK_UPDATE: time = 1.673937e-03  mflops = 1.374194e+04
+LINK_UPDATE: time = 1.688957e-03  mflops = 1.361973e+04
+GFTIME:   time = 8.689404e-02 (Symanzik1) mflops = 7.212283e+03
+LINK_UPDATE: time = 2.130032e-03  mflops = 1.079943e+04
+Combined fattening and long-link calculation time: 0.026534
+FLTIME: time = 6.062603e-02 (HISQ MILC D) mflops = 8.652780e+03
+CONGRAD5: time = 1.751494e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 1.065455e+04
+ OK converged final_rsq= 4.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.620722e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.270023e+03
+ OK converged final_rsq= 4.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.305890e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.150489e+04
+ OK converged final_rsq= 4.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.588988e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.455153e+03
+ OK converged final_rsq= 4.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.181445e+00 (HISQ MILC D) terms = 30 flops/site = 2152397 mflops = 7.462236e+03
+LINK_UPDATE: time = 1.207113e-02  mflops = 1.905632e+03
+GFTIME:   time = 8.390999e-02 (Symanzik1) mflops = 7.468770e+03
+LINK_UPDATE: time = 1.939058e-03  mflops = 1.186305e+04
+GFTIME:   time = 9.480906e-02 (Symanzik1) mflops = 6.610174e+03
+LINK_UPDATE: time = 1.582861e-03  mflops = 1.453263e+04
+GFTIME:   time = 8.574915e-02 (Symanzik1) mflops = 7.308578e+03
+LINK_UPDATE: time = 2.041817e-03  mflops = 1.126601e+04
+GFTIME:   time = 8.714294e-02 (Symanzik1) mflops = 7.191682e+03
+LINK_UPDATE: time = 2.840996e-03  mflops = 8.096857e+03
+Combined fattening and long-link calculation time: 0.028717
+FLTIME: time = 6.122804e-02 (HISQ MILC D) mflops = 8.561994e+03
+CONGRAD5: time = 2.108598e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 8.850136e+03
+ OK converged final_rsq= 6.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.543093e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.736374e+03
+ OK converged final_rsq= 5.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.816821e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 8.269459e+03
+ OK converged final_rsq= 5.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.564097e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.605622e+03
+ OK converged final_rsq= 5.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.109749e+00 (HISQ MILC D) terms = 30 flops/site = 2152572 mflops = 7.944983e+03
+LINK_UPDATE: time = 9.343147e-03  mflops = 2.462033e+03
+GFTIME:   time = 8.141518e-02 (Symanzik1) mflops = 7.697636e+03
+LINK_UPDATE: time = 1.518011e-03  mflops = 1.515347e+04
+LINK_UPDATE: time = 1.461983e-03  mflops = 1.573421e+04
+GFTIME:   time = 8.391500e-02 (Symanzik1) mflops = 7.468324e+03
+LINK_UPDATE: time = 2.045870e-03  mflops = 1.124369e+04
+Combined fattening and long-link calculation time: 0.023407
+FLTIME: time = 5.521798e-02 (HISQ MILC D) mflops = 9.484905e+03
+CONGRAD5: time = 1.769900e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 1.054374e+04
+ OK converged final_rsq= 8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.493788e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.005774e+04
+ OK converged final_rsq= 6.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.290011e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.164651e+04
+ OK converged final_rsq= 7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.422906e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.055876e+04
+ OK converged final_rsq= 6.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.138565e+00 (HISQ MILC D) terms = 30 flops/site = 2152505 mflops = 7.743663e+03
+LINK_UPDATE: time = 8.687019e-03  mflops = 2.647989e+03
+GFTIME:   time = 8.366799e-02 (Symanzik1) mflops = 7.490372e+03
+LINK_UPDATE: time = 1.523972e-03  mflops = 1.509420e+04
+GFTIME:   time = 7.888603e-02 (Symanzik1) mflops = 7.944428e+03
+LINK_UPDATE: time = 1.837969e-03  mflops = 1.251552e+04
+GFTIME:   time = 9.008408e-02 (Symanzik1) mflops = 6.956883e+03
+LINK_UPDATE: time = 1.636028e-03  mflops = 1.406035e+04
+GFTIME:   time = 7.724500e-02 (Symanzik1) mflops = 8.113204e+03
+LINK_UPDATE: time = 1.822948e-03  mflops = 1.261864e+04
+Combined fattening and long-link calculation time: 0.023147
+FLTIME: time = 5.705023e-02 (HISQ MILC D) mflops = 9.192042e+03
+CONGRAD5: time = 1.955295e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 9.824729e+03
+ OK converged final_rsq= 3.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.282287e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.171667e+04
+ OK converged final_rsq= 8.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.627898e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.229157e+03
+ OK converged final_rsq= 9.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.556587e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.651967e+03
+ OK converged final_rsq= 8.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.194143e+00 (HISQ MILC D) terms = 30 flops/site = 2152547 mflops = 7.383398e+03
+LINK_UPDATE: time = 1.127887e-02  mflops = 2.039490e+03
+GFTIME:   time = 9.058380e-02 (Symanzik1) mflops = 6.918504e+03
+LINK_UPDATE: time = 2.114058e-03  mflops = 1.088104e+04
+LINK_UPDATE: time = 1.627922e-03  mflops = 1.413037e+04
+GFTIME:   time = 9.295607e-02 (Symanzik1) mflops = 6.741942e+03
+LINK_UPDATE: time = 1.916170e-03  mflops = 1.200475e+04
+Combined fattening and long-link calculation time: 0.025629
+FLTIME: time = 6.073093e-02 (HISQ MILC D) mflops = 8.641871e+03
+CONGRAD5: time = 1.782513e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 1.077706e+04
+ OK converged final_rsq= 3.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.586819e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 9.806227e+03
+ OK converged final_rsq= 3.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.512504e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.028804e+04
+ OK converged final_rsq= 4.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.697016e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 8.853264e+03
+ OK converged final_rsq= 9.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.228599e+00 (HISQ MILC D) terms = 30 flops/site = 2152128 mflops = 7.174934e+03
+LINK_UPDATE: time = 1.078010e-02  mflops = 2.133853e+03
+GFTIME:   time = 9.170914e-02 (Symanzik1) mflops = 6.833609e+03
+LINK_UPDATE: time = 2.074957e-03  mflops = 1.108608e+04
+GFTIME:   time = 8.380103e-02 (Symanzik1) mflops = 7.478481e+03
+LINK_UPDATE: time = 2.663851e-03  mflops = 8.635294e+03
+GFTIME:   time = 7.156992e-02 (Symanzik1) mflops = 8.756533e+03
+LINK_UPDATE: time = 2.035856e-03  mflops = 1.129900e+04
+GFTIME:   time = 8.725810e-02 (Symanzik1) mflops = 7.182191e+03
+LINK_UPDATE: time = 2.536058e-03  mflops = 9.070428e+03
+Combined fattening and long-link calculation time: 0.024084
+FLTIME: time = 5.812192e-02 (HISQ MILC D) mflops = 9.023451e+03
+CONGRAD5: time = 1.866198e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 1.029379e+04
+ OK converged final_rsq= 5.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.550317e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.003711e+04
+ OK converged final_rsq= 4.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.145863e+00 (multicg_offset D) masses = 7 iters = 29 mflops = 1.357990e+02
+ OK converged final_rsq= 5.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.494789e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.040997e+04
+ OK converged final_rsq= 5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+FFTIME:  time = 1.286749e+00 (HISQ MILC D) terms = 30 flops/site = 2152443 mflops = 6.851694e+03
+LINK_UPDATE: time = 7.884026e-03  mflops = 2.917689e+03
+GFTIME:   time = 8.946300e-02 (Symanzik1) mflops = 7.005180e+03
+LINK_UPDATE: time = 2.138138e-03  mflops = 1.075849e+04
+PLAQUETTE ACTION: -1.208342e+05
+Combined fattening and long-link calculation time: 0.027488
+FLTIME: time = 5.989218e-02 (HISQ MILC D) mflops = 8.748381e+03
+CONGRAD5: time = 1.923990e-02 (multicg_offset D) masses = 11 iters = 35 mflops = 1.020812e+04
+ OK converged final_rsq= 6.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.532602e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 1.038564e+04
+ OK converged final_rsq= 5.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.479006e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 1.076200e+04
+ OK converged final_rsq= 6.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.714206e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 9.285383e+03
+ OK converged final_rsq= 5.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+ACTION: g,h,f = 5.33720953627225e+04  -1.57111296714889e+04  2.43923995649163e+04  6.20533652561499e+04
+DG = 1.555082e+04, DH = -1.556834e+04, DF = 1.758331e+01, D = 5.858948e-02
+ACTIONTIME: time = 1.464221e-01
+CHECK: delta S = 5.858948e-02
+Aggregate time to do one trajectory 1.740798e+01
+PLAQ:	1.9937350040386699	1.9928230166455101
+P_LOOP:	9.092708e-01	-1.469729e-04
+G_LOOP:  0  0  4   	1.9814834885261920e+00	( 0 1 7 6  )
+G_LOOP:  0  1  4   	1.9974009062008813e+00	( 0 2 7 5  )
+G_LOOP:  0  2  4   	1.9950754205426111e+00	( 0 3 7 4  )
+G_LOOP:  0  3  4   	2.0023206173889307e+00	( 1 2 6 5  )
+G_LOOP:  0  4  4   	1.9810246274597489e+00	( 1 3 6 4  )
+G_LOOP:  0  5  4   	2.0023690019341691e+00	( 2 3 5 4  )
+G_LOOP:  1  0  6   	1.4535270493884038e+00	( 0 0 1 7 7 6  )
+G_LOOP:  1  1  6   	1.4828382532612023e+00	( 0 0 2 7 7 5  )
+G_LOOP:  1  2  6   	1.4625170053000169e+00	( 0 0 3 7 7 4  )
+G_LOOP:  1  3  6   	1.4556788843521891e+00	( 1 1 0 6 6 7  )
+G_LOOP:  1  4  6   	1.4762705640768286e+00	( 1 1 2 6 6 5  )
+G_LOOP:  1  5  6   	1.4345354024434185e+00	( 1 1 3 6 6 4  )
+G_LOOP:  1  6  6   	1.4792788491232687e+00	( 2 2 0 5 5 7  )
+G_LOOP:  1  7  6   	1.4719856732533152e+00	( 2 2 1 5 5 6  )
+G_LOOP:  1  8  6   	1.4745565988387990e+00	( 2 2 3 5 5 4  )
+G_LOOP:  1  9  6   	1.4522696396714549e+00	( 3 3 0 4 4 7  )
+G_LOOP:  1  10  6   	1.4614567393572617e+00	( 3 3 1 4 4 6  )
+G_LOOP:  1  11  6   	1.4710913788919093e+00	( 3 3 2 4 4 5  )
+G_LOOP:  2  0  6   	1.4739778540036612e+00	( 0 1 2 7 6 5  )
+G_LOOP:  2  1  6   	1.4810263037027285e+00	( 0 1 5 7 6 2  )
+G_LOOP:  2  2  6   	1.4729224217030357e+00	( 0 6 2 7 1 5  )
+G_LOOP:  2  3  6   	1.4780057261740318e+00	( 0 6 5 7 1 2  )
+G_LOOP:  2  4  6   	1.4734252494940250e+00	( 0 1 3 7 6 4  )
+G_LOOP:  2  5  6   	1.4564963139496165e+00	( 0 1 4 7 6 3  )
+G_LOOP:  2  6  6   	1.4669685203041229e+00	( 0 6 3 7 1 4  )
+G_LOOP:  2  7  6   	1.4746450696323155e+00	( 0 6 4 7 1 3  )
+G_LOOP:  2  8  6   	1.5022460308723735e+00	( 0 2 3 7 5 4  )
+G_LOOP:  2  9  6   	1.4842522180696407e+00	( 0 2 4 7 5 3  )
+G_LOOP:  2  10  6   	1.4925522494767600e+00	( 0 5 3 7 2 4  )
+G_LOOP:  2  11  6   	1.4790930789891126e+00	( 0 5 4 7 2 3  )
+G_LOOP:  2  12  6   	1.4711387958853523e+00	( 1 2 3 6 5 4  )
+G_LOOP:  2  13  6   	1.4858539090144467e+00	( 1 2 4 6 5 3  )
+G_LOOP:  2  14  6   	1.4805153105450943e+00	( 1 5 3 6 2 4  )
+G_LOOP:  2  15  6   	1.4832656804965465e+00	( 1 5 4 6 2 3  )
+GACTION: 5.282553e+00
+Aggregate time to do gauge measurement 2.182198e-02
+Combined fattening and long-link calculation time: 0.025201
+FLTIME: time = 5.760503e-02 (HISQ MILC D) mflops = 9.107700e+03
+UML inversion with mass 0.018000
+CONGRAD5: time = 1.270986e-02 (fn D) masses = 1 iters = 27 mflops = 1.032842e+04
+ OK converged final_rsq= 7.2e-09 (cf 1e-08) rel = 1 (cf 0) restarts = 1 iters= 27
+CONGRAD5: time = 5.614996e-03 (fn D) masses = 1 iters = 13 mflops = 1.125653e+04
+ OK converged final_rsq= 6.7e-09 (cf 1e-08) rel = 1 (cf 0) restarts = 1 iters= 13
+PBP: mass 1.800000e-02     1.078524e-02  1.932347e-02  -1.738323e-02  -1.738194e-02 ( 1 of 1 )
+FACTION: mass = 1.800000e-02,  1.539328e+00 ( 1 of 1 )
+Aggregate time to do pbp measurements 8.470893e-02
+RUNNING COMPLETED
+average cg iters for step= 1.170000e+02
+Time = 1.760811e+01 seconds
+total_iters = 1565
+
+
+get_i(0): EOF on input.
+exit: Fri Dec  4 12:26:08 2026
+
+SU3 with improved KS action
+Microcanonical simulation with refreshing
+Rational function hybrid Monte Carlo algorithm
+MIMD version 551d
+Machine = Scalar processor, with 1 nodes
+Host(0) = sonja-xmg
+Username = sjoost
+start: Fri Dec  4 12:26:08 2026
+
+Options selected...
+Generic double precision
+C_GLOBAL_INLINE
+DBLSTORE_FN
+D_FN_GATHER13
+FEWSUMS
+KS_MULTICG=HYBRID
+KS_MULTIFF=FNMAT
+VECLENGTH=4
+INT_ALG=INT_3G1F
+HISQ_REUNIT_ALLOW_SVD
+HISQ_REUNIT_SVD_REL_ERROR = 1e-08
+HISQ_REUNIT_SVD_ABS_ERROR = 1e-08
+HISQ_FORCE_FILTER = 5e-05
+HISQ_FF_MULTI_WRAPPER is ON
+type 0 for no prompts, 1 for prompts, or 2 for proofreading
+nx 8
+ny 8
+nz 8
+nt 8
+iseed 86658
+n_pseudo 4
+load_rhmc_params /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/milc-src/ks_imp_rhmc/test/rationals.sample.su3_rhmc_hisq
+beta 7.4
+n_dyn_masses 2
+dyn_mass 0.0018 0.018 
+dyn_flavors 2 1 
+u0 0.89
+n_pseudo 4
+Loading rational function parameters for phi field 0
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 75
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.001800^2)^(2/4) (x+4*0.018000^2)^(1/4) (x+4*0.200000^2)^(-3/4) (x+4*1.000000^2)^(0/4)
+# Converged at 2193 iterations, error = 7.142803e-07
+# Rational function for MD
+y_MD -2 -1 3 0 
+z_MD 4 4 4 4 
+m_MD 0.0018 0.018 0.2 1 
+order_MD 9
+Loading order 9 rational function approximation for MD:
+f(x) = (x+4*0.001800^2)^(-2/4) (x+4*0.018000^2)^(-1/4)
+       (x+4*0.200000^2)^(3/4) (x+4*1.000000^2)^(0/4)
+res_MD 1
+res_MD 0.00204485
+res_MD 0.00290467
+res_MD 0.00501695
+res_MD 0.00952897
+res_MD 0.0212092
+res_MD 0.0199943
+res_MD 0.0226512
+res_MD 0.0237042
+res_MD 0.0126097
+pole_MD 99.9
+pole_MD 1.43113e-05
+pole_MD 2.87352e-05
+pole_MD 8.40811e-05
+pole_MD 0.000281161
+pole_MD 0.000954202
+pole_MD 0.0029716
+pole_MD 0.0107592
+pole_MD 0.036199
+pole_MD 0.0989838
+# CHECK: f(1.000000e-15) = 3.703701e+02 = 6.085806e+01?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 75
+# Degree of the approximation is (11,11)
+# Approximating the function (x+4*0.001800^2)^(2/8) (x+4*0.018000^2)^(1/8) (x+4*0.200000^2)^(-3/8) (x+4*1.000000^2)^(0/8)
+# Converged at 1854 iterations, error = 2.609214e-08
+# Rational function for GR
+y_GR 2 1 -3 0 
+z_GR 8 8 8 8 
+m_GR 0.0018 0.018 0.2 1 
+order_GR 11
+Loading order 11 rational function approximation for GR:
+f(x) = (x+4*0.001800^2)^(2/8) (x+4*0.018000^2)^(1/8)
+       (x+4*0.200000^2)^(-3/8) (x+4*1.000000^2)^(0/8)
+res_GR 1
+res_GR -6.1182e-08
+res_GR -3.19729e-07
+res_GR -1.28897e-06
+res_GR -4.91642e-06
+res_GR -1.78857e-05
+res_GR -8.96491e-05
+res_GR -0.000423832
+res_GR -0.00175458
+res_GR -0.00654152
+res_GR -0.0192293
+res_GR -0.0317711
+pole_GR 99.9
+pole_GR 1.60773e-05
+pole_GR 3.10382e-05
+pole_GR 7.66803e-05
+pole_GR 0.000210211
+pole_GR 0.000600022
+pole_GR 0.00186906
+pole_GR 0.00519622
+pole_GR 0.0143729
+pole_GR 0.0377859
+pole_GR 0.0865726
+pole_GR 0.146356
+# CHECK: f(1.000000e-15) = 5.196153e-02 = 1.281861e-01?
+# Rational function for FA
+y_FA -2 -1 3 0 
+z_FA 8 8 8 8 
+m_FA 0.0018 0.018 0.2 1 
+order_FA 11
+Loading order 11 rational function approximation for FA:
+f(x) = (x+4*0.001800^2)^(-2/8) (x+4*0.018000^2)^(-1/8)
+       (x+4*0.200000^2)^(3/8) (x+4*1.000000^2)^(0/8)
+res_FA 1
+res_FA 3.67927e-05
+res_FA 8.34287e-05
+res_FA 0.000179646
+res_FA 0.000397614
+res_FA 0.000916432
+res_FA 0.00260832
+res_FA 0.00468862
+res_FA 0.00831646
+res_FA 0.0138142
+res_FA 0.0178882
+res_FA 0.0109047
+pole_FA 99.9
+pole_FA 1.45263e-05
+pole_FA 2.55335e-05
+pole_FA 6.03301e-05
+pole_FA 0.000162506
+pole_FA 0.000460594
+pole_FA 0.00131886
+pole_FA 0.00353418
+pole_FA 0.00984542
+pole_FA 0.0265604
+pole_FA 0.0650361
+pole_FA 0.126233
+Loading rational function parameters for phi field 1
+# CHECK: f(1.000000e-15) = 1.924501e+01 = 7.801158e+00?
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Loading rational function parameters for phi field 2
+# CHECK: f(1.000000e-15) = 1.257433e+00 = 1.257433e+00?
+naik_term_epsilon 0
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Loading rational function parameters for phi field 3
+# CHECK: f(1.000000e-15) = 1.257433e+00 = 1.257433e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (7,7)
+# Approximating the function (x+4*0.200000^2)^(1/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+# Converged at 327 iterations, error = 2.398230e-07
+naik_term_epsilon 0
+# Rational function for MD
+y_MD -1 0 0 0 
+z_MD 4 4 4 4 
+m_MD 0.2 1 1 1 
+order_MD 7
+Loading order 7 rational function approximation for MD:
+f(x) = (x+4*0.200000^2)^(-1/4) (x+4*1.000000^2)^(0/4)
+       (x+4*1.000000^2)^(0/4) (x+4*1.000000^2)^(0/4)
+res_MD 0.14923
+res_MD 0.046061
+res_MD 0.1138
+res_MD 0.274536
+res_MD 0.687619
+res_MD 1.83201
+res_MD 5.87481
+res_MD 38.0862
+pole_MD 99.9
+pole_MD 0.185283
+pole_MD 0.375399
+pole_MD 1.05812
+pole_MD 3.40313
+pole_MD 11.7405
+pole_MD 45.73
+pole_MD 283.916
+# CHECK: f(1.000000e-15) = 1.581138e+00 = 1.581139e+00?
+# New rational function
+# Approximation bounds are [1.000000e-15,9.000000e+01]
+# Precision of arithmetic is 65
+# Degree of the approximation is (9,9)
+# Approximating the function (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+# Converged at 422 iterations, error = 1.700228e-09
+# Rational function for GR
+y_GR 1 0 0 0 
+z_GR 8 8 8 8 
+m_GR 0.2 1 1 1 
+order_GR 9
+Loading order 9 rational function approximation for GR:
+f(x) = (x+4*0.200000^2)^(1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_GR 2.73277
+res_GR -0.00512886
+res_GR -0.0204789
+res_GR -0.0639514
+res_GR -0.192686
+res_GR -0.585195
+res_GR -1.85803
+res_GR -6.68946
+res_GR -34.4017
+res_GR -617.898
+pole_GR 99.9
+pole_GR 0.186425
+pole_GR 0.315826
+pole_GR 0.679106
+pole_GR 1.64209
+pole_GR 4.20254
+pole_GR 11.2153
+pole_GR 32.0724
+pole_GR 110.326
+pole_GR 764.415
+# CHECK: f(1.000000e-15) = 7.952707e-01 = 7.952707e-01?
+# Rational function for FA
+y_FA -1 0 0 0 
+z_FA 8 8 8 8 
+m_FA 0.2 1 1 1 
+order_FA 9
+Loading order 9 rational function approximation for FA:
+f(x) = (x+4*0.200000^2)^(-1/8) (x+4*1.000000^2)^(0/8)
+       (x+4*1.000000^2)^(0/8) (x+4*1.000000^2)^(0/8)
+res_FA 0.365929
+res_FA 0.0109316
+res_FA 0.0292903
+res_FA 0.0678756
+res_FA 0.157093
+res_FA 0.370027
+res_FA 0.906451
+res_FA 2.45234
+res_FA 8.71503
+res_FA 75.8971
+pole_FA 99.9
+pole_FA 0.178875
+pole_FA 0.290944
+pole_FA 0.612037
+pole_FA 1.46486
+pole_FA 3.72845
+pole_FA 9.8933
+pole_FA 27.9493
+pole_FA 92.735
+pole_FA 546.062
+Maximum rational func order is 11
+Naik term correction structure of multi_x:
+n_naiks 1
+n_pseudo_naik[0]=4
+n_orders_naik[0]=30
+eps_naik[0]=0.000000
+n_order_naik_total 30
+LAYOUT = Hypercubes, options = with fixed input-parameter node_geometry
+ON EACH NODE (RANK) 8 x 8 x 8 x 8
+Mallocing 6.4 MBytes per node for lattice
+Aggregate time to setup 1.753783e-02
+
+
+warms 0
+trajecs 1
+traj_between_meas 1
+microcanonical_time_step 0.02
+steps_per_trajectory 10
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+cgresid_md_fa_gr 1e-05 1e-05 1e-05 
+max_multicg_md_fa_gr 2500 2500 2500 
+cgprec_md_fa_gr 2 2 2 
+prec_ff 2
+number_of_pbp_masses 1
+max_cg_prop 500
+max_cg_prop_restarts 5
+npbp_reps 1
+prec_pbp 2
+mass 0.018
+naik_term_epsilon 0
+error_for_propagator 0.0001
+rel_error_for_propagator 0
+reload_serial /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/inputs/lattice.l8888
+forget 
+r_serial_i: Open for sniffing succeeded
+Restored binary gauge configuration serially from file /home/sjoost/ETH/DPHPC/DPHPC26/output/cpu-measurements/sonja-xmg/milc/inputs/lattice.l8888
+Time stamp Fri Dec  4 02:49:49 2026
+Checksums b14557e1 2cde1c84 OK
+Time to reload gauge configuration = 4.776001e-03
+CHECK PLAQ: 2.2865314552790932e+00 2.2861678489746695e+00
+CHECK NERSC LINKTR: 9.1278576835793501e-01 CKSUM: b00aebe4
+Reunitarized for double precision. Max deviation 5.70e-08 changed to 4.44e-16
+Time to check unitarity = 4.127979e-03
+"Fat 7 (level 1)"
+path coefficients: npath  path_coeff
+                    0      1.250000e-01
+                    1      -6.250000e-02
+                    2      1.562500e-02
+                    3      -2.604167e-03
+Unitarization method = UNITARIZE_ANALYTIC
+Unitarization group = U(3)
+"Fat7 + 2xLepage"
+path coefficients: npath  path_coeff
+                    0      1.000000e+00
+                    1      -4.166667e-02
+                    2      -6.250000e-02
+                    3      1.562500e-02
+                    4      -2.604167e-03
+                    5      -1.250000e-01
+"1-link + Naik"
+path coefficients: npath  path_coeff
+                    0      1.250000e-01
+                    1      -4.166667e-02
+MAKING PATH TABLES
+Combined fattening and long-link calculation time: 0.029260
+FLTIME: time = 6.454992e-02 (HISQ MILC D) mflops = 8.126484e+03
+Symanzik 1x1 + 1x2 + 1x1x1 action with HISQ quark loops
+gauge_action: total_dyn_flavors = 3
+loop coefficients: nloop rep loop_coeff  multiplicity
+                    0 0      1.000000e+00     6
+                    1 0      -4.181006e-02     12
+                    2 0      5.149203e-04     16
+WARMUPS COMPLETED
+Omelyan integration, 3 gauge for one 1 fermion step, steps= 10 eps= 2.000000e-02 alpha= 1.000000e-01 beta= 1.000000e-01
+GRSOURCE: sum = 6.0700710496e+03
+CONGRAD5: time = 2.453804e-02 (multicg_offset D) masses = 11 iters = 32 mflops = 7.317970e+03
+ OK converged final_rsq= 8.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+GRSOURCETIME: time = 2.472401e-04
+GRSOURCE: sum = 6.0352003870e+03
+CONGRAD5: time = 1.739001e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 8.521746e+03
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 1.327991e-04
+GRSOURCE: sum = 6.1700772691e+03
+CONGRAD5: time = 1.353693e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.094733e+04
+ OK converged final_rsq= 8.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 1.740456e-04
+GRSOURCE: sum = 6.0994675541e+03
+CONGRAD5: time = 1.469302e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.008596e+04
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+GRSOURCETIME: time = 1.530647e-04
+PLAQUETTE ACTION: -1.386003e+05
+CONGRAD5: time = 1.695609e-02 (multicg_offset D) masses = 11 iters = 32 mflops = 1.059021e+04
+ OK converged final_rsq= 7.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+CONGRAD5: time = 1.586699e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 9.339719e+03
+ OK converged final_rsq= 7.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.427197e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 1.038352e+04
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.773596e-02 (multicg_offset D) masses = 9 iters = 27 mflops = 8.355527e+03
+ OK converged final_rsq= 7.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+ACTION: g,h,f = 3.78212797883492e+04  -1.42789381311028e+02  2.43748162596294e+04  6.20533066666676e+04
+DG = 3.782128e+04, DH = -1.427894e+02, DF = 2.437482e+04, D = 6.205331e+04
+ACTIONTIME: time = 9.042692e-02
+LINK_UPDATE: time = 8.044958e-03  mflops = 2.859323e+03
+GFTIME:   time = 8.264303e-02 (Symanzik1) mflops = 7.583269e+03
+LINK_UPDATE: time = 1.945972e-03  mflops = 1.182090e+04
+Combined fattening and long-link calculation time: 0.029139
+FLTIME: time = 6.197619e-02 (HISQ MILC D) mflops = 8.459517e+03
+CONGRAD5: time = 1.678300e-02 (multicg_offset D) masses = 9 iters = 32 mflops = 1.046514e+04
+ OK converged final_rsq= 8.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 32
+CONGRAD5: time = 1.303697e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.111267e+04
+ OK converged final_rsq= 7.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.467204e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 9.874258e+03
+ OK converged final_rsq= 7.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.404691e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.031370e+04
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+FFTIME:  time = 1.275848e+00 (HISQ MILC D) terms = 30 flops/site = 2152563 mflops = 6.910620e+03
+LINK_UPDATE: time = 9.958982e-03  mflops = 2.309788e+03
+GFTIME:   time = 8.532405e-02 (Symanzik1) mflops = 7.344991e+03
+LINK_UPDATE: time = 3.206968e-03  mflops = 7.172860e+03
+GFTIME:   time = 7.922602e-02 (Symanzik1) mflops = 7.910336e+03
+LINK_UPDATE: time = 1.529932e-03  mflops = 1.503540e+04
+GFTIME:   time = 8.333588e-02 (Symanzik1) mflops = 7.520223e+03
+LINK_UPDATE: time = 1.518011e-03  mflops = 1.515347e+04
+GFTIME:   time = 8.344793e-02 (Symanzik1) mflops = 7.510125e+03
+LINK_UPDATE: time = 1.921892e-03  mflops = 1.196900e+04
+Combined fattening and long-link calculation time: 0.026802
+FLTIME: time = 6.154799e-02 (HISQ MILC D) mflops = 8.506714e+03
+CONGRAD5: time = 1.730418e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 1.046713e+04
+ OK converged final_rsq= 6.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.366186e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.060438e+04
+ OK converged final_rsq= 9.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.353884e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 1.070074e+04
+ OK converged final_rsq= 9.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+CONGRAD5: time = 1.485205e-02 (multicg_offset D) masses = 7 iters = 27 mflops = 9.754583e+03
+ OK converged final_rsq= 9.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 27
+FFTIME:  time = 1.109034e+00 (HISQ MILC D) terms = 30 flops/site = 2152252 mflops = 7.948923e+03
+LINK_UPDATE: time = 7.318020e-03  mflops = 3.143355e+03
+GFTIME:   time = 7.599306e-02 (Symanzik1) mflops = 8.246863e+03
+LINK_UPDATE: time = 1.346111e-03  mflops = 1.708858e+04
+LINK_UPDATE: time = 1.679897e-03  mflops = 1.369318e+04
+GFTIME:   time = 7.577610e-02 (Symanzik1) mflops = 8.270476e+03
+LINK_UPDATE: time = 1.471996e-03  mflops = 1.562717e+04
+Combined fattening and long-link calculation time: 0.020598
+FLTIME: time = 5.075884e-02 (HISQ MILC D) mflops = 1.033200e+04
+CONGRAD5: time = 1.568913e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 1.154462e+04
+ OK converged final_rsq= 7.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.335192e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.125241e+04
+ OK converged final_rsq= 2.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.219201e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.232293e+04
+ OK converged final_rsq= 3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.309204e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.147577e+04
+ OK converged final_rsq= 3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.055430e+00 (HISQ MILC D) terms = 30 flops/site = 2152418 mflops = 8.353284e+03
+LINK_UPDATE: time = 8.260012e-03  mflops = 2.784879e+03
+GFTIME:   time = 7.956481e-02 (Symanzik1) mflops = 7.876653e+03
+LINK_UPDATE: time = 1.704931e-03  mflops = 1.349212e+04
+GFTIME:   time = 7.272482e-02 (Symanzik1) mflops = 8.617476e+03
+LINK_UPDATE: time = 1.925945e-03  mflops = 1.194382e+04
+GFTIME:   time = 7.309389e-02 (Symanzik1) mflops = 8.573964e+03
+LINK_UPDATE: time = 1.815081e-03  mflops = 1.267334e+04
+GFTIME:   time = 7.718682e-02 (Symanzik1) mflops = 8.119318e+03
+LINK_UPDATE: time = 1.857042e-03  mflops = 1.238697e+04
+Combined fattening and long-link calculation time: 0.026619
+FLTIME: time = 5.790591e-02 (HISQ MILC D) mflops = 9.058395e+03
+CONGRAD5: time = 1.740098e-02 (multicg_offset D) masses = 9 iters = 33 mflops = 1.040890e+04
+ OK converged final_rsq= 9.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 33
+CONGRAD5: time = 1.351094e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.111997e+04
+ OK converged final_rsq= 3.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.319599e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.138537e+04
+ OK converged final_rsq= 3.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.260400e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.192013e+04
+ OK converged final_rsq= 3.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.056501e+00 (HISQ MILC D) terms = 30 flops/site = 2152519 mflops = 8.345209e+03
+LINK_UPDATE: time = 7.955790e-03  mflops = 2.891371e+03
+GFTIME:   time = 7.807088e-02 (Symanzik1) mflops = 8.027377e+03
+LINK_UPDATE: time = 1.441956e-03  mflops = 1.595274e+04
+LINK_UPDATE: time = 1.858950e-03  mflops = 1.237427e+04
+GFTIME:   time = 7.287693e-02 (Symanzik1) mflops = 8.599489e+03
+LINK_UPDATE: time = 1.827002e-03  mflops = 1.259065e+04
+Combined fattening and long-link calculation time: 0.025107
+FLTIME: time = 5.551100e-02 (HISQ MILC D) mflops = 9.452266e+03
+CONGRAD5: time = 1.686811e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 1.106311e+04
+ OK converged final_rsq= 4.8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.324201e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.134581e+04
+ OK converged final_rsq= 4.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.259589e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.192780e+04
+ OK converged final_rsq= 4.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.274085e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.179209e+04
+ OK converged final_rsq= 4.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.059898e+00 (HISQ MILC D) terms = 30 flops/site = 2152374 mflops = 8.317902e+03
+LINK_UPDATE: time = 9.667158e-03  mflops = 2.379514e+03
+GFTIME:   time = 7.861590e-02 (Symanzik1) mflops = 7.971725e+03
+LINK_UPDATE: time = 1.493931e-03  mflops = 1.539773e+04
+GFTIME:   time = 7.282209e-02 (Symanzik1) mflops = 8.605965e+03
+LINK_UPDATE: time = 1.907110e-03  mflops = 1.206178e+04
+GFTIME:   time = 6.863308e-02 (Symanzik1) mflops = 9.131229e+03
+LINK_UPDATE: time = 1.843929e-03  mflops = 1.247506e+04
+GFTIME:   time = 7.368922e-02 (Symanzik1) mflops = 8.504695e+03
+LINK_UPDATE: time = 1.369953e-03  mflops = 1.679118e+04
+Combined fattening and long-link calculation time: 0.023573
+FLTIME: time = 5.240488e-02 (HISQ MILC D) mflops = 1.000906e+04
+CONGRAD5: time = 1.525617e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 1.223202e+04
+ OK converged final_rsq= 6.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.233792e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.217719e+04
+ OK converged final_rsq= 5.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.224017e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.227444e+04
+ OK converged final_rsq= 5.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.104093e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.360767e+04
+ OK converged final_rsq= 5.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.058840e+00 (HISQ MILC D) terms = 30 flops/site = 2152280 mflops = 8.325847e+03
+LINK_UPDATE: time = 8.774042e-03  mflops = 2.621726e+03
+GFTIME:   time = 7.865310e-02 (Symanzik1) mflops = 7.967956e+03
+LINK_UPDATE: time = 1.806021e-03  mflops = 1.273692e+04
+LINK_UPDATE: time = 1.492977e-03  mflops = 1.540756e+04
+GFTIME:   time = 7.659006e-02 (Symanzik1) mflops = 8.182581e+03
+LINK_UPDATE: time = 1.868010e-03  mflops = 1.231425e+04
+Combined fattening and long-link calculation time: 0.023728
+FLTIME: time = 5.490994e-02 (HISQ MILC D) mflops = 9.553542e+03
+CONGRAD5: time = 1.603484e-02 (multicg_offset D) masses = 9 iters = 34 mflops = 1.163802e+04
+ OK converged final_rsq= 8e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 34
+CONGRAD5: time = 1.153207e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.302813e+04
+ OK converged final_rsq= 6.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.297998e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.157484e+04
+ OK converged final_rsq= 7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.390386e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.080573e+04
+ OK converged final_rsq= 6.7e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.055390e+00 (HISQ MILC D) terms = 30 flops/site = 2152496 mflops = 8.353905e+03
+LINK_UPDATE: time = 8.936167e-03  mflops = 2.574161e+03
+GFTIME:   time = 7.902408e-02 (Symanzik1) mflops = 7.930550e+03
+LINK_UPDATE: time = 2.998829e-03  mflops = 7.670706e+03
+GFTIME:   time = 7.635117e-02 (Symanzik1) mflops = 8.208184e+03
+LINK_UPDATE: time = 1.842976e-03  mflops = 1.248152e+04
+GFTIME:   time = 7.216406e-02 (Symanzik1) mflops = 8.684439e+03
+LINK_UPDATE: time = 2.360106e-03  mflops = 9.746656e+03
+GFTIME:   time = 5.994606e-02 (Symanzik1) mflops = 1.045447e+04
+LINK_UPDATE: time = 1.727104e-03  mflops = 1.331890e+04
+Combined fattening and long-link calculation time: 0.017088
+FLTIME: time = 4.482412e-02 (HISQ MILC D) mflops = 1.170444e+04
+CONGRAD5: time = 1.652384e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 1.162577e+04
+ OK converged final_rsq= 3.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.254010e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.198087e+04
+ OK converged final_rsq= 8.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.579905e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 9.509516e+03
+ OK converged final_rsq= 9.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+CONGRAD5: time = 1.292610e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 1.162309e+04
+ OK converged final_rsq= 8.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.115368e+00 (HISQ MILC D) terms = 30 flops/site = 2152558 mflops = 7.904907e+03
+LINK_UPDATE: time = 8.070946e-03  mflops = 2.850117e+03
+GFTIME:   time = 8.119202e-02 (Symanzik1) mflops = 7.718793e+03
+LINK_UPDATE: time = 1.984835e-03  mflops = 1.158945e+04
+LINK_UPDATE: time = 1.863956e-03  mflops = 1.234103e+04
+GFTIME:   time = 8.440399e-02 (Symanzik1) mflops = 7.425056e+03
+LINK_UPDATE: time = 1.778126e-03  mflops = 1.293673e+04
+Combined fattening and long-link calculation time: 0.026019
+FLTIME: time = 5.893517e-02 (HISQ MILC D) mflops = 8.901755e+03
+CONGRAD5: time = 1.893806e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 1.014372e+04
+ OK converged final_rsq= 3.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.272106e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.223224e+04
+ OK converged final_rsq= 3.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.379514e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.127985e+04
+ OK converged final_rsq= 4.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.718497e-02 (multicg_offset D) masses = 7 iters = 28 mflops = 8.742596e+03
+ OK converged final_rsq= 9.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 28
+FFTIME:  time = 1.160102e+00 (HISQ MILC D) terms = 30 flops/site = 2152047 mflops = 7.598287e+03
+LINK_UPDATE: time = 9.707928e-03  mflops = 2.369521e+03
+GFTIME:   time = 8.824992e-02 (Symanzik1) mflops = 7.101472e+03
+LINK_UPDATE: time = 1.901865e-03  mflops = 1.209504e+04
+GFTIME:   time = 7.568812e-02 (Symanzik1) mflops = 8.280089e+03
+LINK_UPDATE: time = 1.873016e-03  mflops = 1.228133e+04
+GFTIME:   time = 7.654810e-02 (Symanzik1) mflops = 8.187067e+03
+LINK_UPDATE: time = 1.853943e-03  mflops = 1.240768e+04
+GFTIME:   time = 7.862306e-02 (Symanzik1) mflops = 7.971000e+03
+LINK_UPDATE: time = 1.489162e-03  mflops = 1.544703e+04
+Combined fattening and long-link calculation time: 0.022025
+FLTIME: time = 5.029702e-02 (HISQ MILC D) mflops = 1.042262e+04
+CONGRAD5: time = 1.652813e-02 (multicg_offset D) masses = 9 iters = 35 mflops = 1.162275e+04
+ OK converged final_rsq= 5.4e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.255989e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.238920e+04
+ OK converged final_rsq= 4.6e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.383686e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.124583e+04
+ OK converged final_rsq= 5.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.253295e-02 (multicg_offset D) masses = 7 iters = 29 mflops = 1.241584e+04
+ OK converged final_rsq= 5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+FFTIME:  time = 1.112766e+00 (HISQ MILC D) terms = 30 flops/site = 2152298 mflops = 7.922434e+03
+LINK_UPDATE: time = 8.012056e-03  mflops = 2.871065e+03
+GFTIME:   time = 1.022630e-01 (Symanzik1) mflops = 6.128361e+03
+LINK_UPDATE: time = 1.984119e-03  mflops = 1.159362e+04
+PLAQUETTE ACTION: -1.208342e+05
+Combined fattening and long-link calculation time: 0.028147
+FLTIME: time = 6.022310e-02 (HISQ MILC D) mflops = 8.709831e+03
+CONGRAD5: time = 2.029085e-02 (multicg_offset D) masses = 11 iters = 35 mflops = 9.679397e+03
+ OK converged final_rsq= 6.1e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 35
+CONGRAD5: time = 1.678109e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 9.485114e+03
+ OK converged final_rsq= 5.5e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.537609e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 1.035182e+04
+ OK converged final_rsq= 6.3e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+CONGRAD5: time = 1.551414e-02 (multicg_offset D) masses = 9 iters = 29 mflops = 1.025971e+04
+ OK converged final_rsq= 5.9e-11 (cf 1e-10) rel = 0 (cf 0) restarts = 0 iters= 29
+ACTION: g,h,f = 5.33720953627225e+04  -1.57111296714889e+04  2.43923995649163e+04  6.20533652561499e+04
+DG = 1.555082e+04, DH = -1.556834e+04, DF = 1.758331e+01, D = 5.858948e-02
+ACTIONTIME: time = 1.477590e-01
+CHECK: delta S = 5.858948e-02
+Aggregate time to do one trajectory 1.511158e+01
+PLAQ:	1.9937350040386699	1.9928230166455101
+P_LOOP:	9.092708e-01	-1.469729e-04
+G_LOOP:  0  0  4   	1.9814834885261920e+00	( 0 1 7 6  )
+G_LOOP:  0  1  4   	1.9974009062008813e+00	( 0 2 7 5  )
+G_LOOP:  0  2  4   	1.9950754205426111e+00	( 0 3 7 4  )
+G_LOOP:  0  3  4   	2.0023206173889307e+00	( 1 2 6 5  )
+G_LOOP:  0  4  4   	1.9810246274597489e+00	( 1 3 6 4  )
+G_LOOP:  0  5  4   	2.0023690019341691e+00	( 2 3 5 4  )
+G_LOOP:  1  0  6   	1.4535270493884038e+00	( 0 0 1 7 7 6  )
+G_LOOP:  1  1  6   	1.4828382532612023e+00	( 0 0 2 7 7 5  )
+G_LOOP:  1  2  6   	1.4625170053000169e+00	( 0 0 3 7 7 4  )
+G_LOOP:  1  3  6   	1.4556788843521891e+00	( 1 1 0 6 6 7  )
+G_LOOP:  1  4  6   	1.4762705640768286e+00	( 1 1 2 6 6 5  )
+G_LOOP:  1  5  6   	1.4345354024434185e+00	( 1 1 3 6 6 4  )
+G_LOOP:  1  6  6   	1.4792788491232687e+00	( 2 2 0 5 5 7  )
+G_LOOP:  1  7  6   	1.4719856732533152e+00	( 2 2 1 5 5 6  )
+G_LOOP:  1  8  6   	1.4745565988387990e+00	( 2 2 3 5 5 4  )
+G_LOOP:  1  9  6   	1.4522696396714549e+00	( 3 3 0 4 4 7  )
+G_LOOP:  1  10  6   	1.4614567393572617e+00	( 3 3 1 4 4 6  )
+G_LOOP:  1  11  6   	1.4710913788919093e+00	( 3 3 2 4 4 5  )
+G_LOOP:  2  0  6   	1.4739778540036612e+00	( 0 1 2 7 6 5  )
+G_LOOP:  2  1  6   	1.4810263037027285e+00	( 0 1 5 7 6 2  )
+G_LOOP:  2  2  6   	1.4729224217030357e+00	( 0 6 2 7 1 5  )
+G_LOOP:  2  3  6   	1.4780057261740318e+00	( 0 6 5 7 1 2  )
+G_LOOP:  2  4  6   	1.4734252494940250e+00	( 0 1 3 7 6 4  )
+G_LOOP:  2  5  6   	1.4564963139496165e+00	( 0 1 4 7 6 3  )
+G_LOOP:  2  6  6   	1.4669685203041229e+00	( 0 6 3 7 1 4  )
+G_LOOP:  2  7  6   	1.4746450696323155e+00	( 0 6 4 7 1 3  )
+G_LOOP:  2  8  6   	1.5022460308723735e+00	( 0 2 3 7 5 4  )
+G_LOOP:  2  9  6   	1.4842522180696407e+00	( 0 2 4 7 5 3  )
+G_LOOP:  2  10  6   	1.4925522494767600e+00	( 0 5 3 7 2 4  )
+G_LOOP:  2  11  6   	1.4790930789891126e+00	( 0 5 4 7 2 3  )
+G_LOOP:  2  12  6   	1.4711387958853523e+00	( 1 2 3 6 5 4  )
+G_LOOP:  2  13  6   	1.4858539090144467e+00	( 1 2 4 6 5 3  )
+G_LOOP:  2  14  6   	1.4805153105450943e+00	( 1 5 3 6 2 4  )
+G_LOOP:  2  15  6   	1.4832656804965465e+00	( 1 5 4 6 2 3  )
+GACTION: 5.282553e+00
+Aggregate time to do gauge measurement 2.092600e-02
+Combined fattening and long-link calculation time: 0.020582
+FLTIME: time = 5.555511e-02 (HISQ MILC D) mflops = 9.445786e+03
+UML inversion with mass 0.018000
+CONGRAD5: time = 8.902073e-03 (fn D) masses = 1 iters = 27 mflops = 1.474631e+04
+ OK converged final_rsq= 7.2e-09 (cf 1e-08) rel = 1 (cf 0) restarts = 1 iters= 27
+CONGRAD5: time = 6.115198e-03 (fn D) masses = 1 iters = 13 mflops = 1.033579e+04
+ OK converged final_rsq= 6.7e-09 (cf 1e-08) rel = 1 (cf 0) restarts = 1 iters= 13
+PBP: mass 1.800000e-02     1.078524e-02  1.932347e-02  -1.738323e-02  -1.738194e-02 ( 1 of 1 )
+FACTION: mass = 1.800000e-02,  1.539328e+00 ( 1 of 1 )
+Aggregate time to do pbp measurements 8.333397e-02
+RUNNING COMPLETED
+average cg iters for step= 1.170000e+02
+Time = 1.531542e+01 seconds
+total_iters = 1565
+
+
+get_i(0): EOF on input.
+exit: Fri Dec  4 12:26:23 2026
+
