@@ -13,16 +13,17 @@ With a model pretrained on other machines (transfer learning), the start builds
 are that model's top builds instead of random ones, and the model learns only the
 error of the pretrained model on this machine (see models/residual_correction.py).
 
-`LiveActiveSampler` searches a caller-supplied flag space. `simulate` replays
-sessions on previously measured builds and compares choices with that pool.
+`LiveActiveSampler` searches a caller-supplied flag space. `replay_session` replays
+a session on previously measured builds and compares choices with that pool
+(caller: active-sampling/simulate_approaches.py).
 
-Reported per model, averaged over repeated sessions with different random starts:
+Reported per replayed session:
   best@n          relative performance of the best sampled build through step n
                   (1.0 is the best build of the pool)
   model_pick      relative performance of the build the final model rates best
   rank_correlation  Spearman correlation of predicted and measured performance
                   on the builds the session did not measure
-  seconds         time per session
+  seconds         time of the session
 `random` measures random builds only, the baseline any model has to beat.
 `corrected-<model>` uses <model> to correct the pretrained model.
 """
@@ -33,7 +34,6 @@ from functools import partial
 
 import numpy as np
 import pandas as pd
-from joblib import Parallel, delayed
 
 from .evaluation_trace import EvaluationTrace, validate_budget
 from .load import APPS, CFG, HW, columns, strip
@@ -209,8 +209,10 @@ def seeded(name, seed):
     return partial(model_type, random_state=seed)
 
 
-def _session(name, pool, steps, initial, seed, pretrained=None, evaluation=False, random_state=None):
-    """random_state: seed for the local model fits (None: the model's default)."""
+def replay_session(name, pool, steps, initial, seed, pretrained=None, evaluation=False, random_state=None):
+    """One session of local model `name` on a pool of measured builds; a measurement reveals the recorded
+    performance. Returns one result row (best@n, model_pick, ...); evaluation=True adds the per-round
+    tables under '_evaluation'. random_state: seed for the local model fits (None: the model's default)."""
     validate_budget(steps, initial)
     trace = EvaluationTrace(initial)
     start = time.perf_counter()
@@ -219,7 +221,7 @@ def _session(name, pool, steps, initial, seed, pretrained=None, evaluation=False
     performance = pool["performance"].to_numpy()
     relative = pool["relative"].to_numpy()
     optimum = float(performance.max())
-    unit = {'llama.cpp': 'tokens/s', 'gromacs': 'ns/day', 'warpx': 'particle-steps/s', 'milc': 'trajectories/s'}[pool.application.iloc[0]]
+    unit = APPS[pool.application.iloc[0]].UNIT
     best = {}
     for n in range(1, steps + 1):
         tick = time.perf_counter()
@@ -270,27 +272,3 @@ def _session(name, pool, steps, initial, seed, pretrained=None, evaluation=False
     if evaluation:
         result['_evaluation'] = trace.tables()
     return result
-
-
-def simulate(pool, models, steps=25, initial=DEFAULT_INITIAL, seeds=30, jobs=-1, pretrained=None,
-             *, evaluation=False):
-    """Replay sessions on one machine's measured builds; one result row per session.
-
-    The same seed gives every model the same random start, so that differences
-    between models do not come from a lucky start. A pretrained model adds a
-    single deterministic corrected session per model, next to the repeated
-    cold-start sessions without pretraining.
-    """
-    validate_budget(steps, initial)
-    if not initial <= steps < len(pool):
-        raise ValueError(f"need initial <= steps < {len(pool)} measured builds")
-    names = ["random"] + [name for name in models if name != "random"]
-    variants = [(name, None) for name in names]
-    if pretrained is not None:
-        variants += [(name, pretrained) for name in names if name != "random"]
-    sessions = Parallel(n_jobs=jobs)(delayed(_session)(name, pool, steps, initial, seed, source,
-                                                       evaluation=evaluation)
-                                     for name, source in variants
-                                     for seed in (range(SEARCH_SEED, SEARCH_SEED + seeds)
-                                                  if source is None else [SEARCH_SEED]))
-    return pd.DataFrame(sessions)

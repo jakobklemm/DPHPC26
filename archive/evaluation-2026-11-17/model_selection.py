@@ -188,9 +188,9 @@ def _trace(result):
 
 # ---------------------------------------------------------------- experiments
 def _random_job(table, platform, seed):
-    from ml.active_sampling import _session
+    from ml.active_sampling import replay_session
     with quiet():
-        result = _session("random", _pool(table, platform), 25, 2, seed)
+        result = replay_session("random", _pool(table, platform), 25, 2, seed)
     return dict(platform=SHORT.get(platform, platform), seed=seed, **_trace(result))
 
 
@@ -202,9 +202,9 @@ def random_baseline(table, seeds=30, jobs=8):
 
 
 def _cold_job(table, name, platform, seed):
-    from ml.active_sampling import _session
+    from ml.active_sampling import replay_session
     with quiet():
-        result = _session(name, _pool(table, platform), 25, 2, seed)
+        result = replay_session(name, _pool(table, platform), 25, 2, seed)
     return dict(model=name, local=local_family(name), seed=seed,
                 platform=SHORT.get(platform, platform), **_trace(result))
 
@@ -262,14 +262,14 @@ def pretrained_only(table, historical, seeds=5, jobs=8, vary=None):
 
 
 def _replay_job(table, name, seed, platform, locals_):
-    from ml.active_sampling import _session
+    from ml.active_sampling import replay_session
     rows = []
     with quiet():
         source = _historical(table, name, seed, platform)
         pool = _pool(table, platform)
         for local in locals_:
             # Warm sessions are deterministic given the historical model (session seed 0)
-            result = _session(local, pool, 25, 2, 0, source)
+            result = replay_session(local, pool, 25, 2, 0, source)
             rows.append(dict(historical=name, local=local_family(local), seed=seed,
                              platform=SHORT.get(platform, platform), **_trace(result)))
     return rows

@@ -3,7 +3,7 @@
 - **Goal:** find fast build flags for llama.cpp and GROMACS on a new machine with as few benchmarks as possible.
 - **Approach:** active sampling (benchmark → refit → pick the next build by predicted performance + uncertainty), optionally warm-started from other machines (transfer learning).
 - **Inputs:** benchmark results + hardware metadata (`system.json`).
-- **Offline comparison:** `simulate` replays sampling sessions on measured builds (vs. random, with/without pretraining).
+- **Offline comparison:** `active-sampling/simulate_approaches.py` replays sampling sessions on measured builds (vs. random, with/without pretraining), for each transfer approach.
 
 
 ## 1. Run active sampling (llama.cpp and GROMACS)
@@ -15,7 +15,7 @@
 - A pretrained model is fitted once on the other machines and then kept fixed.
 - It picks the first `--initial` builds (its top predictions) instead of random ones.
 - The local model (`--model`) learns only the pretrained model's error on this machine
-- Option values the other machines never had (e.g. AVX-512 flags on the i5, CUDA options for a CPU-only history) get no effect from the pretrained model. Only the local model can learn their effect. The evaluation CSVs (and the `simulate --output` CSV) count them per session in `unseen_values` (empty without pretraining); options that are constant on the machine do not count.
+- Option values the other machines never had (e.g. AVX-512 flags on the i5, CUDA options for a CPU-only history) get no effect from the pretrained model. Only the local model can learn their effect. The evaluation CSVs count them per session in `unseen_values` (empty without pretraining); options that are constant on the machine do not count.
 
 Both run in the container. The work folder `~/dphpc-data` on the host (mounted as `/data`) keeps the llama.cpp source, model weights, builds and results between runs; any other path works if used consistently.
 
@@ -123,9 +123,9 @@ Approach 1: the machine is fixed, the application is new. The pretrained model (
   - The compiler flags: the catalog group `compiler` of each `flags.json` (`-O`, `-march`, `-fvectorize`, …) and the clang GPU flags (`cuda:<group>`).
   - Shared concepts of the application's own options (`ml/concepts.py`): generic rules read them from option names and values, never from the application's name, so an application that is not known yet gets them as well. `GMX_DOUBLE`, `PRECISION` and `WarpX_PRECISION` become `concept:precision`; `GGML_LTO`, `-flto` and `WarpX_IPO` become `concept:lto`; likewise `openmp`, `simd`, `shared_libs`, `fast_math`, `math_errno` and `gpu_opt_level`. A new option is covered when it follows the usual naming (`<PREFIX>_[ENABLE_|USE_|WITH_]LTO`, `…_PRECISION`, `…_OPENMP`, `BUILD_SHARED_LIBS`, …); check with `python -c "from ml.concepts import concepts; print(concepts({'FOO_ENABLE_LTO': 'ON'}))"`.
   - Only the shared concepts the target application can vary are used (`target_concepts` in `ml/transfer.py`: the abstract flags of its file with two or more values, the rule concepts of its `flags.json` options). A concept only the training applications have would be "not passed" in every target build, and the model would read the target's builds like those training builds that lack it: e.g. llama.cpp's GPU-only flags are "not passed" in its CPU builds, so GROMACS' CUDA builds were predicted like llama.cpp CPU builds.
-  - Abstract flags (LLM classification, opt-in): `--abstract-flags properties/abstract_flags/<model>` (evaluate, active-sampling, `run_all_policies.py`) reads `<folder>/<app>.json`, which maps an application's own options onto the abstract flags of `properties/abstract_flags/abstract_flags_schema.json`, e.g. `GGML_CUDA_FA=ON` → `concept:fused_kernels = on`. One prompt per application generates it (`properties/abstract_flags/ABSTRACT_FLAGS_PROMPT.md`, branch `sampling-docker`).
+  - Abstract flags (LLM classification, opt-in): `--abstract-flags properties/abstract_flags/<model>` (evaluate, active-sampling, `active-sampling/simulate_approaches.py`) reads `<folder>/<app>.json`, which maps an application's own options onto the abstract flags of `properties/abstract_flags/abstract_flags_schema.json`, e.g. `GGML_CUDA_FA=ON` → `concept:fused_kernels = on`. One prompt per application generates it (`properties/abstract_flags/ABSTRACT_FLAGS_PROMPT.md`, branch `sampling-docker`).
     - Format (`read_abstract_flags`/`abstract_values` in `ml/concepts.py`): per abstract flag `{"values": {value: settings}}`, the first value whose settings hold wins; settings `{option: value or [values]}` (lists: any of them), `"default"` = not passed, optional `requires`/`unless`, and the pseudo-option `cpu_arch` (`x86`/`arm`, from the machine's hardware). `"unmapped": {option: reason}` lists options left out on purpose.
-    - The options a file decides (mapped or unmapped) are read only from it; the rules read all others, and an application without a file keeps the rules only (with a warning). `run_all_policies.py` records the folder and a hash of its files in the replay metadata.
+    - The options a file decides (mapped or unmapped) are read only from it; the rules read all others, and an application without a file keeps the rules only (with a warning). `simulate_approaches.py` records the folder and a hash of its files in the replay metadata.
     - Why opt-in: replay ablation of 2026-12-04 (all 4 applications as targets, 20 targets, 5 pretrained × 3 local models, 3 seeds × 3 fits, 25 steps; mean AUC = best-so-far in % of the pool best, steps 3-25):
 
       | shared concepts of the own options | AUC | best@5 |
@@ -144,14 +144,14 @@ Approach 1: the machine is fixed, the application is new. The pretrained model (
 - **Application context:** the application properties `properties/GPT_6.2_Medium/<app>.json` (memory access pattern, synchronization, …; `--app-properties` for another folder) become context columns next to the hardware features. Models with hardware inputs (`hardware`, `gaussian-process`, …) learn flag effects per property; the `no-hardware-*` models ignore the context and learn the average flag effect over the applications.
 - **Scale:** performance relative to the best build of each application on the machine, so all applications count alike.
 - **Which machine:** the history must contain other applications on a platform with the same name as this machine (`platform_name` of `system.json`). If the name differs, choose the machines with `--pretrain-on WORD…`; the error message lists the platforms that have other applications.
-- **Options** (`active-sampling`, `evaluate --mode live|simulate`, `active-sampling/run_all_policies.py`): `--transfer application`, `--pretrain-data` (result folders of the other applications; default: their results folders), `--pretrain-apps` (only these applications), `--app-properties`. `evaluate --mode simulate` and `run_all_policies.py` need `--app` (the target) and skip targets without another application on their platform.
+- **Options** (`active-sampling`, `evaluate --mode live`; `active-sampling/simulate_approaches.py --approach fixed-hardware` instead of `--transfer application`): `--transfer application`, `--pretrain-data` (result folders of the other applications; default: their results folders), `--pretrain-apps` (only these applications), `--app-properties`. The simulation skips targets without another application on their platform.
 - **Output:** the evaluation CSVs get the columns `transfer` (`application`) and `trained_on` (e.g. `llama.cpp+milc`); `session.json` records the options.
 - **Live:** only llama.cpp and GROMACS have a live module (`live_llama.py`, `live_gromacs.py`), so live targets are these two; WarpX and MILC targets can be simulated only.
 
 ```bash
-# Simulation (all pairs; folder per run, as for the other evaluations)
-python -m ml.main evaluate --app warpx --transfer application --steps 25 --seeds 3 \
-  --output evaluation/results/cross-application/warpx/sim-3seeds
+# Simulation (all pairs; resumable)
+.venv/bin/python active-sampling/simulate_approaches.py --approach fixed-hardware --app warpx --steps 25 --seeds 3 \
+  --output evaluation/results/cross-application/warpx/fixed-hardware
 # Model selection replay (resumable): active-sampling/replay-2026-12-03-cross-application/run.sh
 # Live evaluation in the container (llama.cpp on this machine, pretrained on its GROMACS and MILC runs);
 # copy gromacs/ and milc/ flags.json + results into the work folder first
@@ -172,7 +172,7 @@ application properties, and hardware features. Choose the pretrained and local m
 `--pretrained` and `--model`.
 
 ```bash
-python -m ml.main evaluate --app llama.cpp --transfer nothing-fixed \
+.venv/bin/python active-sampling/simulate_approaches.py --approach neither-fixed --app llama.cpp \
   --pretrained hardware --model sparse-bayes
 ```
 
@@ -199,8 +199,7 @@ python -m ml.main predict --model random-forest --app llama.cpp --system system.
 python -m ml.main suggest --model random-forest --app llama.cpp --system system.json -n 5
 python -m ml.main evaluate --mode platform --app llama.cpp --random-trials 1000 --seed 42
 python -m ml.main active-sampling --steps 10 --pretrained hardware --workdir ~/dphpc-data   # Live active sampling (section 1)
-python -m ml.main simulate --app llama.cpp --steps 25                  # Active sampling on measured builds
-python -m ml.main simulate --app llama.cpp --model sparse-bayes --pretrained no-hardware   # With transfer learning
+python active-sampling/simulate_approaches.py --approach fixed-application --app llama.cpp   # Active sampling replayed on measured builds
 ```
 
 | Command | Description | Required flags | Optional flags |
@@ -211,7 +210,6 @@ python -m ml.main simulate --app llama.cpp --model sparse-bayes --pretrained no-
 | `suggest` | Fit fresh; list unmeasured builds worth benchmarking next (performance + uncertainty) | `--system` | `--model`, `--app`, `--data`, `-n` (count, default 5), `--search`, `--space`, `--seed` |
 | `evaluate --mode platform` | Compare all models, holding out one machine at a time; needs **≥ 2 platforms** per application | — | `--app`, `--data`, `--random-trials` (random baseline repeats), `--seed` |
 | `active-sampling` | Live active sampling on this machine (section 1) | `--steps` | see section 1 |
-| `simulate` | Replay active sampling on each machine's measured builds, to compare models offline | — | `--model` (several allowed), `--steps`, `--initial`, `--seeds` (sessions per model), `--jobs`, `--pretrained` (adds `corrected-<model>` sessions), `--pretrain-on`, `--output` (CSV for plots), `--app`, `--data` |
 
 - Options/help: `python -m ml.main train --help` (likewise for other commands).
 
@@ -227,7 +225,7 @@ python -m ml.main simulate --app llama.cpp --model sparse-bayes --pretrained no-
 
 ## 3. Choose a model
 
-`--model` picks the model for train, predict and suggest (default hardware) and active-sampling (default gaussian-process); predict needs the same one train saved. simulate can take several (--model a b …); evaluate defaults to all historical/local pairs, except that hardware local models with a `no-hardware-*` twin (and `hardware-three-way`) are skipped: the local model only sees one machine, so its hardware inputs are constant and these variants duplicate the no-hardware ones. Use --model and --pretrained to restrict (or explicitly re-add) them.
+`--model` picks the model for train, predict and suggest (default hardware) and active-sampling (default gaussian-process); predict needs the same one train saved. `active-sampling/simulate_approaches.py` can take several (--model a b …) and defaults to all historical/local pairs, except that hardware local models with a `no-hardware-*` twin are skipped: the local model only sees one machine, so its hardware inputs are constant and these models give the same builds and predictions as their twin (`SINGLE_MACHINE_TWINS` in `ml/models/__init__.py`; `hardware-three-way` differs and is kept). As pretrained models they are all used. Use --model and --pretrained to restrict (or explicitly re-add) them.
 
 
 | `--model` | What / why |
@@ -270,8 +268,7 @@ python -m ml.main simulate --app llama.cpp --model sparse-bayes --pretrained no-
 | Command | Output | How to read it |
 | --- | --- | --- |
 | `active-sampling` | tokens/s (llama.cpp) or ns/day (GROMACS), with evaluation CSVs and `best.json` in the session folder | The final result is the faster of the best sampled build and the prediction measured after sampling ends |
-| `simulate` | Per model: `best@n`, `model_pick`, `rank_correlation`, `seconds` | `best@n`: best sampled build through step n, relative to the pool's best (**1.0** = found it). `model_pick`: final prediction, same scale. `rank_correlation`: predicted vs. measured order on unsampled builds. `--output` also writes the detailed evaluation CSVs with the same filename prefix |
-| `evaluate` (`--mode simulate` / `live`) | Evaluation CSV files in `--output` | One row per session, round or attempt; see section 6 for the file and column definitions |
+| `evaluate --mode live`, `active-sampling/simulate_approaches.py` | Evaluation CSV files in `--output` | One row per session, round or attempt; see section 6 for the file and column definitions |
 | `evaluate --mode platform` | Per held-out machine: selection score per model, `error*` | Selection score: measured performance of the picked build / that machine's best (**1.0 best**). `error*`: mean absolute prediction error (**0 best**). All models choose from the same measured builds |
 | `train` | Fit quality, then option costs per machine | Fit quality is on the training data only: ridge models (`hardware`, `no-hardware`, …) print "explains X% … estimated noise ±Y%", the others "training log-space R²" plus their uncertainty method. Costs (e.g. `-12% ±3%`): predicted change from switching the best build to another value, with `(with X=Y)` when another option must change too; exact for `hardware`/`no-hardware`, approximate for the others. `random` fits no model and prints no costs |
 
@@ -285,7 +282,7 @@ A llama.cpp benchmark measures two phases: reading a prompt of N tokens (**pp**N
 - **Live sampling** (`active-sampling`, `evaluate --mode live`) always uses pp512/tg128 and rejects other values, so the historical data matches what is benchmarked live.
 
 ```bash
-python -m ml.main evaluate --app llama.cpp --prompt 512 --generate 128 \
+.venv/bin/python active-sampling/simulate_approaches.py --approach fixed-application --app llama.cpp --prompt 512 --generate 128 \
   --model hardware random --pretrained none --steps 25 --output evaluation-pp512-tg128
 ```
 
@@ -295,30 +292,29 @@ python -m ml.main evaluate --app llama.cpp --prompt 512 --generate 128 \
 
 ### Metrics
 
-`evaluate` runs whole sampling sessions and reports how good the model's choice is after every round. A session is one sampling run of one policy on one target platform.
+Whole sampling sessions are evaluated after every round: how good is the model's choice? A session is one sampling run of one policy on one target platform.
 
-| `--mode` | What it does |
+| Command | What it does |
 |---|---|
-| `simulate` (default) | Replays sessions offline on the already measured builds of each platform (the *pool*). No building or benchmarking |
-| `live` | Runs one real ative sampling session on this machine: build + benchmark each attempt, as in section 1. Requires exactly one `--model` and one `--pretrained` (`none` for no pretraining); `random` cannot correct a historical model |
-| `platform` | The former evaluation: holds out one machine at a time and compares models (section 4) |
+| `active-sampling/simulate_approaches.py` | Replays sessions offline on the already measured builds of each platform (the *pool*), as live would run them, for one transfer approach. No building or benchmarking |
+| `evaluate --mode live` | Runs one real active sampling session on this machine: build + benchmark each attempt, as in section 1. Requires exactly one `--model` and one `--pretrained` (`none` for no pretraining); `random` cannot correct a historical model |
+| `evaluate --mode platform` | The former evaluation: holds out one machine at a time and compares models (section 4) |
 
 ```bash
-python -m ml.main evaluate --app llama.cpp --steps 25 --output evaluation-results        # all policies, simulated
-python -m ml.main evaluate --app llama.cpp --model hardware --pretrained none --seeds 1  # small smoke run
-python active-sampling/run_all_policies.py                                               # same evaluation, plus its replay CSV
+.venv/bin/python active-sampling/simulate_approaches.py --approach fixed-application --app llama.cpp   # all policies, simulated (resumable)
 ```
 
-**Options** (`evaluate`; `run_all_policies.py` takes the same ones where they exist)
-- `--model`: local models (default: all). `--pretrained`: pretrained models (default: all plus `none`).
+**Options of the simulation** (`--help` for all)
+- `--approach`: `fixed-application` (pretrained on the same application on the other platforms), `fixed-hardware` (other applications on the same platform), `neither-fixed` (other applications on other platforms).
+- `--model`: local models (default: all except the hardware models with an identical `no-hardware-*` twin, see section 3). `--pretrained`: pretrained models (default: all plus `none`).
 - `--steps`: budget of sampling attempts, at most 25 (default 25). `--initial`: startup builds (default 2).
-- `--seeds`: repeats of every policy, cold and historical (default 3; 3–5 is enough for now). Seed `s` (from `--seed` on) sets the random start builds and the `random_state` of the historical and local model fits, so stochastic models (forests, MLPs, bootstraps) vary between seeds; ridge models are deterministic and repeat identically. The seed is recorded in the `seed` column. `--jobs`: parallel sessions; use `--jobs 1` for timings without concurrent workers.
-- `--output`: CSV folder (default `evaluation-results`; live: parent of the session folder). Use a fresh path for this CSV format.
-- `--prompt` / `--generate` (llama.cpp), `--data`, `--app`, `--pretrain-on`; live only: `--system`, `--device`, `--workdir`, `--space`; GROMACS live only: `--source`, `--fftw`, `--tpr`, `--threads`.
+- `--seeds`: cold-start sessions per local model (default 3). `--historical-fits N`: fits of every pretrained model per target (default 1, the live fit); fit `i` is written with seed `i`. `--jobs`: parallel sessions.
+- `--output`: run folder; rerunning the same command resumes it.
+- `--prompt` / `--generate` (llama.cpp), `--data`, `--app`, `--exclude-platform`. Live only (`evaluate --mode live`): `--system`, `--device`, `--workdir`, `--space`, `--pretrain-on`; GROMACS live only: `--source`, `--fftw`, `--tpr`, `--threads`.
 
 **Policies, budget and rounds**
 - **Cold start** (`pretrained = none`): the local model starts from scratch. Runs `--seeds` times, because the start builds are random.
-- **Historical** (`pretrained = X`, local model shown as `corrected-<model>`): model X is fitted on all other platforms (the target is held out), and the local model learns its error on the target. Runs `--seeds` times, with X refitted per seed. Needs at least two platforms.
+- **Historical** (`pretrained = X`, local model shown as `corrected-<model>`): model X is fitted on the history of the approach (the target is held out), and the local model learns its error on the target. Runs once per fit (`--historical-fits`).
 - **Budget:** up to 25 sampling attempts, counting startup builds and failed sampling builds. Recommendation checks run after each post-startup attempt, including the last one. A fitted model also gets a terminal check when the sampling budget ends at startup. Simulation uses the recorded pool value to score each recommendation.
 - **Rounds:** `step` counts sampling attempts and indexes their prediction checks. The standalone `active-sampling` trace includes startup and numbers its first recommendation round 0.
 - Malformed JSON runs are skipped with a warning.

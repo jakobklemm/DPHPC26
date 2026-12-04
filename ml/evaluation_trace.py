@@ -161,6 +161,22 @@ class EvaluationTrace:
                     final=[summary], sampling=self.timings, timings=reported_timings)
 
 
+def session_identity(application, platform, pretrained, model, seed, workload, *, unseen_values=None,
+                     transfer="platform", trained_on=()):
+    """Identity columns of one session in the evaluation CSVs, the same for live sessions and replays.
+
+    pretrained: model name, or "none" for a cold start; unseen_values: option values of the target the
+    pretrained model never saw (empty for a cold start). transfer and trained_on (the applications the
+    pretrained model saw) are written only for transfer across applications.
+    """
+    identity = dict(application=application, platform=platform, pretrained=pretrained,
+                    unseen_values=None if pretrained == "none" else unseen_values,
+                    model=model, seed=seed, workload=workload)
+    if transfer != "platform":
+        identity.update(transfer=transfer, trained_on="+".join(trained_on))
+    return identity
+
+
 def save_tables(prefix, tables, identity, *, append=False):
     """Write the session summary, sampling history and per-round evaluation CSVs."""
     prefix = Path(prefix)

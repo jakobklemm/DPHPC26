@@ -17,6 +17,7 @@ from .validation import (BOOL, COMMON_SCHEMA, CLANG_CUDA_FLAGS, GPU_COMPILER_SCH
                          compiler_flags, compiler_flag_option)
 
 APPLICATION = "llama.cpp"  # project_name in source.yml
+UNIT = "tokens/s"
 
 # The value CMake uses for an option when the build does not pass it, so that a build that
 # does not pass GGML_LTO and a build that passes -DGGML_LTO=OFF are the same build (canonical).

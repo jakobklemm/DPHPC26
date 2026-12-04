@@ -18,6 +18,7 @@ from .validation import (BOOL, COMMON_SCHEMA, CLANG_CUDA_FLAGS, GPU_COMPILER_SCH
                          value, compiler_flags, positive_integer)
 
 APPLICATION = "gromacs"  # project_name in source.yml
+UNIT = "ns/day"
 
 # Options whose value follows from the hardware, {option: rule(hardware) -> value or None if not passed}
 # The GPU architecture of the machine, as for llama.cpp (the campaigns built for it, too).

@@ -7,7 +7,11 @@ target platform instead of the same application on the other platforms (ml/trans
 --transfer nothing-fixed: the historical models are fitted on other applications on other platforms.
 
 Portable version of the temporary dphpc_fullgrid.py experiment runner.
-Run from the repository root. See replay_experiments.md for commands.
+Run from the repository root. The commands of each run are in the run.sh of its active-sampling/replay-* folder.
+
+Archived 2026-12-04 (was active-sampling/run_all_policies.py): replaced by
+active-sampling/simulate_approaches.py. It made the active-sampling/replay-* folders and can still resume
+them from here, as long as ml/ keeps the functions it imports.
 """
 import argparse
 import csv
@@ -25,20 +29,19 @@ import zipfile
 
 for variable in ('VECLIB_MAXIMUM_THREADS', 'OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS'):
     os.environ.setdefault(variable, '1')
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed
-from ml.active_sampling import _session
+from ml.active_sampling import replay_session
 from ml.evaluation_trace import save_tables
 from ml.load import DEFAULT_RESULTS, HW, app_options, columns, load_table, strip
 from ml.models import MODEL_TYPES
 from ml.models.common import configs
-from ml.transfer import (ABSTRACT_FLAGS_VARIABLE, CROSS_APPLICATION_TRANSFERS, DEFAULT_PROPERTIES,
-                         DEFAULT_TRANSFER, NOTHING_FIXED, TRANSFERS, cross_application_history,
-                         cross_application_model, training_data)
+from ml.transfer import (ABSTRACT_FLAGS_VARIABLE, CROSS_APPLICATION_TRANSFERS, DEFAULT_TRANSFER, NOTHING_FIXED,
+                         TRANSFERS, fit_pretrained, pretraining_history, training_data)
 
 
 class FrozenPoolPredictions:
@@ -66,7 +69,7 @@ def is_gpu(platforms):
     return platforms.str.contains(' + ', regex=False)
 
 
-def fit_prior(source_name, training, pool, fit, fraction, compact, transfer=None, *, transfer_mode='application'):
+def fit_prior(source_name, training, pool, fit, fraction, compact, transfer=None, *, transfer_mode='platform'):
     """Fit one historical model on the training platforms and freeze its predictions for the target pool.
 
     Fit 0 with fraction 1 is the single fit of earlier runs. Repeated fits (--historical-fits) use
@@ -82,15 +85,11 @@ def fit_prior(source_name, training, pool, fit, fraction, compact, transfer=None
     if fraction < 1:
         training = training.groupby(groups, group_keys=False).sample(frac=fraction, random_state=fit)
     model_type = MODEL_TYPES[source_name]
-    seeded = fit != 0 and 'random_state' in inspect.signature(model_type.__init__).parameters
-    if transfer is not None:
-        application, properties = transfer
-        platform = pool.platform.iloc[0] if transfer_mode == NOTHING_FIXED else None
-        constructor = partial(model_type, random_state=fit) if seeded else model_type
-        model = cross_application_model(transfer_mode, constructor, application, platform, properties).fit(training)
-        return source_name, fit, FrozenPoolPredictions(model, pool)
-    model = model_type(random_state=fit) if seeded else model_type()
-    return source_name, fit, FrozenPoolPredictions(model.fit(app_options(training)), pool)
+    if fit != 0 and 'random_state' in inspect.signature(model_type.__init__).parameters:
+        model_type = partial(model_type, random_state=fit)
+    application, properties = transfer or (pool.application.iloc[0], None)
+    model = fit_pretrained(transfer_mode, model_type, training, application, pool.platform.iloc[0], properties)
+    return source_name, fit, FrozenPoolPredictions(model, pool)
 
 
 def gpu_compiler_filter(table, compiler, label=''):
@@ -116,7 +115,7 @@ def run_case(local, pool, source, source_name, steps, initial, seed, compact):
     if compact:
         from compact_bayes import activate
         activate()
-    result = _session(local, pool, steps, initial, seed, source, evaluation=True)
+    result = replay_session(local, pool, steps, initial, seed, source, evaluation=True)
     for step in range(1, initial + 1):
         del result[f'best@{step}']
     # Only llama.cpp records a workload (pp/tg phases); the other applications have a fixed one.
@@ -287,7 +286,7 @@ def main():
               + ('' if cross else ', still used to train historical models'), flush=True)
     pools = [(platform, pool) for platform, pool in pools if len(pool) > args.steps]
     if cross:
-        select_history = partial(cross_application_history, args.transfer, history, args.app)
+        select_history = partial(pretraining_history, args.transfer, table, history, args.app)
         where = 'on other platforms' if args.transfer == NOTHING_FIXED else 'here'
         missing = [platform for platform, _ in pools if select_history(platform).empty]
         for platform in missing:
@@ -382,7 +381,7 @@ def main():
                          if (platform, source_name, local, seed) not in seen]
                 if cases:
                     pending[source_name] = cases
-            training = select_history(platform) if cross else table[table.platform != platform]
+            training = pretraining_history(args.transfer, table, history, args.app, platform)
             transfer = (args.app, args.app_properties) if cross else None
             if args.train_on == 'gpu':
                 training = training[is_gpu(training.platform)]

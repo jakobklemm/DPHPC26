@@ -47,6 +47,20 @@ MODEL_TYPES = {
     "no-hardware-small-mlp": NoHardwareSmallMLPModel,
 }
 
+# Hardware models whose local fit on one machine equals that of their no-hardware twin (the hardware
+# inputs are constant there): the same builds and predictions in a replay (checked 2026-12-05 on WarpX).
+# hardware-three-way is not among them: its local fit differs from no-hardware-interactions.
+SINGLE_MACHINE_TWINS = {
+    "hardware": "no-hardware",
+    "hardware-interactions": "no-hardware-interactions",
+    "random-forest": "no-hardware-random-forest",
+    "catboost": "no-hardware-catboost",
+    "gaussian-process": "no-hardware-gaussian-process",
+    "kernel-ridge": "no-hardware-kernel-ridge",
+    "support-vector": "no-hardware-support-vector",
+    "small-mlp": "no-hardware-small-mlp",
+}
+
 # Public model classes for Python use and constructor tuning
 __all__ = ["BaseModel", "PerformanceModel", "InteractionPerformanceModel", "ThreeWayPerformanceModel",
            "NoHardwareModel", "NoHardwareInteractionModel", "RandomBaseline",
@@ -56,4 +70,4 @@ __all__ = ["BaseModel", "PerformanceModel", "InteractionPerformanceModel", "Thre
            "SmacForestPerformanceModel", "BayesPairsPerformanceModel", "SparseBayesPerformanceModel",
            "ResidualCorrection", "NoHardwareRandomForestModel", "NoHardwareCatBoostModel",
            "NoHardwareGaussianProcessModel", "NoHardwareKernelRidgeModel",
-           "NoHardwareSupportVectorModel", "NoHardwareSmallMLPModel", "MODEL_TYPES"]
+           "NoHardwareSupportVectorModel", "NoHardwareSmallMLPModel", "MODEL_TYPES", "SINGLE_MACHINE_TWINS"]

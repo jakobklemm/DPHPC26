@@ -27,13 +27,12 @@ import time
 from pathlib import Path
 
 from .load import DEFAULT
-from .load_gromacs import APPLICATION, CUDA_FLAGS, DERIVED_OPTIONS, HARNESS_OPTIONS
+from .load_gromacs import APPLICATION, CUDA_FLAGS, DERIVED_OPTIONS, HARNESS_OPTIONS, UNIT
 from .live import write_json
 from .live_clang import MANAGED_COMPILER_OPTIONS, cuda_configure_args, cuda_toolchain
 from .validation import CLANG_CUDA_FLAGS, compiler_flags
 
 
-UNIT = "ns/day"
 RESULTS = "gromacs"   # results folder: <workdir>/gromacs/results
 
 # --- The benchmark --------------------------------------------------------------

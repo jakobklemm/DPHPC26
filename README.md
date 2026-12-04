@@ -35,19 +35,13 @@ docker run --rm -v ~/dphpc-data:/data dphpc26:cpu active-sampling --steps 10
    .venv/bin/python -m pip install -r evaluation/requirements-notebook.txt   # optional: analysis notebook
    ```
 
-2. **Smoke test** (optional)
+2. **Simulation** (all model pairs, cold starts, random baseline) on the measured builds, one transfer
+   approach per run: `fixed-application` (new hardware), `fixed-hardware` (new application) or
+   `neither-fixed` (both new)
 
    ```bash
-   .venv/bin/python -m ml.main evaluate --app llama.cpp --data llama/results \
-     --model hardware gaussian-process random --pretrained none hardware \
-     --prompt 512 --generate 128 --steps 3 --seeds 1 --jobs 2 --output evaluation-smoke
-   ```
-
-3. **Full simulation** (all model pairs, cold starts, random baseline)
-
-   ```bash
-   .venv/bin/python -m ml.main evaluate --app llama.cpp --data llama/results \
-     --prompt 512 --generate 128 --steps 25 --initial 2 --seeds 3 --jobs 2 --output evaluation/results/llama.cpp/3seeds-25steps
+   .venv/bin/python active-sampling/simulate_approaches.py --approach fixed-application --app llama.cpp \
+     --steps 25 --initial 2 --seeds 3 --jobs 2 --output evaluation/results/llama/fixed-application
    ```
 
    The loader selects pp512/tg128 before averaging or normalization and prints
@@ -55,9 +49,11 @@ docker run --rm -v ~/dphpc-data:/data dphpc26:cpu active-sampling --steps 10
    runs and the CPU Threadripper pp128/tg1024 runs. Use matching workloads and model
    weights for comparisons; other workloads require separate evaluation runs.
 
-   Fresh output directory per run. [Resumable replay](active-sampling/replay_experiments.md).
+   Rerunning the same command resumes an interrupted run; other settings need a fresh `--output`
+   folder. Options and approaches: `--help` and the top of
+   [simulate_approaches.py](active-sampling/simulate_approaches.py).
 
-4. **Results**
+3. **Results**
 
    - `evaluation.sampling.csv` — every sampling attempt, including startup and failures.
    - `evaluation.timings.csv` — `best_observed_percent_of_pool_best` vs. random per target after startup.
@@ -74,7 +70,7 @@ docker run --rm -v ~/dphpc-data:/data dphpc26:cpu active-sampling --steps 10
    `gromacs` for GROMACS and `DEFAULT_BUILD` once the default build is fixed.
    The previous notebooks and the 3-seed ZIP are in `archive/evaluation-2026-11-17/`.
 
-5. **Live evaluation** (optional, inside the [prepared container](ml/README.md#1-run-active-sampling-llamacpp-and-gromacs))
+4. **Live evaluation** (optional, inside the [prepared container](ml/README.md#1-run-active-sampling-llamacpp-and-gromacs))
 
    ```bash
    python -m ml.main evaluate --mode live --model gaussian-process --pretrained none \

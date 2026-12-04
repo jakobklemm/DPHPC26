@@ -158,9 +158,20 @@ def application_history(table, application, platform, *, pretrain_on=None):
     return rows[rows.platform == platform]
 
 
-def platform_history(table, platform, *, pretrain_on=None):
-    """Runs from platforms other than the target platform."""
+def machine(platform):
+    """The CPU of a platform name ("<CPU>" or "<CPU> + <GPU> device", ml.load.platform_name)."""
+    return platform.split(" + ")[0]
+
+
+def platform_history(table, platform, *, pretrain_on=None, hold_out_machine=False):
+    """Runs from platforms other than the target platform.
+
+    hold_out_machine: also leave out the other platforms of the same CPU (e.g. the CPU-only runs of a
+    "<CPU> + CUDA device" target), so that none of the history was measured on the target machine.
+    """
     rows = table[table.platform != platform]
+    if hold_out_machine:
+        rows = rows[rows.platform.map(machine) != machine(platform)]
     if pretrain_on:
         return rows[rows.platform.map(lambda name: any(part in name for part in pretrain_on))]
     return rows
@@ -238,6 +249,32 @@ def cross_application_model(transfer, model_type, application, platform, propert
         from .nothing_fixed import NothingFixedModel
         return NothingFixedModel(model_type, application, platform, properties)
     return CrossApplicationModel(model_type, application, properties)
+
+
+# The one place that decides what a pretrained model sees: live (ml.main) and the replay
+# (active-sampling/simulate_approaches.py) both call these two functions.
+
+def pretraining_history(transfer, table, history, application, platform, *, pretrain_on=None):
+    """The runs the pretrained model of a target (application on platform) is fitted on.
+
+    platform       table: the same application on the other platforms
+    application    history: the other applications on this platform
+    nothing-fixed  history: the other applications on the other platforms
+    table: runs of the target application (may hold other applications); history: runs of the other
+    applications (training_data). pretrain_on: words; only platforms whose name contains one of them.
+    """
+    if transfer == "platform":
+        return platform_history(table[table.application == application], platform, pretrain_on=pretrain_on)
+    if transfer not in CROSS_APPLICATION_TRANSFERS:
+        raise ValueError(f"unknown transfer {transfer!r}")
+    return cross_application_history(transfer, history, application, platform, pretrain_on=pretrain_on)
+
+
+def fit_pretrained(transfer, model_type, runs, application, platform, properties=None):
+    """Fit model_type (a MODEL_TYPES constructor, possibly seeded) on runs from pretraining_history."""
+    if transfer == "platform":
+        return model_type().fit(app_options(runs))
+    return cross_application_model(transfer, model_type, application, platform, properties).fit(runs)
 
 
 def describe_history(model):

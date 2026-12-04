@@ -20,14 +20,13 @@ import time
 from pathlib import Path
 
 from .load import DEFAULT
-from .load_llama import APPLICATION, performance
+from .load_llama import APPLICATION, UNIT, performance  # UNIT: read by ml/live.py as app.UNIT
 from .live import write_json
 from .live_clang import MANAGED_COMPILER_OPTIONS, cuda_configure_args, cuda_toolchain
 from .validation import CLANG_CUDA_FLAGS, compiler_flags
 
 
 GGUF_NAME = "qwen2.5-3b-instruct-q4_k_m.gguf"
-UNIT = "tokens/s"
 RESULTS = "llama"   # results folder: <workdir>/llama/results
 WORKLOAD = json.dumps([[0, 128], [512, 0]])  # pp512/tg128, as the loader writes it
 

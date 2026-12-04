@@ -22,7 +22,7 @@ from shutil import copyfile
 from tempfile import TemporaryDirectory
 
 from .active_sampling import LiveActiveSampler
-from .evaluation_trace import BENCHMARK_TIMING_FIELDS, EvaluationTrace, save_tables, validate_budget
+from .evaluation_trace import BENCHMARK_TIMING_FIELDS, EvaluationTrace, save_tables, session_identity, validate_budget
 from .load import (DEFAULT, EVALUATION_ONLY, describe, hardware_features, platform_name, sampling_values,
                    unavailable)
 from .models.common import unseen_count
@@ -98,14 +98,10 @@ def run_session(app, model_type, system, table, *, pretrain, steps, initial, see
         print(f"   pretrained on {history}", flush=True)
 
     trace = EvaluationTrace(initial, include_startup=not evaluation)
-    identity = dict(application=application, platform=platform, pretrained=source,
-                    unseen_values=None if pretrained is None else unseen_count(pretrained.values, values),
-                    model=model, seed=seed,
-                    workload=app.workload(context))
-    transfer = settings.get("transfer") or "platform"
-    if transfer != "platform":
-        # As in the simulation (evaluate_sampling): which applications the pretrained model saw
-        identity.update(transfer=transfer, trained_on="+".join(getattr(pretrained, "trained_on", [])))
+    identity = session_identity(application, platform, source, model, seed, app.workload(context),
+                                unseen_values=None if pretrained is None else unseen_count(pretrained.values, values),
+                                transfer=settings.get("transfer") or "platform",
+                                trained_on=getattr(pretrained, "trained_on", ()))
 
     session_start = time.perf_counter()
     sampler = LiveActiveSampler(model_type, values, hardware, application,

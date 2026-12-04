@@ -1,12 +1,14 @@
 """Finish the interrupted llama.cpp test simulation (started 2026-11-19 with ml.main evaluate).
 
 Runs only the sessions (on targets not matching SKIP) that are not complete yet in test-subset/ or test-subset-rest/ and appends
-them to test-subset-rest/ (same evaluation loop as ml/evaluate.py:evaluate_sampling).
+them to test-subset-rest/ (same evaluation loop as the former ml/evaluate.py:evaluate_sampling, removed 2026-12-05).
 Safe to interrupt and rerun: a session counts as done once all its timing rows are written
 (timings.csv is written last), and half-written sessions are removed from test-subset-rest/ at start.
 
+Archived 2026-12-05 (was evaluation/results/resume_test_subset.py): the run is finished.
+
 From the repository root:
-    nohup .venv/bin/python evaluation/results/resume_test_subset.py > evaluation/results/llama/test-subset-rest.log 2>&1 &
+    nohup .venv/bin/python archive/evaluation-2026-11-19-test-subset/resume_test_subset.py > evaluation/results/llama/test-subset-rest.log 2>&1 &
 """
 import sys
 from pathlib import Path
@@ -14,9 +16,9 @@ from pathlib import Path
 import pandas as pd
 from joblib import Parallel, delayed
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[2]  # archive/<folder>/ is two levels deep, as before
 sys.path.insert(0, str(ROOT))
-from ml.active_sampling import _session, seeded  # noqa: E402
+from ml.active_sampling import replay_session, seeded  # noqa: E402
 from ml.evaluation_trace import save_tables  # noqa: E402
 from ml.load import app_options, load_table  # noqa: E402
 from ml.models import MODEL_TYPES  # noqa: E402
@@ -94,7 +96,7 @@ def main():
                         sources[seed] = fits[key]
                 print(f"{app} / {platform}: historical={source_name}, {len(todo)} sessions", flush=True)
                 results = Parallel(n_jobs=JOBS, return_as="generator_unordered")(
-                    delayed(_session)(name, pool, STEPS, INITIAL, seed, sources[seed],
+                    delayed(replay_session)(name, pool, STEPS, INITIAL, seed, sources[seed],
                                       evaluation=True, random_state=seed)
                     for name, seed in todo)
                 for result in results:
