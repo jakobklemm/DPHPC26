@@ -6,9 +6,9 @@ Each option in flags.json lists its baseline value first. A configuration sets
 EVERY eligible option explicitly: baseline, except for the chosen ones.
   sweep:  the baseline build, then every non-baseline value of every option alone
   subset: --count random builds, each changes exactly --flags-per-build options
-  random: --count random builds; the number of changed options k is drawn with weight
-          1/(k+1) (k = 0..all), as in llama/llama_gpu_bench-random.py "random", so small
-          changes are common but large ones still occur
+  random: --count unique random builds; the number of changed options k is drawn with weight
+          1/(k+1) (k = 2..all by default, --min-flags >= 2), as in llama/llama_gpu_bench-random.py
+          "random", so small changes are common but large ones still occur
 """
 
 import argparse
@@ -42,9 +42,11 @@ def valid(settings, rules):
 
 
 def execution_plan(options, device, cuda_arch=None, mode="sweep", count=DEFAULT_COUNT,
-                   flag_count=DEFAULT_FLAGS_PER_BUILD, min_flags=0):
+                   flag_count=DEFAULT_FLAGS_PER_BUILD, min_flags=2):
     if count < 0 or flag_count < 1:
         raise ValueError("count must be non-negative and flags-per-build must be positive")
+    if mode == "random" and min_flags < 2:
+        raise ValueError("min_flags must be at least 2")
     if mode in {"subset", "random"} and count == 0:
         return []
     rng = random.Random(SEED)
@@ -92,20 +94,24 @@ def execution_plan(options, device, cuda_arch=None, mode="sweep", count=DEFAULT_
                 if len(groups) == count * 10 + 100:
                     break
     elif mode == "random":
-        # Harmonic toggle count (llama "harmonic-toggle-count-v1"); invalid draws are redrawn.
+        if len(candidates) < min_flags:
+            raise ValueError(f"Only {len(candidates)} selectable options (need at least {min_flags})")
+        # Harmonic toggle count (llama "harmonic-toggle-count-unique-v1"); invalid or duplicate draws are redrawn.
         counts = range(min_flags, len(candidates) + 1)
         weights = [1 / (k + 1) for k in counts]
-        groups = []
+        groups, seen = [], set()
         for _ in range(count):
             for _attempt in range(10_000):
                 chosen = sorted(rng.sample(candidates, rng.choices(counts, weights=weights)[0]))
                 group = tuple((candidate, rng.choice(alternatives(candidate))) for candidate in chosen)
                 config = configuration(group)
-                if valid(config["cmake"] | config["compiler_flags"] | config.get("cuda_flags", {}), rules):
+                key = json.dumps(config, sort_keys=True)
+                if key not in seen and valid(config["cmake"] | config["compiler_flags"] | config.get("cuda_flags", {}), rules):
+                    seen.add(key)
                     groups.append(group)
                     break
             else:
-                raise ValueError("Could not draw a valid configuration after 10000 attempts")
+                raise ValueError("Could not draw a unique valid configuration after 10000 attempts")
     else:
         raise ValueError(f"Unknown mode: {mode}")
     plan = []
@@ -215,8 +221,8 @@ def main():
     randomized = commands.add_parser("random", parents=[common],
                                      help="Random number of changed options, favoring small counts")
     randomized.add_argument("--count", type=int, default=DEFAULT_COUNT)
-    randomized.add_argument("--min-flags", type=int, default=0,
-                            help="smallest number of changed options (1 = never redraw the baseline)")
+    randomized.add_argument("--min-flags", type=int, default=2,
+                            help="smallest number of changed options (default 2; must be at least 2)")
     args = parser.parse_args()
     if (args.device == "cuda") != (args.cuda_arch is not None):
         parser.error("--cuda-arch is required for CUDA and only accepted with CUDA")
@@ -227,6 +233,8 @@ def main():
         parser.error("--cuda-compiler clang needs --device cuda and --cccl <CCCL source tree>")
     if args.mode in {"subset", "random"} and args.count < 0:
         parser.error("--count must be non-negative")
+    if args.mode == "random" and args.min_flags < 2:
+        parser.error("--min-flags must be at least 2")
     if args.no_profile:
         args.skip_cpu_perf = args.skip_hpcstruct = True
     if args.warmup < 0:
@@ -253,7 +261,7 @@ def main():
     try:
         plan = execution_plan(options, args.device, args.cuda_arch, args.mode,
                               getattr(args, "count", 0), getattr(args, "flags_per_build", 1),
-                              getattr(args, "min_flags", 0))
+                              getattr(args, "min_flags", 2))
     except ValueError as error:
         parser.error(str(error))
     # Each mode has its own run list; a saved plan includes future executions too.
@@ -292,7 +300,7 @@ def main():
                             "hpcstruct": args.device == "cuda" and not args.skip_hpcstruct},
                 "build_dir": str(build)}
     if args.mode == "random":
-        settings["sampling"] = "harmonic-toggle-count-v1"
+        settings["sampling"] = "harmonic-toggle-count-unique-v1"
         if args.min_flags:
             settings["min_flags"] = args.min_flags
     if args.cuda_compiler == "clang":   # only added when used, so older settings files still match

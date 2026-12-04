@@ -8,7 +8,7 @@
 #   total  sweep + random measurements wanted (e.g. 120): random count = total - sweep size
 #   test   only one baseline build + benchmark (smoke test), results in <hw>-gpu-test
 # Steps: 1. sweep (baseline + each option alone)  2. random (harmonic toggle sampler, seed 20261021,
-#   --min-flags 1)  3. baseline x2 (drift check). Every configuration builds QUDA and MILC from scratch.
+#   >= 2 flags)  3. baseline x2 (drift check). Every configuration builds QUDA and MILC from scratch.
 # Benchmark: su3_rhmd_hisq on a thermalized 16^4 lattice, 1 trajectory of 10 MD steps, 1 warmup run
 # (QUDA autotuning) + 3 measured runs. Resumable: resubmit the same command after the 24 h limit;
 # finished steps are skipped. Results: /scratch/users/$USER/milc-gpu/results/<hw>-gpu-{sweep,random,baseline}.
@@ -85,7 +85,7 @@ for step in sweep random; do
     D=$R/$HW-gpu-$step; ARGS=()
     if [ $step = random ]; then
         COUNT=$(( TOTAL - $(dry sweep $TMP/dry0) )); [ $COUNT -gt 0 ] || continue
-        ARGS=(--count $COUNT --min-flags 1)
+        ARGS=(--count $COUNT)
     fi
     N=$(dry $step $D "${ARGS[@]}")
     echo "=== $step: $N configurations, $(records $D/$step-executions.json) recorded $(date)"

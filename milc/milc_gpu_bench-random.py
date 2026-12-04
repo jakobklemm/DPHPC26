@@ -94,11 +94,17 @@ def sweep_configurations(options):
             yield {"phase": "sweep", "config": config}
 
 
-def random_configurations(options, count, min_flags):
+def random_configurations(options, count, min_flags=2):
+    if count < 0:
+        raise ValueError("count must be non-negative")
+    if min_flags < 2:
+        raise ValueError("min_flags must be at least 2")
     rng = random.Random(SEED)
     base, candidates = space(options)
-    counts = range(len(candidates) + 1)
-    weights = [1 / (k + 1) if k >= min_flags else 0 for k in counts]
+    if count > 0 and len(candidates) < min_flags:
+        raise ValueError(f"Only {len(candidates)} selectable options (need at least {min_flags})")
+    counts = range(min_flags, len(candidates) + 1)
+    weights = [1 / (k + 1) for k in counts]
     seen = set()
     for _ in range(count):
         for _attempt in range(10_000):
@@ -125,7 +131,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("mode", choices=("sweep", "random"))
     p.add_argument("--count", type=positive_int, default=DEFAULT_COUNT, help="random mode only")
-    p.add_argument("--min-flags", type=int, default=0, help="random mode: at least this many changes")
+    p.add_argument("--min-flags", type=int, default=2,
+                   help="random mode: at least this many changes (default 2; must be at least 2)")
     p.add_argument("--flags-file", type=Path, default=ROOT / "flags-1080ti-clang.json")
     p.add_argument("--arch", required=True, help="e.g. sm_61")
     p.add_argument("--lattice", type=int, default=16, help="L of the L^4 lattice")
@@ -142,6 +149,8 @@ def main():
                    help="record entries with this option value as skipped instead of running them (budget); "
                         "the plan itself does not change")
     args = p.parse_args()
+    if args.mode == "random" and args.min_flags < 2:
+        p.error("--min-flags must be at least 2")
     results = args.results_dir.resolve()
     architecture, features = cpu_info()
     options = filter_catalog(json.loads(args.flags_file.read_text()), architecture, features)
@@ -168,7 +177,7 @@ def main():
                 "steps": args.steps, "warmup": args.warmup, "repetitions": args.repetitions,
                 "workers": args.workers, "inputs": (ROOT / "inputs_bench.template").read_text(),
                 "sampling": "harmonic-toggle-count-unique-v1" if args.mode == "random" else "harmonic-toggle-count-v1",
-                "min_flags": args.min_flags, "seed": SEED,
+                "min_flags": args.min_flags if args.mode == "random" else 0, "seed": SEED,
                 "options": options}
     settings_file = results / f"{args.mode}-settings.json"
     if settings_file.exists() and json.loads(settings_file.read_text()) != settings:

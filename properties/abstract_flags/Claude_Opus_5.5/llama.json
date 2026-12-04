@@ -1,0 +1,273 @@
+{
+  "application": "llama.cpp",
+  "source": "https://github.com/ggml-org/llama.cpp at commit 922f53ed33365630999867c218fefef9a3d9fd22",
+  "backend": {
+    "execution_backend": {
+      "values": {
+        "cuda": {
+          "GGML_CUDA": "ON"
+        },
+        "vulkan": {
+          "GGML_VULKAN": "ON"
+        },
+        "cpu": {
+          "GGML_CUDA": [
+            "OFF",
+            "default"
+          ],
+          "GGML_VULKAN": [
+            "OFF",
+            "default"
+          ]
+        }
+      },
+      "evidence": "ggml/CMakeLists.txt:199,224 and ggml/src/CMakeLists.txt:487,601,609: GGML_CUDA (default OFF) and GGML_VULKAN (default OFF) add the CUDA or Vulkan backend, to which the model layers are offloaded; without either only the CPU backend is built."
+    }
+  },
+  "kernels": {
+    "hand_tuned_simd_kernels": {
+      "requires": {
+        "GGML_CUDA": [
+          "OFF",
+          "default"
+        ],
+        "GGML_VULKAN": [
+          "OFF",
+          "default"
+        ]
+      },
+      "values": {
+        "off": {
+          "cpu_arch": "x86",
+          "GGML_NATIVE": "OFF",
+          "-march": "default",
+          "GGML_SSE42": "OFF",
+          "GGML_AVX": "OFF",
+          "GGML_AVX2": "OFF",
+          "GGML_FMA": "OFF",
+          "GGML_F16C": "OFF",
+          "GGML_AVX_VNNI": [
+            "OFF",
+            "default"
+          ],
+          "GGML_AVX512": [
+            "OFF",
+            "default"
+          ],
+          "GGML_AVX512_VBMI": [
+            "OFF",
+            "default"
+          ],
+          "GGML_AVX512_VNNI": [
+            "OFF",
+            "default"
+          ],
+          "GGML_AVX512_BF16": [
+            "OFF",
+            "default"
+          ]
+        },
+        "on": {}
+      },
+      "evidence": "ggml/src/ggml-cpu/arch/x86/quants.c:28-276 (and arch/arm/quants.c) implement the quantized dot products that dominate inference with intrinsics guarded by __SSSE3__/__AVX__/__AVX2__/__AVX512F__ (NEON always on Arm); only an x86 build with GGML_NATIVE=OFF, all instruction set switches OFF (ggml/src/ggml-cpu/CMakeLists.txt:346-394) and the baseline SSE2 target falls back to the scalar loops."
+    }
+  },
+  "parallelism": {
+    "cpu_multithreading": {
+      "requires": {
+        "GGML_CUDA": [
+          "OFF",
+          "default"
+        ],
+        "GGML_VULKAN": [
+          "OFF",
+          "default"
+        ]
+      },
+      "values": {
+        "openmp": {
+          "GGML_OPENMP": [
+            "ON",
+            "default"
+          ]
+        },
+        "internal_pool": {
+          "GGML_OPENMP": "OFF"
+        }
+      },
+      "evidence": "ggml/CMakeLists.txt:248 GGML_OPENMP defaults ON and ggml/src/CMakeLists.txt:339-351 defines GGML_USE_OPENMP; without it ggml/src/ggml-cpu/ggml-cpu.c:3185,3379 runs the graph on ggml's own pthread threadpool."
+    }
+  },
+  "precision": {
+    "floating_point_precision": {
+      "requires": {
+        "GGML_VULKAN": "ON"
+      },
+      "values": {
+        "fp32": {
+          "GGML_VK_DISABLE_F16": "1"
+        },
+        "mixed": {
+          "GGML_VK_DISABLE_F16": [
+            "0",
+            "default"
+          ]
+        }
+      },
+      "evidence": "ggml/src/ggml-vulkan/ggml-vulkan.cpp:4294-4296 sets device->fp16=false when GGML_VK_DISABLE_F16 is set, which selects fp32 shaders and fp32 accumulation (e.g. :6056-6065, :8179); otherwise matmul and flash-attention shaders use fp16 arithmetic (on devices with fp16 support)."
+    }
+  },
+  "simd_and_isa": {
+    "simd_isa_width": {
+      "requires": {
+        "GGML_CUDA": [
+          "OFF",
+          "default"
+        ],
+        "GGML_VULKAN": [
+          "OFF",
+          "default"
+        ]
+      },
+      "values": {
+        "native": [
+          {
+            "GGML_NATIVE": [
+              "ON",
+              "default"
+            ]
+          },
+          {
+            "-march": "-march=native"
+          },
+          {
+            "-mcpu": "-mcpu=native"
+          }
+        ],
+        "512bit": [
+          {
+            "cpu_arch": "x86",
+            "GGML_AVX512": "ON"
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_AVX512_VBMI": "ON"
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_AVX512_VNNI": "ON"
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_AVX512_BF16": "ON"
+          },
+          {
+            "cpu_arch": "x86",
+            "-march": "-march=x86-64-v4"
+          }
+        ],
+        "scalable": {
+          "cpu_arch": "arm",
+          "-mcpu": "-mcpu=generic+dotprod+fp16+i8mm+sve"
+        },
+        "256bit": [
+          {
+            "cpu_arch": "x86",
+            "GGML_AVX2": [
+              "ON",
+              "default"
+            ]
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_AVX": [
+              "ON",
+              "default"
+            ]
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_FMA": [
+              "ON",
+              "default"
+            ]
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_F16C": [
+              "ON",
+              "default"
+            ]
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_AVX_VNNI": "ON"
+          },
+          {
+            "cpu_arch": "x86",
+            "-march": "-march=x86-64-v3"
+          }
+        ],
+        "128bit": [
+          {
+            "cpu_arch": "arm"
+          },
+          {
+            "cpu_arch": "x86"
+          }
+        ]
+      },
+      "evidence": "ggml/src/ggml-cpu/CMakeLists.txt:127-207,346-347 add the native CPU target when GGML_NATIVE (default ON when not cross-compiling) and otherwise ggml/src/ggml-cpu/CMakeLists.txt:349-394 add -msse4.2/-mavx/-mavx2/-mfma/-mf16c/-mavx512* from switches that ggml/CMakeLists.txt:127-131,154-166 default to ON (SSE4.2..AVX2, FMA, F16C) only when GGML_NATIVE is OFF; the kernels (ggml-cpu/simd-mappings.h, arch/*/quants.c) select their paths from the compiler's __AVX512F__/__AVX2__/__ARM_FEATURE_SVE macros, so the -march/-mcpu target also widens them (clang: -mfma/-mf16c imply AVX, AVX512 extensions imply AVX512F)."
+    }
+  },
+  "build": {
+    "lto": {
+      "unless": [
+        {
+          "GGML_LTO": "ON",
+          "GGML_CUDA": "ON"
+        }
+      ],
+      "values": {
+        "off": [
+          {
+            "GGML_LTO": [
+              "OFF",
+              "default"
+            ]
+          },
+          {
+            "GGML_VULKAN": "ON"
+          }
+        ],
+        "thin": {
+          "GGML_LTO": "ON"
+        }
+      },
+      "evidence": "ggml/src/CMakeLists.txt:58-62 GGML_LTO (default OFF, ggml/CMakeLists.txt:124) sets CMAKE_INTERPROCEDURAL_OPTIMIZATION, which CMake implements with -flto=thin for clang; Vulkan shaders are SPIR-V that LTO does not touch, and whether CMake applies device LTO (-dlto) to the CUDA kernels depends on the CMake version, not on the source."
+    }
+  },
+  "unmapped": {
+    "GGML_CUDA_FORCE_MMQ": "selects the quantized MMQ matmul kernels instead of cuBLAS for all batch sizes (ggml/src/ggml-cuda/CMakeLists.txt:139); a kernel choice that no abstract flag covers.",
+    "GGML_CUDA_FORCE_CUBLAS": "selects cuBLAS instead of the MMQ kernels (ggml/src/ggml-cuda/CMakeLists.txt:143); a kernel/library choice that no abstract flag covers.",
+    "GGML_CUDA_NO_VMM": "disables CUDA virtual memory management for the memory pool (ggml/src/ggml-cuda/CMakeLists.txt:147); memory allocation strategy is not an abstract flag.",
+    "GGML_CUDA_FA": "compiles the CUDA FlashAttention kernels (GGML_CUDA_NO_FA when OFF); an algorithm/kernel choice not covered by the schema.",
+    "GGML_CUDA_FA_ALL_QUANTS": "compiles FlashAttention kernels for all K/V quantization combinations (ggml/cmake/common.cmake:65); affects which data formats have a kernel, not a schema mechanism.",
+    "GGML_CUDA_GRAPHS": "uses CUDA graphs to reduce kernel launch overhead (ggml/src/ggml-cuda/CMakeLists.txt:135); no abstract flag for launch batching.",
+    "GGML_VK_DISABLE_COOPMAT": "disables cooperative-matrix (tensor core) shaders (ggml-vulkan.cpp:4089,4990); a kernel choice not covered by the schema.",
+    "GGML_VK_DISABLE_FUSION": "disables operator fusion in the Vulkan backend (ggml-vulkan.cpp:4930); kernel fusion is not an abstract flag.",
+    "GGML_VK_DISABLE_GRAPH_OPTIMIZE": "disables reordering of the compute graph (ggml-vulkan.cpp:4051-4052); no abstract flag for graph scheduling.",
+    "GGML_VK_DISABLE_MMVQ": "disables the integer-dot mat-vec shaders with quantized activations (ggml-vulkan.cpp:4941); a kernel choice, quantized data format rather than floating point precision.",
+    "GGML_VK_FORCE_MMVQ": "forces the integer-dot mat-vec shaders (ggml-vulkan.cpp:4943); a kernel choice not covered by the schema.",
+    "GGML_VK_DISABLE_MULTI_ADD": "disables the fused multi-add shader (ggml-vulkan.cpp:4537); kernel fusion is not an abstract flag.",
+    "GGML_VK_DISABLE_DESCRIPTOR_REUSE": "disables reuse of descriptor sets (ggml-vulkan.cpp:4932); Vulkan API overhead, no abstract flag.",
+    "GGML_VK_DISABLE_ASYNC": "disables asynchronous transfer queue use (ggml-vulkan.cpp:4209); no abstract flag for host-device transfer overlap.",
+    "GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM": "avoids host-visible device memory (ggml-vulkan.cpp:4045-4046); memory placement is not an abstract flag.",
+    "GGML_VK_SERIALIZE_SUBMISSIONS": "waits for each command submission to finish (ggml-vulkan.cpp:4928); a debugging/synchronization switch with no abstract flag.",
+    "GGML_VK_ALLOW_GRAPHICS_QUEUE": "allows using a graphics queue for compute (ggml-vulkan.cpp:4312); queue selection is not an abstract flag.",
+    "GGML_LLAMAFILE": "replaces ggml's matmul with the llamafile tinyBLAS sgemm (ggml/src/ggml-cpu/CMakeLists.txt:84-89, default ON from CMakeLists.txt:166-167); both paths are hand-written SIMD, so it is an alternative kernel implementation, not a schema mechanism.",
+    "GGML_CPU_REPACK": "repacks quantized weights at load time into interleaved layouts with dedicated GEMM kernels (ggml/src/ggml-cpu/CMakeLists.txt:626-627); data layout/kernel choice with no abstract flag.",
+    "GGML_CPU_KLEIDIAI": "uses the third-party Arm KleidiAI micro-kernels for matmul (ggml/src/ggml-cpu/CMakeLists.txt:630); an external kernel library choice with no abstract flag.",
+    "GGML_BMI2": "adds -mbmi2 (bit manipulation instructions), which does not change the SIMD width or whether the SIMD kernels are used."
+  }
+}

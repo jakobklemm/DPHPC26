@@ -31,7 +31,7 @@ run() {   # run <results-subdir> <mode> [args]
 }
 if [ "$1" = chain ]; then
     run 5060ti-clang-sweep sweep; rc1=$?
-    run 5060ti-clang-random random --count $2 --min-flags 1; rc2=$?
+    run 5060ti-clang-random random --count $2; rc2=$?
     echo "chain done $(date): sweep exit $rc1, random exit $rc2"; rc=$(( rc1 || rc2 ))
 else
     run "$@"; rc=$?

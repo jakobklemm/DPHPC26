@@ -1,0 +1,121 @@
+{
+  "schema_version": "3.0",
+  "description": "Abstract build flags: mechanisms that mean the same in every HPC application, so that a performance effect learned on one application transfers to another. Each flag has a description (what mechanism it is, what belongs to it and what does not) and its allowed values with their meaning. The flags are deliberately few and coarse: only mechanisms that most HPC applications have, because a flag that only one application sets cannot transfer and only adds noise to the model. Options that control other mechanisms go to \"unmapped\". Map an application option onto a flag only when the option controls that mechanism; the description decides, not the option's name. host_compiler and device_compiler hold the effects of compiler flags: the compiler flags themselves (-O, -flto, -ffast-math, -Xptxas ...) are read by generic rules in ml/concepts.py; an application option belongs there only when its effect is to add such a compiler flag.",
+  "categories": {
+    "backend": {
+      "execution_backend": {
+        "description": "Where the main computation runs, as the build chooses it (the backend switch). Not switches that move single parts of the computation to or from the GPU.",
+        "values": {
+          "cpu": "host CPU only",
+          "cuda": "NVIDIA GPU through CUDA",
+          "hip": "AMD GPU through HIP/ROCm",
+          "sycl": "a SYCL device",
+          "metal": "Apple GPU through Metal",
+          "vulkan": "a GPU through Vulkan compute shaders"
+        }
+      },
+      "gpu_arch_codegen": {
+        "description": "What device code the binary contains for the GPU architecture it is built for. Whether that architecture matches the GPU is hardware, not this flag. For a list of several architectures: what the binary contains for each of them; when that depends on the GPU or the toolkit version (e.g. CMake \"native\" or a built-in default list), no value.",
+        "values": {
+          "fatbin": "machine code for the real architecture and PTX/IR for JIT (e.g. a CMake CUDA architecture without -real/-virtual suffix)",
+          "native_sass": "only machine code for the real architecture (e.g. 120-real)",
+          "ptx_virtual": "only PTX/IR, compiled by the driver when the program starts (e.g. 120-virtual)"
+        }
+      }
+    },
+    "kernels": {
+      "hand_tuned_simd_kernels": {
+        "description": "Whether the application's own hand-written CPU SIMD code (intrinsics, a SIMD abstraction layer, inline assembly) is compiled and used for hot loops, as opposed to plain code left to the compiler. Which instruction set width those kernels use is simd_isa_width.",
+        "values": {
+          "on": "the main hot loop (the kernel that dominates the run time) uses hand-written SIMD code",
+          "off": "the main hot loop runs plain code (compiler auto-vectorization or scalar), even if minor routines still use SIMD"
+        }
+      }
+    },
+    "parallelism": {
+      "cpu_multithreading": {
+        "description": "How the CPU part of the computation uses several cores within one process (not MPI).",
+        "values": {
+          "openmp": "OpenMP",
+          "internal_pool": "the application's own thread pool (std::thread, pthreads)",
+          "single_thread": "no threading (serial backend)"
+        }
+      }
+    },
+    "precision": {
+      "floating_point_precision": {
+        "description": "Precision of the main floating point state and arithmetic. Not the format of stored or quantized data such as model weights.",
+        "values": {
+          "fp64": "all main computation in double precision",
+          "fp32": "all main computation in single precision",
+          "mixed": "parts of the main computation in different precisions (e.g. fields in double and particles in single, or the reverse; a double solver with single or half inner iterations; fp16 arithmetic in some kernels)",
+          "half": "main arithmetic in a 16-bit format (fp16 or bfloat16)"
+        }
+      }
+    },
+    "simd_and_isa": {
+      "simd_isa_width": {
+        "description": "Widest SIMD instruction set the application's own vectorized code (hand-written kernels, SIMD abstraction layers) is built for. Decided by the application's instruction set options; where that code follows the compiler target instead, by the target flags (-march, -mcpu) together with the option that enables the code.",
+        "values": {
+          "none": "no SIMD code (scalar)",
+          "128bit": "128-bit: SSE2 to SSE4.x, 128-bit AVX2 variants, Arm NEON/ASIMD",
+          "256bit": "256-bit: AVX or AVX2",
+          "512bit": "AVX-512",
+          "scalable": "Arm SVE/SVE2",
+          "native": "the build machine's instruction sets; the width is not known from the build options"
+        }
+      }
+    },
+    "build": {
+      "lto": {
+        "description": "Link-time (interprocedural) optimization across translation units, from an application option (CMake INTERPROCEDURAL_OPTIMIZATION, an option that adds -flto, device LTO with nvcc -dlto). In a GPU build, map the LTO the option gives to the code that dominates the run time (device LTO for GPU kernels). The compiler flag -flto is used directly.",
+        "values": {
+          "off": "no LTO",
+          "thin": "ThinLTO (-flto=thin; CMake IPO with clang 3.9 or newer, whose CMake module adds -flto=thin)",
+          "full": "full LTO (-flto, -flto=full, CMake IPO with gcc, nvcc device LTO -dlto)"
+        }
+      },
+      "shared_linking": {
+        "description": "The application's own libraries built as shared libraries or static.",
+        "values": {
+          "on": "shared libraries",
+          "off": "static libraries"
+        }
+      }
+    },
+    "host_compiler": {
+      "fast_math": {
+        "description": "Host fast math (-ffast-math): an application option whose effect is to add it to the host compilation.",
+        "values": {
+          "off": "IEEE-conforming math",
+          "on": "-ffast-math"
+        }
+      },
+      "math_errno": {
+        "description": "Whether math functions set errno (-fmath-errno / -fno-math-errno), when an application option sets it.",
+        "values": {
+          "on": "errno set (slower math calls)",
+          "off": "-fno-math-errno"
+        }
+      }
+    },
+    "device_compiler": {
+      "device_opt_level": {
+        "description": "Optimization level of the device code generator (ptxas -O, clang CUDA -O), when an application option sets it.",
+        "values": {
+          "O3": "-O3",
+          "O2": "-O2",
+          "O1": "-O1"
+        }
+      },
+      "device_fast_math": {
+        "description": "Device fast math (--use_fast_math: approximate intrinsics, denormals flushed, approximate division and square root): an application option whose effect is to add it, or part of it such as -ftz=true, to the device compilation.",
+        "values": {
+          "off": "IEEE-conforming device math",
+          "on": "fast device math"
+        }
+      }
+    }
+  },
+  "invalid_combinations": []
+}

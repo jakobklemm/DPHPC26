@@ -10,7 +10,7 @@
 # Usage: sbatch -t HH:MM:SS campaign_gpu.sbatch <random-count> [random-results-name] [random runner args...]
 #   e.g. resume with fewer entries, without the 2.3 h cuda no-inline builds (budget, 2026-11-29):
 #   campaign_gpu.sbatch 50 1080ti-gpu-random60 --skip-config cuda:-finline-functions=-fno-inline-functions
-#   1. sweep  2. random <count> --min-flags 1  3. baseline x2 (drift check; reuses the baseline QUDA)
+#   1. sweep  2. random <count> (>= 2 flags)  3. baseline x2 (drift check; reuses the baseline QUDA)
 # QUDA builds (~30 min on 2 cores) are cached per QUDA configuration in $M/quda-cache and reused.
 # Resumable: resubmit the same command (the cluster caps jobs at 24 h). A finished sweep is skipped.
 # Catalog rules added after the sweep ran (it still has those configurations, recorded as failed):
@@ -33,7 +33,7 @@ echo "=== sweep $(date)"
 python3 milc_gpu_bench-random.py sweep "${COMMON[@]}" --results-dir $R/1080ti-gpu-sweep \
     | grep --line-buffered -E "^(sweep|Execution|Retrying|Results|Failed|# reusing)"
 echo "=== random $(date)"
-python3 milc_gpu_bench-random.py random --count $COUNT --min-flags 1 "${COMMON[@]}" --results-dir $R/$RNAME "${EXTRA[@]}" \
+python3 milc_gpu_bench-random.py random --count $COUNT "${COMMON[@]}" --results-dir $R/$RNAME "${EXTRA[@]}" \
     | grep --line-buffered -E "^(random|Execution|Retrying|Skipping|Results|Failed|# reusing)"
 echo "=== baseline end $(date)"
 mkdir -p $R/1080ti-gpu-baseline

@@ -1,0 +1,102 @@
+{
+  "application": "milc",
+  "source": "milc_qcd (github.com/milc-qcd/milc_qcd) at commit 551dc47950876bda2ff784dde86eff0d861b6997, with QUDA (github.com/lattice/quda) at commit af7e15080e247795ef076b6d9284478755a9a683",
+  "backend": {
+    "execution_backend": {
+      "values": {
+        "cuda": {"WANTQUDA": "ON", "GPU_FN_CG": "ON", "QUDA_TARGET_TYPE": ["CUDA", "default"]},
+        "cpu": {"WANTQUDA": ["OFF", "default"]}
+      },
+      "evidence": "CMakeLists.txt:207 WANTQUDA links QUDA (target type CUDA by default, quda CMakeLists.txt:74-83) and GPU_FN_CG defines USE_CG_GPU, which template_combos.cmake:425-428 uses to replace the CPU CG/dslash with the QUDA solvers that dominate the HMC run time; without WANTQUDA the MILC CPU CG (congrad_fn_milc_cpu, dslash_fn_dblstore) is built."
+    },
+    "gpu_arch_codegen": {
+      "requires": {"WANTQUDA": "ON"},
+      "unless": [{"gpu_compiler": "clang"}],
+      "values": {
+        "native_sass": {"QUDA_GPU_ARCH_SUFFIX": "real"},
+        "ptx_virtual": {"QUDA_GPU_ARCH_SUFFIX": "virtual"},
+        "fatbin": {"QUDA_GPU_ARCH_SUFFIX": "default"}
+      },
+      "evidence": "quda lib/targets/cuda/target_cuda.cmake:20-23,127-133 sets CUDA_ARCHITECTURES of the quda library (all device code) to <cc>-<suffix>, or plain <cc> when the suffix is empty (the default; the build type defaults to DEVEL, so the RELEASE override at :124-126 does not apply); with clang as CUDA compiler CMake ignores the -real/-virtual distinction and what is embedded depends on the clang driver, so no value."
+    }
+  },
+  "kernels": {
+    "hand_tuned_simd_kernels": {
+      "requires": {"WANTQUDA": ["OFF", "default"]},
+      "values": {
+        "on": {"INLINE_SSE_GLOBAL": "ON"},
+        "off": {"INLINE_SSE_GLOBAL": ["OFF", "default"]}
+      },
+      "evidence": "include/su3.h:455-526: SSE_GLOBAL_INLINE (from INLINE_SSE_GLOBAL, CMakeLists.txt:369-374, default OFF) replaces mult_su3_mat_vec_sum_4dir, mult_su3_mat_vec etc., used by the CPU dslash generic_ks/dslash_fn_dblstore.c:213-237, with the inline SSE assembly macros of sse/ or sse2/include; INLINE_SSE alone only includes the macros, which no application code calls."
+    }
+  },
+  "parallelism": {
+    "cpu_multithreading": {
+      "values": {
+        "openmp": {"OMP": "ON"},
+        "single_thread": {"OMP": ["OFF", "default"]}
+      },
+      "evidence": "CMakeLists.txt:444-448 OMP (default OFF) defines OMP and links OpenMP, which turns the FORALLSITES_OMP site loops of include/openmp_defs.h (used in dslash_fn_dblstore.c, d_congrad5_fn_milc.c, ks_multicg_offset.c and the host-side MILC code of GPU builds) into omp parallel for loops."
+    }
+  },
+  "precision": {
+    "floating_point_precision": {
+      "values": {
+        "mixed": {"WANTQUDA": "ON"},
+        "fp32": {"PRECISION": "1"},
+        "fp64": {"PRECISION": ["2", "default"]}
+      },
+      "evidence": "CMakeLists.txt:13,474 PRECISION (default 2) sets MILC_PRECISION for all CPU code; with QUDA, CMakeLists.txt:493-497 defines HALF_MIXED or MAX_MIXED, so generic_ks/ks_multicg_offset_quda.c:166-177 and d_congrad5_fn_quda.c:105-111 always request single or half sloppy solvers, and quda lib/milc_interface.cpp:1124-1129 forces a double outer precision for the multishift solver, i.e. mixed precision for every MIXED_PRECISION_GPU value."
+    }
+  },
+  "simd_and_isa": {
+    "simd_isa_width": {
+      "requires": {"WANTQUDA": ["OFF", "default"]},
+      "values": {
+        "128bit": {"INLINE_SSE_GLOBAL": "ON"},
+        "none": {"INLINE_SSE_GLOBAL": ["OFF", "default"]}
+      },
+      "evidence": "include/su3.h:455-464 the only hand-written SIMD code is the SSE/SSE2 inline assembly of sse/include and sse2/include (128-bit xmm, independent of -march), enabled for the hot loops only by SSE_GLOBAL_INLINE; otherwise the su3 routines are plain C."
+    }
+  },
+  "device_compiler": {
+    "device_fast_math": {
+      "requires": {"WANTQUDA": "ON"},
+      "values": {
+        "on": {"QUDA_FLUSH_DENORMALS": "ON"},
+        "off": {"QUDA_FLUSH_DENORMALS": ["OFF", "default"]}
+      },
+      "evidence": "quda lib/targets/cuda/target_cuda.cmake:339-348 QUDA_FLUSH_DENORMALS (default OFF, quda CMakeLists.txt:235) adds -ftz=true (clang: -fcuda-flush-denormals-to-zero) to all QUDA device compilation, otherwise -ftz=false; the approximate -prec-div/-prec-sqrt=false of :325-327 are added in every build."
+    }
+  },
+  "unmapped": {
+    "SUBDIR": "selects the application directory (single value ks_imp_rhmc); not a build mechanism",
+    "TARGET": "selects the executable su3_rhmd_hisq (single value); not a build mechanism",
+    "GPU_FL": "moves only the fermion link fattening to QUDA (USE_FL_GPU); offloading single parts is excluded from execution_backend and no other abstract flag fits",
+    "GPU_GF": "moves only the gauge force to QUDA (USE_GF_GPU); offloading single parts is excluded from execution_backend",
+    "GPU_FF": "moves only the fermion force to QUDA (USE_FF_GPU); offloading single parts is excluded from execution_backend",
+    "GPU_GA": "moves only the gauge action to QUDA (USE_GA_GPU); offloading single parts is excluded from execution_backend",
+    "MIXED_PRECISION_GPU": "chooses half (MAX_MIXED) or single (HALF_MIXED) sloppy precision of the QUDA solvers; both values give mixed precision, which floating_point_precision already assigns to every QUDA build",
+    "KS_MULTICG": "selects the multi-mass CG algorithm (offset, hybrid refinement, iterated single-mass, reverse order); solver algorithm choice is not an abstract flag",
+    "INLINE_C": "makes the plain C inline macros of libraries/include/inline_C.h available for selective use; inlining of library routines is not an abstract flag",
+    "INLINE_C_GLOBAL": "replaces su3 library calls by plain C inline macros (include/su3.h:528-611); inlining is not an abstract flag and the code is not hand-written SIMD",
+    "INLINE_SSE": "only includes the SSE inline macros (include/su3.h:455); no application code calls them selectively, so it changes no code path",
+    "QUDA_GPU_ARCH": "selects the GPU architecture the device code is compiled for; which architecture is targeted is hardware matching, not a mechanism of the schema",
+    "QUDA_MAX_MULTI_BLAS_N": "maximum tile size of QUDA's fused multi-BLAS kernels; kernel tiling is not an abstract flag",
+    "QUDA_BLAS_PREFETCH_TYPE": "selects the prefetch scheme of QUDA BLAS kernels; prefetching is not an abstract flag",
+    "QUDA_BLAS_UNROLL_STREAMING": "source-level unroll factor of QUDA streaming BLAS kernels; not a compiler flag and not an abstract flag",
+    "QUDA_BLAS_UNROLL_REDUCE": "source-level unroll factor of QUDA reduction BLAS kernels; not a compiler flag and not an abstract flag",
+    "QUDA_HETEROGENEOUS_ATOMIC": "uses heterogeneous (host-device) atomics for reduction completion; no abstract flag covers it",
+    "QUDA_LARGE_KERNEL_ARG": "allows large kernel arguments (and raises QUDA_MAX_MULTI_RHS); no abstract flag covers it",
+    "QUDA_VECTORIZE_SINGLE": "uses vector instructions in single-precision GPU device code; simd_isa_width and hand_tuned_simd_kernels describe CPU SIMD code only",
+    "LDG256": "selects 256-bit device loads and the corresponding field data order; a GPU memory layout choice not in the schema",
+    "QUDA_64BIT_INDEXING": "uses 64-bit instead of 32-bit field indexing in QUDA accessors; no abstract flag covers it",
+    "QUDA_SHARED_MEMORY_SPILL": "lets QUDA kernels spill registers to shared memory; no abstract flag covers it",
+    "QUDA_OPENMP": "threads only QUDA's host-side kernels on CPU-resident fields (include/targets/generic/kernel_host.h), not the application's CPU computation, which is threaded by OMP; mapping it would mislabel builds whose MILC host code is serial",
+    "QUDA_FPMP_FLOATFLOAT": "emulates the double-precision parts of QUDA kernels with float-float arithmetic; QUDA builds are already mixed precision and the emulation format of the double parts is not a value of the schema",
+    "QUDA_FPMP_FLOATFLOAT_ACCURACY": "accuracy level of the float-float emulation; no abstract flag covers it",
+    "QUDA_DSLASH_DOUBLE_STORE": "stores a forward-shifted copy of the gauge field for simpler Dslash indexing; a data layout choice not in the schema",
+    "QUDA_DSLASH_PREFETCH_TYPE": "selects the Dslash prefetch scheme; prefetching is not an abstract flag",
+    "QUDA_DSLASH_PREFETCH_DISTANCE_STAGGERED": "prefetch distance of the staggered Dslash; prefetching is not an abstract flag"
+  }
+}

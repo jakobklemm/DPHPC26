@@ -1,0 +1,334 @@
+{
+  "application": "warpx",
+  "source": "BLAST-WarpX/warpx at commit 2bb8b5011038e16901afd7383e67a2ea1184ccb6, with AMReX at commit 64a828cfcb32adf20607ac8137ab9959ae6b9cb2 (pinned in dependencies.json)",
+  "backend": {
+    "execution_backend": {
+      "values": {
+        "cuda": {
+          "WarpX_COMPUTE": "CUDA"
+        },
+        "hip": {
+          "WarpX_COMPUTE": "HIP"
+        },
+        "cpu": {
+          "WarpX_COMPUTE": [
+            "OMP",
+            "NOACC",
+            "default"
+          ]
+        }
+      },
+      "evidence": "warpx CMakeLists.txt:128-129 (default OMP) and cmake/dependencies/AMReX.cmake:48-57 set AMReX_GPU_BACKEND to CUDA/HIP for those values and NONE for OMP/NOACC, so all AMReX ParallelFor kernels run on the selected device"
+    },
+    "gpu_arch_codegen": {
+      "requires": {
+        "WarpX_COMPUTE": [
+          "CUDA",
+          "HIP"
+        ]
+      },
+      "values": {
+        "native_sass": [
+          {
+            "WarpX_COMPUTE": "CUDA",
+            "gpu_compiler": "default",
+            "CMAKE_CUDA_ARCHITECTURES": [
+              "121-real",
+              "121a-real",
+              "120-real",
+              "120a-real",
+              "75-real",
+              "61-real"
+            ]
+          },
+          {
+            "WarpX_COMPUTE": "HIP",
+            "AMReX_AMD_ARCH": "gfx1030"
+          }
+        ],
+        "fatbin": {
+          "WarpX_COMPUTE": "CUDA",
+          "gpu_compiler": "default",
+          "WarpX_IPO": "ON",
+          "CMAKE_CUDA_ARCHITECTURES": [
+            "121-virtual",
+            "120-virtual",
+            "75-virtual",
+            "61-virtual"
+          ]
+        },
+        "ptx_virtual": {
+          "WarpX_COMPUTE": "CUDA",
+          "gpu_compiler": "default",
+          "WarpX_IPO": [
+            "OFF",
+            "default"
+          ],
+          "CMAKE_CUDA_ARCHITECTURES": [
+            "121-virtual",
+            "120-virtual",
+            "75-virtual",
+            "61-virtual"
+          ]
+        }
+      },
+      "evidence": "amrex Tools/CMake/AMReXCUDAArchs.cmake passes -real/-virtual values through unchanged and AMReXTargetHelpers.cmake:131-134 sets them as CUDA_ARCHITECTURES of every WarpX target; with WarpX_IPO=ON (cmake/dependencies/AMReX.cmake:160-167, AMReXTargetHelpers.cmake:136-146) the targets get INTERPROCEDURAL_OPTIMIZATION, for which CMake emits code=lto_NN at compile and sm_NN at the -dlto device link, so a -virtual architecture then also gets SASS; AMReX_AMD_ARCH becomes GPU_TARGETS/--offload-arch (AMReXParallelBackends.cmake:255-260), a single code object"
+    }
+  },
+  "kernels": {
+    "hand_tuned_simd_kernels": {
+      "requires": {
+        "WarpX_COMPUTE": [
+          "OMP",
+          "NOACC",
+          "default"
+        ]
+      },
+      "values": {
+        "off": {
+          "WarpX_SIMD": [
+            "OFF",
+            "ON",
+            "default"
+          ]
+        }
+      },
+      "evidence": "cmake/dependencies/AMReX.cmake:59 WarpX_SIMD only sets AMReX_SIMD, which links vir-simd and enables amrex::simd/ParallelForSIMD (AMReX_GpuLaunchFunctsSIMD.H), but no WarpX kernel uses them at this commit (only Source/Python/Config.cpp:142-174 reports the SIMD width), so the hot loops are plain code with either value"
+    }
+  },
+  "parallelism": {
+    "cpu_multithreading": {
+      "requires": {
+        "WarpX_COMPUTE": [
+          "OMP",
+          "NOACC",
+          "default"
+        ]
+      },
+      "values": {
+        "openmp": {
+          "WarpX_COMPUTE": [
+            "OMP",
+            "default"
+          ]
+        },
+        "single_thread": {
+          "WarpX_COMPUTE": "NOACC"
+        }
+      },
+      "evidence": "cmake/dependencies/AMReX.cmake:48-53 sets AMReX_OMP ON for OMP (the default, CMakeLists.txt:129) and OFF for NOACC; amrex AMReXParallelBackends.cmake:49-60 links OpenMP only with AMReX_OMP"
+    }
+  },
+  "precision": {
+    "floating_point_precision": {
+      "values": {
+        "fp64": {
+          "WarpX_PRECISION": [
+            "DOUBLE",
+            "default"
+          ],
+          "WarpX_PARTICLE_PRECISION": [
+            "DOUBLE",
+            "default"
+          ]
+        },
+        "fp32": {
+          "WarpX_PRECISION": "SINGLE",
+          "WarpX_PARTICLE_PRECISION": [
+            "SINGLE",
+            "default"
+          ]
+        },
+        "mixed": [
+          {
+            "WarpX_PRECISION": [
+              "DOUBLE",
+              "default"
+            ],
+            "WarpX_PARTICLE_PRECISION": "SINGLE"
+          },
+          {
+            "WarpX_PRECISION": "SINGLE",
+            "WarpX_PARTICLE_PRECISION": "DOUBLE"
+          }
+        ]
+      },
+      "evidence": "CMakeLists.txt:107-115 WarpX_PRECISION (default DOUBLE) sets the field/mesh precision and WarpX_PARTICLE_PRECISION defaults to WarpX_PRECISION; cmake/dependencies/AMReX.cmake:101-111 map them to AMReX_PRECISION (amrex::Real) and AMReX_PARTICLES_PRECISION (ParticleReal)"
+    }
+  },
+  "simd_and_isa": {
+    "simd_isa_width": {
+      "requires": {
+        "WarpX_COMPUTE": [
+          "OMP",
+          "NOACC",
+          "default"
+        ]
+      },
+      "values": {
+        "none": {
+          "WarpX_SIMD": [
+            "OFF",
+            "ON",
+            "default"
+          ]
+        }
+      },
+      "evidence": "cmake/dependencies/AMReX.cmake:59 WarpX_SIMD only makes the vir-simd layer (amrex::simd) available; no WarpX computation uses it at this commit (grep of Source finds only Python/Config.cpp), so the application runs no SIMD-layer code regardless of the option"
+    }
+  },
+  "build": {
+    "lto": {
+      "values": {
+        "off": {
+          "WarpX_IPO": [
+            "OFF",
+            "default"
+          ]
+        },
+        "thin": {
+          "WarpX_IPO": "ON",
+          "WarpX_COMPUTE": [
+            "OMP",
+            "NOACC",
+            "default"
+          ]
+        },
+        "full": {
+          "WarpX_IPO": "ON",
+          "WarpX_COMPUTE": "CUDA",
+          "gpu_compiler": "default"
+        }
+      },
+      "evidence": "CMakeLists.txt:145-154 WarpX_IPO defaults OFF and CMakeLists.txt:518-520 sets INTERPROCEDURAL_OPTIMIZATION on all WarpX targets (AMReX_IPO too, AMReX.cmake:159), which is -flto=thin with clang on CPU; for CUDA AMReX.cmake:129-131,160-167 turn on AMReX_GPU_RDC and AMReX_CUDA_LTO, i.e. nvcc device LTO (-dlto, AMReXCUDAOptions.cmake:38-72) for the kernels; clang CUDA and HIP get no value because device LTO is nvcc-only and the HIP device effect is not decided by the source"
+    },
+    "shared_linking": {
+      "values": {
+        "on": {
+          "BUILD_SHARED_LIBS": "ON"
+        },
+        "off": {
+          "BUILD_SHARED_LIBS": [
+            "OFF",
+            "default"
+          ]
+        }
+      },
+      "evidence": "CMakeLists.txt:276,298 add_library(ablastr_/lib_) without a type follow BUILD_SHARED_LIBS (static when unset), and cmake/dependencies/AMReX.cmake:152-157 builds AMReX shared when WarpX_LIB (forced ON by WarpX_APP) and BUILD_SHARED_LIBS"
+    }
+  },
+  "host_compiler": {
+    "fast_math": {
+      "values": {
+        "on": {
+          "WarpX_FASTMATH": "ON",
+          "WarpX_COMPUTE": [
+            "OMP",
+            "NOACC",
+            "default",
+            "HIP"
+          ]
+        },
+        "off": [
+          {
+            "WarpX_FASTMATH": [
+              "OFF",
+              "default"
+            ]
+          },
+          {
+            "WarpX_COMPUTE": "CUDA"
+          }
+        ]
+      },
+      "evidence": "CMakeLists.txt:283,322 link AMReX::Flags_FASTMATH (and AMReX.cmake:61-62 AMReX_FASTMATH) when WarpX_FASTMATH, which adds -ffast-math only for CXX sources (amrex AMReXFlagsTargets.cmake:117-139); in CUDA builds every .cpp is compiled as CUDA (AMReXTargetHelpers.cmake:113-117), so the host side gets no -ffast-math there"
+    },
+    "math_errno": {
+      "values": {
+        "off": [
+          {
+            "AMReX_MATH_ERRNO": [
+              "OFF",
+              "default"
+            ]
+          },
+          {
+            "WarpX_FASTMATH": "ON",
+            "WarpX_COMPUTE": [
+              "OMP",
+              "NOACC",
+              "default",
+              "HIP"
+            ]
+          }
+        ],
+        "on": {
+          "AMReX_MATH_ERRNO": "ON"
+        }
+      },
+      "evidence": "amrex Tools/CMake/AMReXOptions.cmake:265 AMReX_MATH_ERRNO defaults OFF and Src/CMakeLists.txt:86-88 then links Flags_NO_MATH_ERRNO PUBLIC, adding -fno-math-errno (-Xcompiler=-fno-math-errno for nvcc) to Release builds of AMReX and WarpX (AMReXFlagsTargets.cmake:146-156); with WarpX_FASTMATH on host-compiled sources the -ffast-math also implies -fno-math-errno"
+    }
+  },
+  "device_compiler": {
+    "device_fast_math": {
+      "requires": {
+        "WarpX_COMPUTE": [
+          "CUDA",
+          "HIP"
+        ]
+      },
+      "values": {
+        "off": [
+          {
+            "WarpX_COMPUTE": "CUDA",
+            "gpu_compiler": "clang"
+          },
+          {
+            "WarpX_COMPUTE": "CUDA",
+            "AMReX_CUDA_FASTMATH": "OFF",
+            "WarpX_FASTMATH": [
+              "OFF",
+              "default"
+            ]
+          },
+          {
+            "WarpX_COMPUTE": "HIP",
+            "WarpX_FASTMATH": [
+              "OFF",
+              "default"
+            ]
+          }
+        ],
+        "on": [
+          {
+            "WarpX_COMPUTE": "CUDA",
+            "AMReX_CUDA_FASTMATH": [
+              "ON",
+              "default"
+            ]
+          },
+          {
+            "WarpX_COMPUTE": "CUDA",
+            "WarpX_FASTMATH": "ON"
+          },
+          {
+            "WarpX_COMPUTE": "HIP",
+            "WarpX_FASTMATH": "ON"
+          }
+        ]
+      },
+      "evidence": "amrex AMReXCUDAOptions.cmake:204 AMReX_CUDA_FASTMATH defaults ON and AMReXParallelBackends.cmake:145-147,203-205 add --use_fast_math PUBLIC for nvcc only ($<COMPILE_LANG_AND_ID:CUDA,NVIDIA>, line 89); WarpX_FASTMATH's Flags_FASTMATH also adds --use_fast_math for nvcc and -ffast-math for HIP (CXX/clang) sources (AMReXFlagsTargets.cmake:120-136), and neither adds anything for clang CUDA"
+    }
+  },
+  "unmapped": {
+    "AMReX_GPU_MAX_THREADS": "GPU block size (AMREX_GPU_MAX_THREADS launch bound); no abstract flag for thread-block size",
+    "AMReX_CUDA_MAXREGCOUNT": "sets nvcc -maxrregcount (register cap); no abstract flag for register limits",
+    "AMReX_GPU_MIN_BLOCKS": "adds a minimum-blocks launch bound and may lower the effective -maxrregcount (AMReXCUDAOptions.cmake:214-233); no abstract flag for occupancy/register limits",
+    "AMReX_FLATTEN_FOR": "adds the flatten attribute to ParallelFor loops (AMReX_Extension.H:152-155), a forced-inlining mechanism without an abstract flag",
+    "AMReX_ARRAY4_64BIT_INDEX": "selects 64-bit instead of 32-bit Array4 index arithmetic; no abstract flag for index width",
+    "ABLASTR_POSITION_INDEPENDENT_CODE": "builds ablastr (and AMReX via AMReX_PIC) as position-independent code; no abstract flag for PIC",
+    "WarpX_UNITY_BUILD": "compiles the WarpX library as a single unity translation unit, which is not link-time optimization and has no abstract flag",
+    "WarpX_EB": "compiles embedded-boundary support, a physics/geometry feature that changes what is simulated",
+    "WarpX_QED": "compiles QED physics via PICSAR, a physics feature that changes what is simulated"
+  }
+}

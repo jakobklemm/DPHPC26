@@ -1,0 +1,75 @@
+{
+  "application": "GROMACS 2026.4",
+  "source": "https://github.com/gromacs/gromacs at commit 6c69f720aa7378fddfee67f99d51aff21ccfb0a2",
+  "backend": {
+    "execution_backend": {
+      "values": {
+        "cuda": {"GMX_GPU": "CUDA"},
+        "cpu": {"GMX_GPU": ["OFF", "default"]}
+      },
+      "evidence": "CMakeLists.txt:241 GMX_GPU (default OFF) selects the GPU framework; CUDA (cmake/gmxManageCuda.cmake) builds the CUDA nonbonded/PME/bonded/update modules that run the main computation on the GPU, OFF gives a CPU-only build"
+    },
+    "gpu_arch_codegen": {
+      "requires": {"GMX_GPU": "CUDA"},
+      "values": {
+        "fatbin": {"CMAKE_CUDA_ARCHITECTURES": ["121", "120", "75"]}
+      },
+      "evidence": "cmake/gmxManageCuda.cmake:86 copies CMAKE_CUDA_ARCHITECTURES unchanged into GMX_CUDA_ARCHITECTURES, which src/gromacs/CMakeLists.txt:194 sets as the CUDA_ARCHITECTURES property; a single architecture without -real/-virtual suffix gives SASS plus PTX (the unset default is a toolkit-dependent auto list, so no value)"
+    }
+  },
+  "kernels": {
+    "hand_tuned_simd_kernels": {
+      "requires": {"GMX_GPU": ["OFF", "default"]},
+      "values": {
+        "off": [{"GMX_SIMD": "None"}, {"GMX_USE_SIMD_KERNELS": "OFF"}],
+        "on": {}
+      },
+      "evidence": "src/gromacs/nbnxm/nbnxm_simd.h:130 compiles the SIMD nonbonded (NBNxM 4xM/2xMM) kernels only if GMX_SIMD && GMX_USE_SIMD_KERNELS (option default ON, src/gromacs/CMakeLists.txt:65), otherwise the plain-C reference kernel runs; in a CUDA build the dominating nonbonded kernel runs on the GPU instead"
+    }
+  },
+  "precision": {
+    "floating_point_precision": {
+      "values": {
+        "fp64": {"GMX_DOUBLE": "ON"},
+        "fp32": {"GMX_DOUBLE": ["OFF", "default"]}
+      },
+      "evidence": "CMakeLists.txt:218/466 GMX_DOUBLE (default OFF) defines GMX_DOUBLE, which makes the type real (coordinates, velocities, forces, kernels) double instead of float (api/legacy/include/gromacs/utility/real.h:134-152)"
+    }
+  },
+  "simd_and_isa": {
+    "simd_isa_width": {
+      "values": {
+        "native": {"GMX_SIMD": "default"},
+        "none": {"GMX_SIMD": "None"},
+        "scalable": {"GMX_SIMD": "ARM_SVE"},
+        "512bit": {"GMX_SIMD": "AVX_512"},
+        "256bit": {"GMX_SIMD": ["AVX2_256", "AVX_256"]},
+        "128bit": {"GMX_SIMD": ["AVX2_128", "SSE4.1", "ARM_NEON_ASIMD"]}
+      },
+      "evidence": "cmake/gmxManageSimd.cmake:89-93 honours an explicit GMX_SIMD and adds its instruction set flags for the GROMACS SIMD layer, while the default AUTO (CMakeLists.txt:275) detects the build host CPU (cmake/gmxDetectSimd.cmake:151)"
+    }
+  },
+  "build": {
+    "shared_linking": {
+      "values": {
+        "on": {"BUILD_SHARED_LIBS": ["ON", "default"]},
+        "off": {"BUILD_SHARED_LIBS": "OFF"}
+      },
+      "evidence": "cmake/gmxManageSharedLibraries.cmake:41-43,69 BUILD_SHARED_LIBS builds libgromacs shared or static and defaults to ON on Linux and macOS (GMX_BUILD_SHARED_EXE and GMX_PREFER_STATIC_LIBS keep their defaults)"
+    }
+  },
+  "device_compiler": {
+    "device_fast_math": {
+      "requires": {"GMX_GPU": "CUDA"},
+      "values": {
+        "on": {}
+      },
+      "evidence": "cmake/gmxManageNvccConfig.cmake:69 adds -use_fast_math to every nvcc CUDA compilation (with clang CUDA, cmake/gmxManageClangCudaConfig.cmake:46-47 adds -fcuda-flush-denormals-to-zero), unconditionally whenever GMX_GPU=CUDA"
+    }
+  },
+  "unmapped": {
+    "GMX_CUDA_NB_SINGLE_COMPILATION_UNIT": "only compiles the CUDA nonbonded kernel files as one translation unit (src/gromacs/nbnxm/cuda/CMakeLists.txt:35, included in nbnxm_cuda.cu:113); this is not LTO and no abstract flag covers compilation-unit organisation",
+    "GMX_SIMD_ACCURACY_BITS_SINGLE": "sets how many Newton-Raphson iterations the GROMACS SIMD math (rsqrt, rcp) uses in single precision (src/gromacs/simd/include/gromacs/simd/simd_math.h:148); it adds no compiler flag and is not fast math, precision or SIMD width",
+    "GMX_FFT_LIBRARY": "selects the FFT library (FFTW3 or built-in fftpack) for PME (cmake/gmxManageFFTLibraries.cmake:42,170); choice of an external math library is not an abstract flag of the schema"
+  }
+}

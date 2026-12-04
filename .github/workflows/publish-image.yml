@@ -1,20 +1,67 @@
-name: Publish build and ML image
+name: Publish llama.cpp active-sampling images
 
 on:
   push:
   workflow_dispatch:
+    inputs:
+      model_tag:
+        description: "Image tag suffix gaussian = llama-cpu-gaussian"
+        required: false
+        default: ""
+      local_model:
+        description: "Local active-sampling model"
+        required: false
+        default: "gaussian-process"
+      pretrained_model:
+        description: "Pretrained historical model trained in CI"
+        required: false
+        default: "hardware"
 
 permissions:
   contents: read
   packages: write
 
+env:
+  #   tag:        short image tag suffix gaussian = llama-cpu-gaussian
+  #   model:      local active-sampling model
+  #   pretrained: historical model fitted on llama/results/ in CI
+  MODELS: >-
+    [
+      {"tag": "gaussian", "model": "gaussian-process", "pretrained": "hardware"}
+    ]
+
 jobs:
+  configure:
+    runs-on: ubuntu-24.04
+    outputs:
+      models: ${{ steps.resolve.outputs.models }}
+    steps:
+      - name: Resolve model matrix
+        id: resolve
+        env:
+          INPUT_TAG: ${{ inputs.model_tag }}
+          INPUT_MODEL: ${{ inputs.local_model }}
+          INPUT_PRETRAINED: ${{ inputs.pretrained_model }}
+        run: |
+          if [[ -n "$INPUT_TAG" ]]; then
+            models=$(jq -cn \
+              --arg tag "$INPUT_TAG" \
+              --arg model "$INPUT_MODEL" \
+              --arg pretrained "$INPUT_PRETRAINED" \
+              '[{tag: $tag, model: $model, pretrained: $pretrained}]')
+          else
+            models=$(jq -c '.' <<< "$MODELS")
+          fi
+          echo "Resolved models: $models"
+          echo "models=$models" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: configure
     strategy:
       fail-fast: false
       matrix:
-        project: [llama.cpp]
-        variant: [cuda, vulkan, cpu]
+        variant: [cpu, cuda]
+        model: ${{ fromJSON(needs.configure.outputs.models) }}
         architecture: [amd64, arm64]
         include:
           - architecture: amd64
@@ -29,7 +76,6 @@ jobs:
         id: image
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
-      # The CUDA devel image needs more space to unpack than a stock runner has free.
       - name: Free disk space for CUDA image
         if: matrix.variant == 'cuda'
         run: |
@@ -53,8 +99,11 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: docker/${{ matrix.project }}.${{ matrix.variant }}.Dockerfile
+          file: docker/llama.cpp.${{ matrix.variant }}.Dockerfile
           platforms: linux/${{ matrix.architecture }}
+          build-args: |
+            LOCAL_MODEL=${{ matrix.model.model }}
+            PRETRAINED_MODEL=${{ matrix.model.pretrained }}
           tags: ${{ steps.image.outputs.name }}
           outputs: type=image,push-by-digest=true,name-canonical=true,push=true
 
@@ -67,22 +116,23 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: digests-${{ matrix.project }}-${{ matrix.variant }}-${{ matrix.architecture }}
+          name: digests-llama-${{ matrix.variant }}-${{ matrix.model.tag }}-${{ matrix.architecture }}
           path: ${{ runner.temp }}/digests/*
           if-no-files-found: error
           retention-days: 1
 
   publish:
-    needs: build
+    needs: [configure, build]
     runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
-        project: [llama.cpp]
-        variant: [cuda, vulkan, cpu]
+        variant: [cpu, cuda]
+        model: ${{ fromJSON(needs.configure.outputs.models) }}
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: digests-${{ matrix.project }}-${{ matrix.variant }}-*
+          pattern: digests-llama-${{ matrix.variant }}-${{ matrix.model.tag }}-*
           path: ${{ runner.temp }}/digests
           merge-multiple: true
 
@@ -97,18 +147,14 @@ jobs:
 
       - name: Publish multi-platform tags
         env:
-          PROJECT: ${{ matrix.project }}
           VARIANT: ${{ matrix.variant }}
+          MODEL_TAG: ${{ matrix.model.tag }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          tags=(--tag "$image:$PROJECT-$VARIANT" --tag "$image:$PROJECT-$VARIANT-sha-$GITHUB_SHA")
-          # Preserve the original llama.cpp tags without colliding with future projects.
-          if [[ "$PROJECT" == llama.cpp ]]; then
-            tags+=(--tag "$image:$VARIANT" --tag "$image:$VARIANT-sha-$GITHUB_SHA")
-            if [[ "$VARIANT" == cuda ]]; then
-              tags+=(--tag "$image:latest" --tag "$image:sha-$GITHUB_SHA")
-            fi
-          fi
+          tags=(
+            --tag "$image:llama-$VARIANT-$MODEL_TAG"
+            --tag "$image:llama-$VARIANT-$MODEL_TAG-sha-$GITHUB_SHA"
+          )
           sources=()
           for digest in "$RUNNER_TEMP"/digests/*; do
             sources+=("$image@sha256:$(basename "$digest")")
@@ -117,9 +163,9 @@ jobs:
 
       - name: Verify published architectures
         env:
-          PROJECT: ${{ matrix.project }}
           VARIANT: ${{ matrix.variant }}
+          MODEL_TAG: ${{ matrix.model.tag }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          docker buildx imagetools inspect "$image:$PROJECT-$VARIANT-sha-$GITHUB_SHA" --raw |
+          docker buildx imagetools inspect "$image:llama-$VARIANT-$MODEL_TAG-sha-$GITHUB_SHA" --raw |
             jq --exit-status '[.manifests[].platform | select(.os == "linux") | .architecture] | sort == ["amd64", "arm64"]'
