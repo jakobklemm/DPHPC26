@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -35,15 +36,23 @@ def prepare(argv):
     parser.add_argument("--pretrained", choices=["none"] + [n for n in MODEL_TYPES if n != "random"], required=True)
     parser.add_argument("--arch", help="Target CPU architecture (e.g. amd64, arm64)")
     parser.add_argument("--seed", type=int, default=SEARCH_SEED)
+    parser.add_argument("--exclude", metavar="REGEX",
+                        help="Exclude runs whose path, platform, or GPU matches REGEX (case-insensitive)")
     parser.add_argument("--data", nargs="+", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
 
     if args.model == "random" and args.pretrained != "none":
         parser.error("random sampling cannot correct a historical model")
+    exclude = args.exclude or None
+    if exclude is not None:
+        try:
+            re.compile(exclude, re.IGNORECASE)
+        except re.error as error:
+            parser.error(f"invalid --exclude regex: {error}")
 
     reset_warning_log()
-    runs = app_options(load_table(args.data, live_llama.APPLICATION, skip_invalid_json=True))
+    runs = app_options(load_table(args.data, live_llama.APPLICATION, skip_invalid_json=True, exclude=exclude))
     args.output.mkdir(parents=True, exist_ok=True)
 
     space = sampling_values(runs, {"cpu_arch": args.arch} if args.arch else None)
@@ -60,15 +69,18 @@ def prepare(argv):
         "pretrained": args.pretrained,
         "pretrained_file": pretrained_file,
         "space_file": "space.json",
+        "exclude": exclude,
     }
     (args.output / "config.json").write_text(json.dumps(config, indent=2) + "\n")
     print(f"Prepared llama.cpp sampler: model={args.model}, pretrained={args.pretrained}, "
-          f"arch={args.arch or 'all'}, {len(runs)} builds across {runs['platform'].nunique()} platforms")
+          f"arch={args.arch or 'all'}, exclude={exclude or 'none'}, "
+          f"{len(runs)} builds across {runs['platform'].nunique()} platforms")
 
 
 def run(argv):
     cfg = json.loads((SAMPLER_DIR / "config.json").read_text())
     gpu_flag = "--gpus all " if DEVICE == "cuda" else ""
+    exclude_line = f"  exclude:    {cfg['exclude']}\n" if cfg.get("exclude") else ""
     parser = argparse.ArgumentParser(
         prog="sample",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -76,7 +88,8 @@ def run(argv):
             f"Active sampling container for llama.cpp\n"
             f"  device:     {DEVICE}\n"
             f"  model:      {cfg['model']}\n"
-            f"  pretrained: {cfg['pretrained']}\n\n"
+            f"  pretrained: {cfg['pretrained']}\n"
+            f"{exclude_line}\n"
             f"Usage:\n"
             f"  docker run --rm {gpu_flag}-v ./out:/data <image> [options]"
         ),
@@ -123,6 +136,7 @@ def run(argv):
         settings={
             "model": cfg["model"],
             "pretrained": cfg["pretrained"],
+            **({"exclude": cfg["exclude"]} if cfg.get("exclude") else {}),
             "steps": args.steps,
             "initial": args.initial,
             "seed": args.seed,

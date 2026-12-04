@@ -181,7 +181,16 @@ def _runs_in_folder(folder):
             "benchmark.json": run / "benchmark.json",
         }
         if all(f.is_file() for f in files.values()):
-            yield {name: f.read_text() for name, f in files.items()}
+            rel = run.relative_to(folder)
+            if len(rel.parts) >= 2:
+                run_path = rel.as_posix()
+            elif rel == Path("."):
+                resolved = run.resolve()
+                run_path = f"{resolved.parent.name}/{resolved.name}"
+            else:
+                run_path = f"{folder.name}/{rel.as_posix()}"
+            yield {**{name: f.read_text() for name, f in files.items()}, "_path": run_path}
+
 
 # we found a zip with a run and build the dict
 def _runs_in_zip(path):
@@ -198,7 +207,8 @@ def _runs_in_zip(path):
                 (n for name, n in top_level.items() if re.fullmatch(r"build-.*\.json", name)),
                 top_level.get("build.json"))
             if all(top_level.get(name) for name in RUN_FILES):
-                yield {name: z.read(top_level[name]).decode() for name in RUN_FILES}
+                run_path = f"{path.name}/{prefix.rstrip('/')}" if prefix else path.name
+                yield {**{name: z.read(top_level[name]).decode() for name in RUN_FILES}, "_path": run_path}
 
 
 # --- Turning one run into one row ------------------------------------------------
@@ -254,6 +264,19 @@ def platform_name(system):
     return " + ".join([cpu] + gpus)
 
 
+def _run_labels(files, row):
+    labels = [row["platform"]]
+    if files.get("_path"):
+        labels.append(files["_path"])
+    if row["application"] == "llama.cpp":
+        benchmark = json.loads(files["benchmark.json"])
+        if isinstance(benchmark, list):
+            for entry in benchmark:
+                if isinstance(entry, dict) and entry.get("gpu_info"):
+                    labels.append(str(entry["gpu_info"]))
+    return labels
+
+
 # compute one row of the dataframe
 def parse_run(files, app=None):
     selected = application(files["source.yml"])
@@ -288,10 +311,13 @@ def parse_run(files, app=None):
 # --- The table -------------------------------------------------------------------
 
 # reads all runs (optionally only of one application) into a dataframe
-def load_table(paths=None, app=None, *, skip_invalid_json=False, prompt=512, generate=128):
+def load_table(paths=None, app=None, *, skip_invalid_json=False, prompt=512, generate=128, exclude=None):
     """
     Select llama.cpp pp<prompt>/tg<generate> before aggregation (default 512/128).
     Exact phase lists are retained in `workload`; other applications are unchanged.
+
+    If `exclude` is given, drop raw runs whose path, platform, or GPU matches that
+    case-insensitive regex before deduplication and aggregation.
 
     The same build measured more than once on a platform becomes one row with
     the mean performance; `runs` says how many measurements it is based on.
@@ -303,6 +329,7 @@ def load_table(paths=None, app=None, *, skip_invalid_json=False, prompt=512, gen
     """
     if prompt <= 0 or generate <= 0:
         raise ValueError("prompt and generate must be positive token counts")
+    pattern = re.compile(exclude, re.IGNORECASE) if exclude else None
     # Only the selected project needs a flag catalog; importing the pipeline and
     # asking for CLI help must also work without any catalogs being present.
     if app is not None:
@@ -310,16 +337,29 @@ def load_table(paths=None, app=None, *, skip_invalid_json=False, prompt=512, gen
     # Read each application's local results by default; explicit paths override them.
     paths = paths or ([DEFAULT_RESULTS[app]] if app else list(DEFAULT_RESULTS.values()))
     rows = []
+    excluded = 0
+    excluded_platforms = set()
     for index, files in enumerate(read_runs(paths), 1):
         try:
-            rows.append(parse_run(files, app))
+            row = parse_run(files, app)
         except json.JSONDecodeError as error:
             if not skip_invalid_json:
                 raise
             print(f"Skipping input run #{index}: malformed JSON ({error})", flush=True)
-    rows = [r for r in rows if r]
+            continue
+        if row is None:
+            continue
+        if pattern is not None and any(pattern.search(label) for label in _run_labels(files, row)):
+            excluded += 1
+            excluded_platforms.add(row["platform"])
+            continue
+        rows.append(row)
+    if pattern is not None:
+        platforms = ", ".join(sorted(excluded_platforms)) or "none"
+        print(f"Excluded {excluded} raw runs matching {exclude!r} ({platforms})", flush=True)
     if not rows:
-        raise ValueError(f"no runs{' of ' + app if app else ''} found in {list(map(str, paths))}")
+        suffix = f" after excluding {exclude!r}" if exclude else ""
+        raise ValueError(f"no runs{' of ' + app if app else ''} found in {list(map(str, paths))}{suffix}")
     # Filter raw runs BEFORE deduplication, averaging and target normalization.
     expected = json.dumps(sorted([(prompt, 0), (0, generate)]))
     llama = [r for r in rows if r["application"] == "llama.cpp"]

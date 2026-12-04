@@ -25,6 +25,7 @@ Examples:
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 
 import numpy as np
@@ -67,7 +68,7 @@ def read_hardware(path):
 
 
 def train(args):
-    table = load_table(args.data, args.app, prompt=args.prompt, generate=args.generate)
+    table = load_table(args.data, args.app, prompt=args.prompt, generate=args.generate, exclude=args.exclude)
     Path(args.models).mkdir(parents=True, exist_ok=True) # create a models folder
     
     for app, runs in table.groupby("application"): # for each application (e.g. llama)
@@ -156,7 +157,7 @@ def predict(args):
 
 
 def suggest(args):
-    table = load_table(args.data, args.app, prompt=args.prompt, generate=args.generate)
+    table = load_table(args.data, args.app, prompt=args.prompt, generate=args.generate, exclude=args.exclude)
     platform, hardware = read_hardware(args.system)
     values = json.loads(Path(args.space).read_text()) if args.space else None
     # Fresh model and measured builds per application
@@ -182,7 +183,7 @@ def evaluate(args):
             raise ValueError("random sampling cannot correct a historical model")
         return active_sampling(args, evaluation=True)
     table = load_table(args.data, args.app, skip_invalid_json=args.mode == "simulate",
-                       prompt=args.prompt, generate=args.generate)
+                       prompt=args.prompt, generate=args.generate, exclude=args.exclude)
     if args.mode == "simulate":
         history = None
         if args.transfer == "application":
@@ -246,7 +247,7 @@ def no_application_history(history, app, platform, args):
 
 def simulate(args):
     table = load_table(args.data, args.app, skip_invalid_json=True,
-                       prompt=args.prompt, generate=args.generate)
+                       prompt=args.prompt, generate=args.generate, exclude=args.exclude)
     results = []
     for (app, platform), pool in table.groupby(["application", "platform"]):
         pool = app_options(pool).reset_index(drop=True)
@@ -298,7 +299,7 @@ def active_sampling(args, *, evaluation=False):
     else:
         device = args.device or detect_device(hardware_features(system))
     table = load_table(args.data, app, skip_invalid_json=True,
-                       prompt=args.prompt, generate=args.generate)
+                       prompt=args.prompt, generate=args.generate, exclude=args.exclude)
     history = None
     if args.transfer == "application" and args.pretrained and args.pretrained != "none":
         # The other applications of this machine; the target's own runs only give the flag space
@@ -434,6 +435,8 @@ def main():
                                     help="llama.cpp prompt tokens to select (default: 512)")
         command_parser.add_argument("--generate", type=int, default=128,
                                     help="llama.cpp generated tokens to select (default: 128)")
+        command_parser.add_argument("--exclude", metavar="REGEX",
+                                    help="exclude runs whose path, platform, or GPU matches REGEX (case-insensitive)")
     for command in ("active-sampling", "evaluate"):
         command_parser = sub.choices[command]
         group = command_parser.add_argument_group("transfer across applications (ml/transfer.py)")
@@ -461,6 +464,11 @@ def main():
         group.add_argument("--cccl", help="Clang CUDA CCCL headers (default: $CCCL_DIR or <workdir>/gromacs/cccl-3.4.3)")
 
     args = parser.parse_args()
+    if getattr(args, "exclude", None):
+        try:
+            re.compile(args.exclude, re.IGNORECASE)
+        except re.error as error:
+            parser.error(f"invalid --exclude regex: {error}")
     if hasattr(args, "prompt"):
         if args.prompt <= 0 or args.generate <= 0:
             parser.error("--prompt and --generate must be positive")

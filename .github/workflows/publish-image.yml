@@ -16,6 +16,10 @@ on:
         description: "Pretrained historical model trained in CI"
         required: false
         default: "hardware"
+      exclude:
+        description: "Regex of hardware runs to exclude from training data"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -25,9 +29,11 @@ env:
   #   tag:        short image tag suffix gaussian = llama-cpu-gaussian
   #   model:      local active-sampling model
   #   pretrained: historical model fitted on llama/results/ in CI
+  #   exclude:    optional regex of training runs to exclude (path/platform/GPU)
   MODELS: >-
     [
-      {"tag": "gaussian", "model": "gaussian-process", "pretrained": "hardware"}
+      {"tag": "gaussian", "model": "gaussian-process", "pretrained": "hardware"},
+      {"tag": "gaussian-no-gb10", "model": "gaussian-process", "pretrained": "hardware", "exclude": "threadripper"}
     ]
 
 jobs:
@@ -42,15 +48,17 @@ jobs:
           INPUT_TAG: ${{ inputs.model_tag }}
           INPUT_MODEL: ${{ inputs.local_model }}
           INPUT_PRETRAINED: ${{ inputs.pretrained_model }}
+          INPUT_EXCLUDE: ${{ inputs.exclude }}
         run: |
           if [[ -n "$INPUT_TAG" ]]; then
             models=$(jq -cn \
               --arg tag "$INPUT_TAG" \
               --arg model "$INPUT_MODEL" \
               --arg pretrained "$INPUT_PRETRAINED" \
-              '[{tag: $tag, model: $model, pretrained: $pretrained}]')
+              --arg exclude "$INPUT_EXCLUDE" \
+              '[{tag: $tag, model: $model, pretrained: $pretrained, exclude: $exclude}]')
           else
-            models=$(jq -c '.' <<< "$MODELS")
+            models=$(jq -c '[.[] | {exclude: ""} + .]' <<< "$MODELS")
           fi
           echo "Resolved models: $models"
           echo "models=$models" >> "$GITHUB_OUTPUT"
@@ -104,6 +112,7 @@ jobs:
           build-args: |
             LOCAL_MODEL=${{ matrix.model.model }}
             PRETRAINED_MODEL=${{ matrix.model.pretrained }}
+            EXCLUDE=${{ matrix.model.exclude }}
           tags: ${{ steps.image.outputs.name }}
           outputs: type=image,push-by-digest=true,name-canonical=true,push=true
 
