@@ -39,13 +39,15 @@ Return only compact JSON: {"config": {option: value}}. Do not compile or run any
 Use the MILC source tree at commit 551dc47950876bda2ff784dde86eff0d861b6997.
 https://github.com/milc-qcd/milc_qcd/tree/551dc47950876bda2ff784dde86eff0d861b6997
 
-NVIDIA GB10, NVIDIA RTX 5060 Ti, Jakob’s GTX 1660 Ti, and Sonja’s Ryzen 7 8845HS use su3_rhmd_hisq on a thermalized 16 × 16 × 16 × 16 lattice (65,536 sites) for one HISQ RHMC trajectory of 10 molecular dynamics steps. MILC uses QUDA on the GB10, RTX 5060 Ti, and GTX 1660 Ti.
+Every run uses su3_rhmd_hisq for one HISQ RHMC trajectory of 10 molecular dynamics steps, starting from a thermalized lattice.
+- Sonja’s Ryzen 7 8845HS runs native MILC on the CPU with an 8 × 8 × 8 × 8 lattice (4,096 sites).
+- NVIDIA GB10, NVIDIA RTX 5060 Ti, and Jakob’s GTX 1660 Ti run MILC with QUDA/CUDA on a 16 × 16 × 16 × 16 lattice (65,536 sites).
 
 Recommend the fastest build of the specified application for the supplied system and workload.
 Return only compact JSON: {"config": {option: value}}. Do not compile or run anything. Assume the clang or clang++ compiler. Create one JSON per hardware and write above each JSON for which HW it is.
 ```
 
-[MILC benchmark](../milc/student-cluster/README.md#what-one-configuration-does)
+[MILC CPU benchmark](../milc/README.md) · [MILC GPU benchmark](../milc/student-cluster/README.md#what-one-configuration-does)
 
 ## WarpX
 
