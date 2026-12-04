@@ -1,0 +1,329 @@
+{
+  "metric": "ns_per_day",
+  "unit": "ns/day",
+  "higher_is_better": true,
+  "aggregate": "mean",
+  "mean": 29.287333333333333,
+  "std": 0.050013331556028655,
+  "n_runs": 3,
+  "warmup_runs": 1,
+  "nsteps": 50000,
+  "threads": 8,
+  "input": {
+    "name": "water_0096",
+    "source": "water_GMX50_bare/0096",
+    "tpr_sha256": "ffaeb36ad0f1772b5a3ec3610639705724e3f4dbd5d05fbd22dd3f05bbda2203",
+    "atoms": 96000,
+    "nsteps": 50000,
+    "dt_ps": 0.002,
+    "simulated_ps": 100.0,
+    "mdp": "bench.mdp",
+    "mdrun_options": [
+      "-ntmpi",
+      "1",
+      "-ntomp",
+      "8",
+      "-pin",
+      "on",
+      "-nb",
+      "gpu",
+      "-pme",
+      "gpu",
+      "-bonded",
+      "cpu",
+      "-update",
+      "gpu",
+      "-nsteps",
+      "50000",
+      "-resethway",
+      "-notunepme",
+      "-noconfout",
+      "-g",
+      "md.log"
+    ]
+  },
+  "runs": [
+    {
+      "kind": "measured",
+      "index": 0,
+      "value": 29.23,
+      "core_s": 1182.351,
+      "wall_s": 147.797,
+      "phases": {
+        "Neighbor search": {
+          "wall_s": 16.571,
+          "gcycles": 449.879,
+          "percent": 11.2,
+          "calls": 251,
+          "group": "main"
+        },
+        "Launch PP GPU ops.": {
+          "wall_s": 1.407,
+          "gcycles": 38.203,
+          "percent": 1.0,
+          "calls": 49751,
+          "group": "main"
+        },
+        "Force": {
+          "wall_s": 0.432,
+          "gcycles": 11.719,
+          "percent": 0.3,
+          "calls": 25001,
+          "group": "main"
+        },
+        "PME GPU mesh": {
+          "wall_s": 1.774,
+          "gcycles": 48.154,
+          "percent": 1.2,
+          "calls": 25001,
+          "group": "main"
+        },
+        "Wait GPU NB local": {
+          "wall_s": 1.437,
+          "gcycles": 39.012,
+          "percent": 1.0,
+          "calls": 25001,
+          "group": "main"
+        },
+        "Wait GPU state copy": {
+          "wall_s": 117.751,
+          "gcycles": 3196.778,
+          "percent": 79.7,
+          "calls": 6005,
+          "group": "main"
+        },
+        "NB X/F buffer ops.": {
+          "wall_s": 0.067,
+          "gcycles": 1.827,
+          "percent": 0.0,
+          "calls": 251,
+          "group": "main"
+        },
+        "Kinetic energy": {
+          "wall_s": 6.256,
+          "gcycles": 169.835,
+          "percent": 4.2,
+          "calls": 5001,
+          "group": "main"
+        },
+        "Rest": {
+          "wall_s": 2.103,
+          "gcycles": 57.101,
+          "percent": 1.4,
+          "calls": null,
+          "group": "main"
+        },
+        "Wait PME GPU gather": {
+          "wall_s": 0.041,
+          "gcycles": 1.12,
+          "percent": 0.0,
+          "calls": 25001,
+          "group": "pme"
+        },
+        "Reduce GPU PME F": {
+          "wall_s": 0.137,
+          "gcycles": 3.709,
+          "percent": 0.1,
+          "calls": 25001,
+          "group": "pme"
+        },
+        "Launch PME GPU ops.": {
+          "wall_s": 1.377,
+          "gcycles": 37.379,
+          "percent": 0.9,
+          "calls": 200008,
+          "group": "pme"
+        }
+      },
+      "process_s": 299.522
+    },
+    {
+      "kind": "measured",
+      "index": 1,
+      "value": 29.31,
+      "core_s": 1179.146,
+      "wall_s": 147.396,
+      "phases": {
+        "Neighbor search": {
+          "wall_s": 16.319,
+          "gcycles": 443.04,
+          "percent": 11.1,
+          "calls": 251,
+          "group": "main"
+        },
+        "Launch PP GPU ops.": {
+          "wall_s": 1.388,
+          "gcycles": 37.696,
+          "percent": 0.9,
+          "calls": 49751,
+          "group": "main"
+        },
+        "Force": {
+          "wall_s": 0.424,
+          "gcycles": 11.522,
+          "percent": 0.3,
+          "calls": 25001,
+          "group": "main"
+        },
+        "PME GPU mesh": {
+          "wall_s": 1.738,
+          "gcycles": 47.196,
+          "percent": 1.2,
+          "calls": 25001,
+          "group": "main"
+        },
+        "Wait GPU NB local": {
+          "wall_s": 1.44,
+          "gcycles": 39.107,
+          "percent": 1.0,
+          "calls": 25001,
+          "group": "main"
+        },
+        "Wait GPU state copy": {
+          "wall_s": 117.822,
+          "gcycles": 3198.699,
+          "percent": 79.9,
+          "calls": 6005,
+          "group": "main"
+        },
+        "NB X/F buffer ops.": {
+          "wall_s": 0.064,
+          "gcycles": 1.725,
+          "percent": 0.0,
+          "calls": 251,
+          "group": "main"
+        },
+        "Kinetic energy": {
+          "wall_s": 6.128,
+          "gcycles": 166.374,
+          "percent": 4.2,
+          "calls": 5001,
+          "group": "main"
+        },
+        "Rest": {
+          "wall_s": 2.072,
+          "gcycles": 56.261,
+          "percent": 1.4,
+          "calls": null,
+          "group": "main"
+        },
+        "Wait PME GPU gather": {
+          "wall_s": 0.042,
+          "gcycles": 1.151,
+          "percent": 0.0,
+          "calls": 25001,
+          "group": "pme"
+        },
+        "Reduce GPU PME F": {
+          "wall_s": 0.134,
+          "gcycles": 3.642,
+          "percent": 0.1,
+          "calls": 25001,
+          "group": "pme"
+        },
+        "Launch PME GPU ops.": {
+          "wall_s": 1.349,
+          "gcycles": 36.617,
+          "percent": 0.9,
+          "calls": 200008,
+          "group": "pme"
+        }
+      },
+      "process_s": 295.058
+    },
+    {
+      "kind": "measured",
+      "index": 2,
+      "value": 29.322,
+      "core_s": 1178.649,
+      "wall_s": 147.335,
+      "phases": {
+        "Neighbor search": {
+          "wall_s": 16.323,
+          "gcycles": 443.147,
+          "percent": 11.1,
+          "calls": 251,
+          "group": "main"
+        },
+        "Launch PP GPU ops.": {
+          "wall_s": 1.359,
+          "gcycles": 36.908,
+          "percent": 0.9,
+          "calls": 49751,
+          "group": "main"
+        },
+        "Force": {
+          "wall_s": 0.424,
+          "gcycles": 11.509,
+          "percent": 0.3,
+          "calls": 25001,
+          "group": "main"
+        },
+        "PME GPU mesh": {
+          "wall_s": 1.716,
+          "gcycles": 46.59,
+          "percent": 1.2,
+          "calls": 25001,
+          "group": "main"
+        },
+        "Wait GPU NB local": {
+          "wall_s": 1.441,
+          "gcycles": 39.114,
+          "percent": 1.0,
+          "calls": 25001,
+          "group": "main"
+        },
+        "Wait GPU state copy": {
+          "wall_s": 117.835,
+          "gcycles": 3199.056,
+          "percent": 80.0,
+          "calls": 6005,
+          "group": "main"
+        },
+        "NB X/F buffer ops.": {
+          "wall_s": 0.063,
+          "gcycles": 1.722,
+          "percent": 0.0,
+          "calls": 251,
+          "group": "main"
+        },
+        "Kinetic energy": {
+          "wall_s": 6.116,
+          "gcycles": 166.028,
+          "percent": 4.2,
+          "calls": 5001,
+          "group": "main"
+        },
+        "Rest": {
+          "wall_s": 2.058,
+          "gcycles": 55.867,
+          "percent": 1.4,
+          "calls": null,
+          "group": "main"
+        },
+        "Wait PME GPU gather": {
+          "wall_s": 0.043,
+          "gcycles": 1.164,
+          "percent": 0.0,
+          "calls": 25001,
+          "group": "pme"
+        },
+        "Reduce GPU PME F": {
+          "wall_s": 0.134,
+          "gcycles": 3.635,
+          "percent": 0.1,
+          "calls": 25001,
+          "group": "pme"
+        },
+        "Launch PME GPU ops.": {
+          "wall_s": 1.327,
+          "gcycles": 36.018,
+          "percent": 0.9,
+          "calls": 200008,
+          "group": "pme"
+        }
+      },
+      "process_s": 294.958
+    }
+  ]
+}
