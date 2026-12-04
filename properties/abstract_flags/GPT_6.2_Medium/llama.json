@@ -1,0 +1,189 @@
+{
+  "application": "llama.cpp",
+  "source": "https://github.com/ggml-org/llama.cpp/tree/922f53ed33365630999867c218fefef9a3d9fd22",
+  "backend": {
+    "execution_backend": {
+      "values": {
+        "cuda": {
+          "GGML_CUDA": "ON",
+          "GGML_VULKAN": ["OFF", "default"]
+        },
+        "vulkan": {
+          "GGML_VULKAN": "ON",
+          "GGML_CUDA": ["OFF", "default"]
+        },
+        "cpu": {
+          "GGML_CUDA": ["OFF", "default"],
+          "GGML_VULKAN": ["OFF", "default"]
+        }
+      },
+      "evidence": "ggml/CMakeLists.txt and ggml/src/CMakeLists.txt: GGML_CUDA and GGML_VULKAN enable their respective computational backends, both defaulting to OFF; this mapping assumes the benchmark uses the selected backend for its main computation and leaves other accelerator backends disabled."
+    }
+  },
+  "parallelism": {
+    "cpu_multithreading": {
+      "values": {
+        "openmp": {
+          "GGML_OPENMP": ["ON", "default"]
+        },
+        "internal_pool": {
+          "GGML_OPENMP": "OFF"
+        }
+      },
+      "evidence": "ggml/src/CMakeLists.txt:307-317 and ggml/src/ggml-cpu/CMakeLists.txt:74-77: GGML_OPENMP selects OpenMP for CPU computation when the OpenMP dependency is available, otherwise the application uses its internal thread pool; the mapping assumes successful OpenMP dependency discovery for enabled builds."
+    }
+  },
+  "simd_and_isa": {
+    "simd_isa_width": {
+      "requires": {
+        "GGML_CUDA": ["OFF", "default"],
+        "GGML_VULKAN": ["OFF", "default"]
+      },
+      "values": {
+        "native": [
+          {
+            "GGML_NATIVE": ["ON", "default"]
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_NATIVE": "OFF",
+            "-march": "-march=native"
+          },
+          {
+            "cpu_arch": "arm",
+            "GGML_NATIVE": "OFF",
+            "-mcpu": "-mcpu=native"
+          }
+        ],
+        "scalable": {
+          "cpu_arch": "arm",
+          "GGML_NATIVE": "OFF",
+          "-mcpu": "-mcpu=generic+dotprod+fp16+i8mm+sve"
+        },
+        "512bit": [
+          {
+            "cpu_arch": "x86",
+            "GGML_NATIVE": "OFF",
+            "GGML_AVX512": "ON"
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_NATIVE": "OFF",
+            "GGML_AVX512_VBMI": "ON"
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_NATIVE": "OFF",
+            "GGML_AVX512_VNNI": "ON"
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_NATIVE": "OFF",
+            "GGML_AVX512_BF16": "ON"
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_NATIVE": "OFF",
+            "-march": "-march=x86-64-v4"
+          }
+        ],
+        "256bit": [
+          {
+            "cpu_arch": "x86",
+            "GGML_NATIVE": "OFF",
+            "GGML_AVX2": ["ON", "default"]
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_NATIVE": "OFF",
+            "GGML_AVX": ["ON", "default"]
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_NATIVE": "OFF",
+            "GGML_AVX_VNNI": "ON"
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_NATIVE": "OFF",
+            "GGML_FMA": ["ON", "default"]
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_NATIVE": "OFF",
+            "GGML_F16C": ["ON", "default"]
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_NATIVE": "OFF",
+            "-march": "-march=x86-64-v3"
+          }
+        ],
+        "128bit": [
+          {
+            "cpu_arch": "x86",
+            "GGML_NATIVE": "OFF",
+            "GGML_SSE42": ["ON", "default"]
+          },
+          {
+            "cpu_arch": "x86",
+            "GGML_NATIVE": "OFF",
+            "-march": ["-march=x86-64-v2", "default"]
+          },
+          {
+            "cpu_arch": "arm",
+            "GGML_NATIVE": "OFF",
+            "-mcpu": [
+              "-mcpu=generic+dotprod",
+              "-mcpu=generic+dotprod+fp16",
+              "-mcpu=generic+dotprod+fp16+i8mm",
+              "default"
+            ]
+          }
+        ]
+      },
+      "evidence": "ggml/CMakeLists.txt:96-151 and ggml/src/ggml-cpu/CMakeLists.txt:96-189,326-389: native tuning selects the host instruction sets, explicit x86 switches enable compiler ISA features consumed by the application's SIMD kernels, FMA and F16C imply AVX under Clang, AVX512 extensions enable AVX512F, and Arm kernels follow the compiler target; the mapping assumes ordinary non-cross-compiled x86-64 or AArch64 HPC builds without SOURCE_DATE_EPOCH or separately supplied GGML_CPU_ARM_ARCH."
+    }
+  },
+  "build": {
+    "lto": {
+      "requires": {
+        "GGML_CUDA": ["OFF", "default"],
+        "GGML_VULKAN": ["OFF", "default"]
+      },
+      "values": {
+        "thin": {
+          "GGML_LTO": "ON"
+        },
+        "off": {
+          "GGML_LTO": ["OFF", "default"]
+        }
+      },
+      "evidence": "ggml/CMakeLists.txt:114 and ggml/src/CMakeLists.txt:53-61: GGML_LTO defaults to OFF and enables CMAKE_INTERPROCEDURAL_OPTIMIZATION after a successful IPO support check, corresponding to ThinLTO under the specified Clang assumption; CUDA and Vulkan builds are excluded because this inspected host IPO mechanism does not establish the effective LTO of their dominant GPU kernels."
+    }
+  },
+  "unmapped": {
+    "GGML_CUDA_FORCE_MMQ": "ggml/CMakeLists.txt:184 selects specialized GPU quantized matrix multiplication kernels instead of cuBLAS, which is GPU kernel implementation selection rather than hand-written CPU SIMD or a specified compiler mechanism.",
+    "GGML_CUDA_FORCE_CUBLAS": "ggml/CMakeLists.txt:185 forces the cuBLAS matrix multiplication implementation, and the schema has no GPU math library selection flag.",
+    "GGML_CUDA_NO_VMM": "ggml/CMakeLists.txt:187 controls CUDA virtual memory management, for which the schema has no allocation or memory management flag.",
+    "GGML_CUDA_FA": "ggml/CMakeLists.txt:188 controls compilation of specialized CUDA FlashAttention kernels rather than the precision of the main computation or a generic compiler optimization.",
+    "GGML_CUDA_FA_ALL_QUANTS": "ggml/CMakeLists.txt:189-191 expands the supported quantized data type combinations for FlashAttention kernels, and supported quantized storage formats do not determine the precision of the main floating-point computation.",
+    "GGML_CUDA_GRAPHS": "ggml/CMakeLists.txt:192 enables CUDA graph execution, for which the schema has no graph capture or kernel launch scheduling flag.",
+    "GGML_VK_DISABLE_F16": "ggml/src/ggml-vulkan/ggml-vulkan.cpp:3909-3911,4571-4574 disables a hardware-dependent FP16 computation and storage capability, but enabling that capability does not establish actual mixed-precision arithmetic and disabling it does not establish that all main arithmetic is FP32.",
+    "GGML_VK_DISABLE_COOPMAT": "ggml/src/ggml-vulkan/ggml-vulkan.cpp:3719-3730 disables KHR cooperative matrix support without necessarily disabling other matrix instruction mechanisms, and the schema has no GPU matrix accelerator selection flag.",
+    "GGML_VK_DISABLE_FUSION": "Disables Vulkan operation fusion, which is an application-level GPU kernel optimization not represented by any abstract flag.",
+    "GGML_VK_DISABLE_GRAPH_OPTIMIZE": "Disables Vulkan computation graph optimizations, which are application-level graph transformations rather than compiler optimization of translation units.",
+    "GGML_VK_DISABLE_MMVQ": "Disables specialized quantized matrix-vector multiplication kernel selection in the Vulkan backend, a mechanism not represented by the schema.",
+    "GGML_VK_FORCE_MMVQ": "Forces specialized quantized matrix-vector multiplication kernel selection where applicable, which is neither CPU SIMD selection nor a change to the main floating-point precision.",
+    "GGML_VK_DISABLE_MULTI_ADD": "Disables combining multiple addition operations in the Vulkan backend, and the schema has no application-level operation fusion flag.",
+    "GGML_VK_DISABLE_DESCRIPTOR_REUSE": "Disables reuse of Vulkan resource descriptors, and the schema has no resource binding or descriptor caching flag.",
+    "GGML_VK_DISABLE_ASYNC": "Disables asynchronous Vulkan execution or transfer behavior, and the schema has no GPU asynchronous execution flag.",
+    "GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM": "Disables use of host-visible device memory, which is a GPU memory placement policy not represented by the schema.",
+    "GGML_VK_SERIALIZE_SUBMISSIONS": "Serializes Vulkan queue submissions, which controls GPU submission scheduling rather than CPU multithreading.",
+    "GGML_VK_ALLOW_GRAPHICS_QUEUE": "Allows selection of a graphics-capable Vulkan queue, which does not change the execution backend or any other schema mechanism.",
+    "GGML_LLAMAFILE": "ggml/src/ggml-cpu/CMakeLists.txt:79-84 and ggml/src/ggml-cpu/ggml-cpu.c:44-48 enable an additional specialized CPU matrix multiplication implementation, but disabling it does not disable the existing hand-written SIMD kernels and enabling it does not guarantee that it handles the dominant computation.",
+    "GGML_CPU_REPACK": "ggml/CMakeLists.txt:138 enables runtime conversion of quantized weights to kernel-specific layouts, which is data layout transformation and specialized kernel selection rather than a global hand-written SIMD enable switch.",
+    "GGML_BMI2": "ggml/src/ggml-cpu/CMakeLists.txt:342-345 adds the scalar integer BMI2 instruction set, which does not establish a SIMD vector width and has no corresponding schema flag.",
+    "GGML_CPU_KLEIDIAI": "ggml/CMakeLists.txt:139 enables additional optimized CPU kernels when applicable, but neither setting determines whether the application's dominant CPU computation uses hand-written SIMD because existing SIMD kernels remain available."
+  }
+}

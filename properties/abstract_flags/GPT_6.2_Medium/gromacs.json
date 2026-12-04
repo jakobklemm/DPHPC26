@@ -1,0 +1,128 @@
+{
+  "application": "GROMACS 2026.4",
+  "source": "https://github.com/gromacs/gromacs/tree/6c69f720aa7378fddfee67f99d51aff21ccfb0a2",
+  "backend": {
+    "execution_backend": {
+      "values": {
+        "cuda": {
+          "GMX_GPU": "CUDA"
+        },
+        "cpu": {
+          "GMX_GPU": ["OFF", "default"]
+        }
+      },
+      "evidence": "CMakeLists.txt:222-226,638-639; cmake/gmxManageCuda.cmake:33; src/gromacs/nbnxm/CMakeLists.txt:72-79: GMX_GPU defaults to OFF and selecting CUDA enables the CUDA backend, including the GPU implementation of the principal nonbonded force kernels."
+    },
+    "gpu_arch_codegen": {
+      "requires": {
+        "GMX_GPU": "CUDA"
+      },
+      "unless": [
+        {
+          "CMAKE_CUDA_ARCHITECTURES": "default"
+        }
+      ],
+      "values": {
+        "fatbin": {
+          "CMAKE_CUDA_ARCHITECTURES": ["121", "120", "75"]
+        }
+      },
+      "evidence": "cmake/gmxManageCuda.cmake:69-132; src/gromacs/CMakeLists.txt:183: Explicit architecture numbers are propagated to the CMake CUDA_ARCHITECTURES target property without real or virtual suffixes, requesting both native machine code and PTX, whereas the omitted option triggers a compiler-dependent architecture list containing potentially different code-generation modes."
+    }
+  },
+  "kernels": {
+    "hand_tuned_simd_kernels": {
+      "requires": {
+        "GMX_GPU": ["OFF", "default"]
+      },
+      "values": {
+        "off": [
+          {
+            "GMX_SIMD": "None"
+          },
+          {
+            "GMX_USE_SIMD_KERNELS": "OFF"
+          }
+        ],
+        "on": {
+          "GMX_USE_SIMD_KERNELS": ["ON", "default"],
+          "GMX_SIMD": [
+            "ARM_SVE",
+            "ARM_NEON_ASIMD",
+            "AVX_512",
+            "AVX2_256",
+            "AVX2_128",
+            "AVX_256",
+            "SSE4.1",
+            "AUTO",
+            "default"
+          ]
+        }
+      },
+      "evidence": "src/gromacs/CMakeLists.txt:56-62; src/gromacs/nbnxm/kernels_simd_4xm/CMakeLists.txt:33-34; src/gromacs/nbnxm/nbnxm_setup.cpp:244-260,291-298; cmake/gmxManageSimd.cmake:81-90: GMX_USE_SIMD_KERNELS defaults to ON and enables compilation of explicit SIMD force kernels, while disabling it or selecting no SIMD leads to the plain CPU kernel path, assuming supported simulation settings and successful SIMD autodetection; CUDA builds are excluded because their principal nonbonded kernel runs on the GPU."
+    }
+  },
+  "precision": {
+    "floating_point_precision": {
+      "values": {
+        "fp64": {
+          "GMX_DOUBLE": "ON"
+        },
+        "mixed": {
+          "GMX_DOUBLE": ["OFF", "default"]
+        }
+      },
+      "evidence": "CMakeLists.txt:202; api/legacy/include/gromacs/utility/real.h:128-156; cmake/gmxManageCuda.cmake:37-39: GMX_DOUBLE selects double precision for the principal simulation state and arithmetic, whereas the default GROMACS mixed-precision configuration uses single precision for real-valued particle state and force arithmetic while retaining double precision for selected computations; the typedef and build switch were verified directly, but the individual double-precision computational paths were not exhaustively traced."
+    }
+  },
+  "simd_and_isa": {
+    "simd_isa_width": {
+      "values": {
+        "none": {
+          "GMX_SIMD": "None"
+        },
+        "128bit": {
+          "GMX_SIMD": [
+            "ARM_NEON_ASIMD",
+            "AVX2_128",
+            "SSE4.1"
+          ]
+        },
+        "256bit": {
+          "GMX_SIMD": [
+            "AVX2_256",
+            "AVX_256"
+          ]
+        },
+        "512bit": {
+          "GMX_SIMD": "AVX_512"
+        },
+        "scalable": {
+          "GMX_SIMD": "ARM_SVE"
+        },
+        "native": {
+          "GMX_SIMD": ["AUTO", "default"]
+        }
+      },
+      "evidence": "CMakeLists.txt:256-260; cmake/gmxManageSimd.cmake:75-177,180-230; src/gromacs/CMakeLists.txt:56-62,106: GMX_SIMD selects the application's explicit SIMD implementation and defaults to build-host SIMD autodetection, independently of GMX_USE_SIMD_KERNELS, which disables selected force kernels rather than the entire SIMD abstraction layer."
+    }
+  },
+  "build": {
+    "shared_linking": {
+      "values": {
+        "on": {
+          "BUILD_SHARED_LIBS": ["ON", "default"]
+        },
+        "off": {
+          "BUILD_SHARED_LIBS": "OFF"
+        }
+      },
+      "evidence": "cmake/gmxManageSharedLibraries.cmake:37-65; src/gromacs/CMakeLists.txt:173,213: BUILD_SHARED_LIBS determines whether libgromacs is shared or static through the untyped CMake add_library call, with ON as the default for the assumed Linux HPC environment when the unvaried static-library preference options retain their defaults."
+    }
+  },
+  "unmapped": {
+    "GMX_CUDA_NB_SINGLE_COMPILATION_UNIT": "cmake/gmxManageCuda.cmake:179-180 and src/gromacs/nbnxm/cuda/CMakeLists.txt:33-52 select whether CUDA nonbonded kernels are compiled together or in separate translation units, which is compilation-unit aggregation rather than link-time optimization.",
+    "GMX_SIMD_ACCURACY_BITS_SINGLE": "cmake/gmxManageSimd.cmake:50-70 configures the target mantissa accuracy of SIMD mathematical approximations without changing the floating-point arithmetic format or enabling compiler fast-math flags, and the schema has no mathematical approximation accuracy flag.",
+    "GMX_FFT_LIBRARY": "CMakeLists.txt:262-280 selects the CPU FFT library implementation, which is an external or bundled numerical library choice rather than any of the abstract mechanisms in the schema."
+  }
+}

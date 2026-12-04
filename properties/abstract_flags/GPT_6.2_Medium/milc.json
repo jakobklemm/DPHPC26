@@ -1,0 +1,179 @@
+{
+  "application": "MILC (su3_rhmd_hisq)",
+  "source": "https://github.com/milc-qcd/milc_qcd at commit 551dc47950876bda2ff784dde86eff0d861b6997; https://github.com/lattice/quda at commit af7e15080e247795ef076b6d9284478755a9a683. Static source inspection through repository files; local checkout was blocked by DNS resolution, so options whose implementation could not be verified are conservatively unmapped.",
+  "backend": {
+    "execution_backend": {
+      "values": {
+        "cuda": {
+          "WANTQUDA": "ON",
+          "QUDA_TARGET_TYPE": ["CUDA", "default"],
+          "GPU_FN_CG": "ON"
+        },
+        "cpu": {
+          "WANTQUDA": ["OFF", "default"]
+        }
+      },
+      "evidence": "MILC CMakeLists.txt:25,32-39,191-219 enables the QUDA backend and GPU conjugate-gradient solver, while QUDA CMakeLists.txt:64-82 selects CUDA by default; GPU_FN_CG is required in the measured CUDA configurations to establish that the principal solver computation is offloaded."
+    },
+    "gpu_arch_codegen": {
+      "requires": {
+        "WANTQUDA": "ON",
+        "QUDA_TARGET_TYPE": ["CUDA", "default"]
+      },
+      "values": {
+        "native_sass": {
+          "QUDA_GPU_ARCH_SUFFIX": "real"
+        },
+        "ptx_virtual": {
+          "QUDA_GPU_ARCH_SUFFIX": "virtual"
+        },
+        "fatbin": {
+          "QUDA_GPU_ARCH_SUFFIX": "default"
+        }
+      },
+      "evidence": "QUDA lib/targets/cuda/target_cuda.cmake:15-22,112-121 constructs CUDA_ARCHITECTURES with the requested real or virtual suffix or with no suffix, which produces both machine code and PTX; this mapping assumes the source-default DEVEL build type (QUDA CMakeLists.txt:39-56), because RELEASE unconditionally overrides the suffix to real and the measurement options do not expose the build type."
+    }
+  },
+  "kernels": {
+    "hand_tuned_simd_kernels": {
+      "requires": {
+        "WANTQUDA": ["OFF", "default"]
+      },
+      "values": {
+        "on": {
+          "cpu_arch": "x86",
+          "INLINE_SSE_GLOBAL": "ON"
+        },
+        "off": [
+          {
+            "cpu_arch": "arm"
+          },
+          {
+            "cpu_arch": "x86",
+            "INLINE_SSE_GLOBAL": ["OFF", "default"]
+          }
+        ]
+      },
+      "evidence": "MILC CMakeLists.txt:53-56,344-348 defines the inline-selection macros, include/su3.h:440-505 selects handwritten SSE/SSE2 implementations globally with SSE_GLOBAL_INLINE and gives them precedence over C implementations, and generic_ks/dslash_fn_dblstore.c:479-533 invokes the affected four-direction matrix-vector multiplication in the principal CPU Dslash kernel."
+    }
+  },
+  "parallelism": {
+    "cpu_multithreading": {
+      "values": {
+        "openmp": [
+          {
+            "OMP": "ON"
+          },
+          {
+            "WANTQUDA": "ON",
+            "QUDA_OPENMP": "ON"
+          }
+        ],
+        "single_thread": [
+          {
+            "WANTQUDA": ["OFF", "default"],
+            "OMP": ["OFF", "default"]
+          },
+          {
+            "WANTQUDA": "ON",
+            "OMP": ["OFF", "default"],
+            "QUDA_OPENMP": ["OFF", "default"]
+          }
+        ]
+      },
+      "evidence": "MILC CMakeLists.txt:11,414-418 enables OpenMP computation through OMP, with parallel lattice loops in generic_ks/dslash_fn_dblstore.c:479-533, while QUDA CMakeLists.txt:238,386-392 and lib/CMakeLists.txt:985-988 independently enable OpenMP for QUDA's host-side computation; both switches default to OFF."
+    }
+  },
+  "precision": {
+    "floating_point_precision": {
+      "values": {
+        "mixed": [
+          {
+            "WANTQUDA": "ON",
+            "PRECISION": ["2", "default"],
+            "MIXED_PRECISION_GPU": ["1", "2", "default"]
+          },
+          {
+            "WANTQUDA": "ON",
+            "PRECISION": "1",
+            "MIXED_PRECISION_GPU": "1"
+          }
+        ],
+        "fp64": {
+          "WANTQUDA": ["OFF", "default"],
+          "PRECISION": ["2", "default"]
+        },
+        "fp32": [
+          {
+            "WANTQUDA": ["OFF", "default"],
+            "PRECISION": "1"
+          },
+          {
+            "WANTQUDA": "ON",
+            "PRECISION": "1",
+            "MIXED_PRECISION_GPU": ["2", "default"]
+          }
+        ]
+      },
+      "evidence": "MILC CMakeLists.txt:12-17,441-442,460-464 selects the main Real precision and HALF_MIXED or MAX_MIXED solver mode, include/precision.h:9-13 defines Real as float or double, and generic_ks/ks_multicg.c:157-173 documents reduced-precision multimass inversion; the GPU precision classification follows these build modes, but the complete runtime QUDA precision-selection implementation could not be independently inspected, and runtime-selected solver precision may introduce additional mixing."
+    }
+  },
+  "simd_and_isa": {
+    "simd_isa_width": {
+      "requires": {
+        "WANTQUDA": ["OFF", "default"]
+      },
+      "values": {
+        "128bit": [
+          {
+            "cpu_arch": "x86",
+            "INLINE_SSE_GLOBAL": "ON"
+          },
+          {
+            "cpu_arch": "x86",
+            "INLINE_SSE": "ON"
+          }
+        ],
+        "none": [
+          {
+            "cpu_arch": "arm"
+          },
+          {
+            "cpu_arch": "x86",
+            "INLINE_SSE": ["OFF", "default"],
+            "INLINE_SSE_GLOBAL": ["OFF", "default"]
+          }
+        ]
+      },
+      "evidence": "MILC CMakeLists.txt:55-56,344-348 enables explicit SSE implementations, and include/su3.h:425-451 selects single-precision SSE or double-precision SSE2 headers; these handwritten implementations use a fixed 128-bit x86 instruction set rather than widening according to compiler architecture or preferred vector-width flags."
+    }
+  },
+  "unmapped": {
+    "SUBDIR": "Selects the application source directory and therefore the simulation being built, rather than a transferable implementation mechanism (MILC CMakeLists.txt:7).",
+    "TARGET": "Selects the HISQ rational hybrid molecular-dynamics executable rather than a transferable optimization mechanism.",
+    "QUDA_GPU_ARCH": "Selects the CUDA compute capability and architecture-dependent implementation defaults, not whether machine code or virtual code is emitted; architecture identity is hardware information under this schema (QUDA lib/targets/cuda/target_cuda.cmake:7-17,112-150).",
+    "GPU_FL": "Offloads fermion-link construction specifically, rather than selecting the overall execution backend (MILC CMakeLists.txt:213-216).",
+    "GPU_GF": "Offloads gauge-force computation specifically, which is a partial-computation placement switch excluded from execution_backend (MILC CMakeLists.txt:209-212).",
+    "GPU_FF": "Offloads fermion-force computation specifically, which is a partial-computation placement switch excluded from execution_backend even though all supplied valid CUDA configurations enable it (MILC CMakeLists.txt:217-220).",
+    "GPU_GA": "Offloads gauge-action computation specifically, rather than selecting the overall execution backend (MILC CMakeLists.txt:205-208).",
+    "QUDA_MAX_MULTI_BLAS_N": "Controls the maximum number of vectors handled together by multi-vector BLAS kernels, for which the schema has no batching or kernel-granularity flag.",
+    "QUDA_BLAS_PREFETCH_TYPE": "Selects the GPU BLAS memory-prefetching strategy, for which the schema has no prefetching flag.",
+    "QUDA_BLAS_UNROLL_STREAMING": "Controls source-level unrolling in streaming BLAS kernels through a compile-time definition rather than a generic compiler optimization flag (QUDA lib/CMakeLists.txt:992-995).",
+    "QUDA_BLAS_UNROLL_REDUCE": "Controls source-level unrolling in BLAS reduction kernels through a compile-time definition rather than a generic compiler optimization flag (QUDA lib/CMakeLists.txt:992-995).",
+    "QUDA_HETEROGENEOUS_ATOMIC": "Enables supported heterogeneous atomic operations, which are a synchronization mechanism not represented by the schema (QUDA lib/targets/cuda/target_cuda.cmake:94-102).",
+    "QUDA_LARGE_KERNEL_ARG": "Controls GPU kernel argument handling and parameter capacity, for which the schema has no corresponding flag.",
+    "QUDA_VECTORIZE_SINGLE": "Controls GPU single-precision vectorization, not the handwritten CPU SIMD mechanism or CPU SIMD instruction width represented by the schema.",
+    "LDG256": "Enables 256-bit GPU memory-load instructions and changes supported field-layout defaults, not the width of handwritten CPU SIMD arithmetic (QUDA lib/targets/cuda/target_cuda.cmake:154-161).",
+    "QUDA_64BIT_INDEXING": "Controls integer indexing width rather than floating-point arithmetic precision or CPU SIMD instruction width.",
+    "QUDA_FLUSH_DENORMALS": "The schema would map this option to device_fast_math if it adds a device flush-to-zero compiler flag, but its actual compiler-flag implementation and default could not be verified in the retrieved files at the specified commit.",
+    "QUDA_SHARED_MEMORY_SPILL": "Controls GPU register spilling into shared memory rather than the device compiler optimization level, and the schema has no register-spilling flag.",
+    "QUDA_FPMP_FLOATFLOAT": "Enables float-float multiprecision arithmetic and architecture-dependent reduction implementations, which change the representation of higher-precision arithmetic rather than selecting the main simulation field precision (QUDA lib/targets/cuda/target_cuda.cmake:124-150,542-573).",
+    "QUDA_FPMP_FLOATFLOAT_ACCURACY": "Selects the accuracy of the float-float multiprecision implementation, for which the schema has no emulated-precision or arithmetic-accuracy flag (QUDA lib/targets/cuda/target_cuda.cmake:129-143 and lib/CMakeLists.txt:1013-1056).",
+    "QUDA_DSLASH_DOUBLE_STORE": "Controls redundant storage of stencil link data to optimize memory access, rather than selecting the floating-point precision of the computation.",
+    "QUDA_DSLASH_PREFETCH_TYPE": "Selects the Dslash GPU memory-prefetching strategy, which is outside the schema (QUDA lib/CMakeLists.txt:801-806).",
+    "QUDA_DSLASH_PREFETCH_DISTANCE_STAGGERED": "Controls the prefetch lookahead distance in staggered-fermion Dslash kernels, for which the schema has no corresponding mechanism (QUDA lib/CMakeLists.txt:801-806).",
+    "KS_MULTICG": "Selects the multi-mass conjugate-gradient algorithm, with OFFSET, REVERSE and REVHYB falling through to HYBRID in the inspected dispatcher; solver algorithm selection is not an abstract flag (MILC generic_ks/ks_multicg.c:69-89).",
+    "INLINE_C": "Makes selectively invoked plain-C inline implementations available without enabling handwritten SIMD or adding a compiler-wide inlining flag (MILC include/su3.h:425-457).",
+    "INLINE_C_GLOBAL": "Globally substitutes plain-C inline implementations for selected library calls, with SSE substitutions taking precedence, rather than enabling handwritten SIMD or adding a compiler-wide inlining flag (MILC include/su3.h:465-516)."
+  }
+}
