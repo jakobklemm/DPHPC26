@@ -1,6 +1,6 @@
 # Abstract Build Flags Prompt
 
-Maps an application's build options onto the abstract flags of `abstract_flags_schema.json`, which mean the same in every application (fused kernels, SIMD width, LTO, GPU graphs, ...).
+Maps an application's build options onto the abstract flags of `abstract_flags_schema.json`, which mean the same in every application (backend, precision, threading, SIMD width, LTO, ...). The schema is deliberately small: only mechanisms that most HPC applications have.
 The transfer model (`ml/concepts.py`, `--transfer application`) reads every measured build of every application as these abstract values, so that an effect learned on one application applies to another, also to a new one.
 
 This prompt is meant for an agent like Claude Code, Codex, etc. that can read the application's source.
@@ -15,10 +15,6 @@ A new application takes one prompt, run once:
        --source "Use the MyApp source tree at commit <sha>. https://github.com/<org>/<repo>/tree/<sha>"
    ```
 2. Give it to the agent in a fresh session and save its answer as `properties/abstract_flags/<model>/<application>.json` (e.g. `properties/abstract_flags/Claude_Opus_5.5/llama.json`).
-
-Optional, without an LLM: `python properties/abstract_flags/abstract_flags_check.py properties/abstract_flags/<model>` validates the files (options or values flags.json does not know, options neither mapped nor unmapped), shows the values the measured builds get per abstract flag, and which abstract flags several applications share.
-
-The schema's descriptions keep separately mapped applications consistent: if two applications put the same mechanism under different abstract flags, sharpen the description in `abstract_flags_schema.json` rather than editing the files by hand.
 
 ## Template (one application)
 
@@ -72,7 +68,7 @@ Settings:
 Rules:
 - Decide each option by what it does in the source (which code it compiles, which flags it adds, which path it selects at run time), then pick the abstract flag whose description names that mechanism. Where a description says what does not belong to it, follow that.
 - The values of an abstract flag are tried in the order you write them; the first whose settings hold is the build's value, and if none holds the build has no value for that flag. Put specific values before general ones; end with {} only if every remaining build really has that value.
-- One abstract flag may combine several options (e.g. two switches that force one of two kernel libraries: vendor, custom, or auto when neither is forced). One option feeds several abstract flags only if it really controls several mechanisms (e.g. a switch that both selects a precision and compiles extra kernels); do not repeat an option under similar flags.
+- One abstract flag may combine several options (e.g. two switches that select one of two GPU backends, cpu when neither is set). One option feeds several abstract flags only if it really controls several mechanisms (e.g. a switch that both selects a precision and compiles extra kernels); do not repeat an option under similar flags.
 - Numeric options (block sizes, register caps, ...): map each number by the value meanings of the description.
 - requires: settings that must hold for the flag to exist in the build at all, e.g. the GPU backend switch for GPU-only options.
 - unless: a list of settings under which the value cannot be known from the build options, e.g. individual instruction sets when the build tunes for the native CPU; such builds get no value.
@@ -82,30 +78,29 @@ Rules:
 - Use only abstract flags and values of the schema. If an option fits no abstract flag, put it in "unmapped" with the reason; do not stretch an abstract flag to cover it. Options that cannot change performance (e.g. physics features that change what is computed) also go to "unmapped". An option with a single value in flags.json (e.g. a backend switch in a device group) appears in requires, or in settings together with its default value for the builds that do not pass it.
 - Base everything on the source code at this commit, not on general knowledge of the application. If the source does not decide a mapping, put the option in "unmapped" rather than guess.
 
-Example for a fictional application whose flags.json has FOO_GPU [ON, OFF], FOO_FUSED [ON, OFF] (CMake default ON), FOO_FORCE_VENDOR_BLAS [ON, OFF], FOO_FORCE_OWN_BLAS [ON, OFF] (both default OFF), FOO_NATIVE [ON, OFF] (default ON), FOO_AVX2 [ON, OFF] (default ON if FOO_NATIVE is OFF), FOO_FASTMATH [ON, OFF] (default OFF) and FOO_CHEMISTRY [ON, OFF]:
+Example for a fictional application whose flags.json has FOO_GPU [ON, OFF], FOO_FUSED [ON, OFF] (CMake default ON), FOO_OPENMP [ON, OFF] (default ON), FOO_NATIVE [ON, OFF] (default ON), FOO_AVX2 [ON, OFF] (default ON if FOO_NATIVE is OFF), FOO_FASTMATH [ON, OFF] (default OFF) and FOO_CHEMISTRY [ON, OFF]:
 {
   "application": "foo",
   "source": "foo at commit 0123abc",
-  "kernels": {
-    "fused_kernels": {
-      "requires": {"FOO_GPU": "ON"},
-      "values": {"on": {"FOO_FUSED": ["ON", "default"]}, "off": {"FOO_FUSED": "OFF"}},
-      "evidence": "CMakeLists.txt:40 option(FOO_FUSED ... ON); src/gpu/CMakeLists.txt:12 compiles the fused kernels only if set"
-    },
-    "math_kernel_backend": {
-      "values": {"vendor": {"FOO_FORCE_VENDOR_BLAS": "ON"}, "custom": {"FOO_FORCE_OWN_BLAS": "ON"}, "auto": {}},
-      "evidence": "src/blas.cpp:88 picks the vendor or own BLAS at run time unless one is forced"
+  "backend": {
+    "execution_backend": {
+      "values": {"cuda": {"FOO_GPU": "ON"}, "cpu": {"FOO_GPU": ["OFF", "default"]}},
+      "evidence": "CMakeLists.txt:30 FOO_GPU enables the CUDA backend, which runs all kernels on the GPU"
+    }
+  },
+  "parallelism": {
+    "cpu_multithreading": {
+      "requires": {"FOO_GPU": ["OFF", "default"]},
+      "values": {"openmp": {"FOO_OPENMP": ["ON", "default"]}, "single_thread": {"FOO_OPENMP": "OFF"}},
+      "evidence": "src/cpu/CMakeLists.txt:8 links OpenMP and compiles the parallel loops only if FOO_OPENMP"
     }
   },
   "simd_and_isa": {
-    "app_native_tuning": {
-      "values": {"on": {"FOO_NATIVE": ["ON", "default"]}, "off": {"FOO_NATIVE": "OFF"}},
-      "evidence": "cmake/arch.cmake:10 adds -march=native if FOO_NATIVE"
-    },
     "simd_isa_width": {
+      "requires": {"FOO_GPU": ["OFF", "default"]},
       "values": {
         "native": [{"FOO_NATIVE": ["ON", "default"]}, {"-march": "-march=native"}],
-        "256bit_full": [{"FOO_AVX2": ["ON", "default"]}, {"-march": "-march=x86-64-v3"}],
+        "256bit": [{"FOO_AVX2": ["ON", "default"]}, {"-march": "-march=x86-64-v3"}],
         "none": {}
       },
       "evidence": "cmake/arch.cmake:14 ignores FOO_AVX2 when FOO_NATIVE is set; FOO_AVX2 defaults to ON otherwise; the kernels also use AVX2 when the compiler target has it"
@@ -117,7 +112,8 @@ Example for a fictional application whose flags.json has FOO_GPU [ON, OFF], FOO_
       "evidence": "CMakeLists.txt:55 adds -ffast-math to the compile options if FOO_FASTMATH"
     }
   },
-  "unmapped": {"FOO_CHEMISTRY": "compiles the chemistry module, which changes what is simulated"}
+  "unmapped": {"FOO_FUSED": "fuses two GPU kernels; kernel fusion is not an abstract flag of the schema",
+               "FOO_CHEMISTRY": "compiles the chemistry module, which changes what is simulated"}
 }
 
 Only produce this JSON, nothing else.
