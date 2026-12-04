@@ -44,7 +44,7 @@ from . import live_gromacs, live_llama
 from .live import detect_device, run_session
 from .search import SEARCH_SEED, SEARCH_STARTS
 from .system import discover
-from .transfer import (DEFAULT_TRANSFER, TRANSFERS, CrossApplicationModel, application_history,
+from .transfer import (ABSTRACT_FLAGS_VARIABLE, DEFAULT_TRANSFER, TRANSFERS, CrossApplicationModel, application_history,
                        describe_history, training_data)
 from .validation import flag_catalog
 
@@ -448,6 +448,8 @@ def main():
         group.add_argument("--app-properties",
                            help="--transfer application: folder with one properties JSON per application "
                                 "(default: properties/GPT_6.2_Medium)")
+        group.add_argument("--abstract-flags", metavar="FOLDER",
+                           help="--transfer application: folder of LLM abstract flag files, one per application (properties/abstract_flags/<model>); default: the generic rules of ml/concepts.py only")
         command_parser.add_argument("--source", help="live source tree (defaults: $LLAMA_CLANG_SRC for llama.cpp CUDA "
                                                     "if set, <workdir>/llama.cpp, or <workdir>/gromacs/gromacs-src)")
         group = command_parser.add_argument_group("GROMACS live sampling")
@@ -473,8 +475,12 @@ def main():
         if getattr(args, "threads", None) is not None and args.threads <= 0:
             parser.error("--threads must be positive")
     if getattr(args, "transfer", DEFAULT_TRANSFER) != "application" and any(
-            getattr(args, name, None) for name in ("pretrain_data", "pretrain_apps", "app_properties")):
-        parser.error("--pretrain-data, --pretrain-apps and --app-properties require --transfer application")
+            getattr(args, name, None) for name in ("pretrain_data", "pretrain_apps", "app_properties", "abstract_flags")):
+        parser.error("--pretrain-data, --pretrain-apps, --app-properties and --abstract-flags require --transfer application")
+    if getattr(args, "abstract_flags", None):
+        if not Path(args.abstract_flags).is_dir():
+            parser.error(f"--abstract-flags: no folder {args.abstract_flags}")
+        os.environ[ABSTRACT_FLAGS_VARIABLE] = str(Path(args.abstract_flags).resolve())  # read by ml.transfer
     if getattr(args, "transfer", DEFAULT_TRANSFER) == "application":
         if args.command == "evaluate" and args.mode == "platform":
             parser.error("--transfer application works with evaluate --mode simulate or live")

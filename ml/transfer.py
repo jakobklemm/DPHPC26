@@ -14,12 +14,13 @@ Application transfer (CrossApplicationModel)
     rules (ml/concepts.py): GMX_DOUBLE, PRECISION and WarpX_PRECISION are all "concept:precision",
     GGML_LTO, -flto and WarpX_IPO "concept:lto", ... An application that is not known yet gets them
     from the same rules.
-  - the LLM classification of the application's own options into the abstract flags of
-    properties/abstract_flags/abstract_flags_schema.json (properties/abstract_flags/<model>/<application>.json,
-    one prompt per application: properties/abstract_flags/ABSTRACT_FLAGS_PROMPT.md): e.g. GGML_CUDA_FA
-    -> "concept:fused_kernels". The options it decides (mapped or unmapped) override the rules; an
-    application without a file gets the rules only. An abstract flag transfers only if another
-    application has it too.
+  - optionally (--abstract-flags) the LLM classification of the application's own options into the
+    abstract flags of properties/abstract_flags/abstract_flags_schema.json (<folder>/<application>.json,
+    one prompt per application): e.g. GGML_CUDA_FA -> "concept:fused_kernels". The options it decides
+    (mapped or unmapped) override the rules. Off by default: the generic rules alone transferred better
+    in the replay ablation (ml/README.md).
+  - Only the concepts the target application can vary (target_concepts): a concept only the training
+    applications have would be "not passed" in every target build and mislead the model.
 - What the application is like comes from its properties (properties/<source>/<application>.json, e.g.
   memory access pattern, synchronization), added as context columns next to the hardware features
   (hw.app:<property>). Models with hardware inputs learn flag effects per application property; the
@@ -32,12 +33,13 @@ Application transfer (CrossApplicationModel)
 """
 
 import json
+import os
 import warnings
 from pathlib import Path
 
 import pandas as pd
 
-from .concepts import concepts, read_abstract_flags, read_schema
+from .concepts import CONCEPT, abstract_options, concepts, read_abstract_flags, read_schema
 from .load import APPS, CFG, DEFAULT, HW, REPOSITORY_ROOT, app_options, columns, load_table, DEFAULT_RESULTS, strip
 from .models.common import configs
 from .validation import CLANG_CUDA_FLAGS, flag_catalog
@@ -51,9 +53,11 @@ DEFAULT_PROPERTIES = REPOSITORY_ROOT / "properties" / "GPT_6.2_Medium"
 PROPERTY_FILES = {"llama.cpp": "llama"}
 # Context column of an application property: hw.app:<property>
 APPLICATION_FEATURE = "app:"
-# LLM classification of the application's options into abstract flags: <folder>/<application>.json
+# LLM classification of the application's options into abstract flags: <folder>/<application>.json.
+# Opt-in (--abstract-flags FOLDER, i.e. the environment variable ABSTRACT_FLAGS): the replay ablation of
+# 2026-12-04 (ml/README.md) found the generic rules of ml/concepts.py alone better on the 4 applications.
 ABSTRACT_FLAGS = REPOSITORY_ROOT / "properties" / "abstract_flags"
-DEFAULT_ABSTRACT_FLAGS = ABSTRACT_FLAGS / "Claude_Opus_5.5"
+ABSTRACT_FLAGS_VARIABLE = "ABSTRACT_FLAGS"
 ABSTRACT_FLAG_SCHEMA = ABSTRACT_FLAGS / "abstract_flags_schema.json"
 
 
@@ -67,12 +71,52 @@ def application_features(application, properties=None):
 
 
 def abstract_flags(application, folder=None):
-    """The application's abstract flag file (read_abstract_flags), None without one: rules only."""
-    path = Path(folder or DEFAULT_ABSTRACT_FLAGS) / f"{PROPERTY_FILES.get(application, application)}.json"
+    """The application's abstract flag file (read_abstract_flags) in folder (default: the environment
+    variable ABSTRACT_FLAGS); None without a folder or a file: the rules of ml/concepts.py only."""
+    folder = folder or os.environ.get(ABSTRACT_FLAGS_VARIABLE)
+    if not folder:
+        return None
+    path = Path(folder) / f"{PROPERTY_FILES.get(application, application)}.json"
     if not path.is_file():
         warnings.warn(f"no abstract flags of {application} ({path}): its options get the rules of ml/concepts.py only")
         return None
-    return read_abstract_flags(path, read_schema(ABSTRACT_FLAG_SCHEMA) if ABSTRACT_FLAG_SCHEMA.is_file() else None)
+    schema = next((s for s in (Path(folder).parent / ABSTRACT_FLAG_SCHEMA.name, ABSTRACT_FLAG_SCHEMA) if s.is_file()), None)
+    return read_abstract_flags(path, read_schema(schema) if schema else None)
+
+
+def catalog_values(catalog):
+    """{option: [values]} of a flags.json (nested groups, e.g. per device)."""
+    found = {}
+    for name, value in catalog.items():
+        if isinstance(value, list) and name != "invalid_combinations":
+            found.setdefault(name, []).extend(str(v) for v in value)
+        elif isinstance(value, dict):
+            for option, values in catalog_values(value).items():
+                found.setdefault(option, []).extend(values)
+    return found
+
+
+def target_concepts(application, abstract):
+    """The shared concepts the target application can vary: the abstract flags of its file with two or
+    more values, and the rule concepts of its other options (flags.json and the clang GPU flags).
+
+    Only these columns are used. A concept only other applications have would be constant ("not
+    passed") for every build of the target, and the pretrained model would read the target's builds as
+    those builds of the training applications that lack it: e.g. llama.cpp's GPU-only flags are "not
+    passed" in its CPU builds, so GROMACS' CUDA builds would be predicted like llama.cpp CPU builds.
+    None: the catalog is unknown, no restriction."""
+    try:
+        options = catalog_values(flag_catalog(application))
+    except (KeyError, FileNotFoundError):
+        return None
+    options.update({name: sorted(values) for name, values in CLANG_CUDA_FLAGS.items()})
+    found = {CONCEPT + name for name, entry in (abstract or {}).get("flags", {}).items() if len(entry["values"]) > 1}
+    covered = abstract_options(abstract) if abstract else set()
+    for option, values in options.items():
+        if option not in covered:
+            for value in values:
+                found |= set(concepts({option: value}))
+    return found
 
 
 def transferable_options(application):
@@ -124,6 +168,7 @@ class CrossApplicationModel:
         self.properties = properties
         self.features = application_features(application, properties)
         self.abstract = abstract_flags(application)
+        self.concepts = target_concepts(application, self.abstract)
 
     def training_table(self, table):
         """One table of all applications: compiler flags, hardware and application context."""
@@ -138,7 +183,8 @@ class CrossApplicationModel:
             meaning = pd.DataFrame([concepts(build, abstract, machine) for build, machine in zip(configs(runs), hardware)],
                                    index=runs.index)
             for name in meaning:
-                frame[CFG + name] = meaning[name]
+                if self.concepts is None or name in self.concepts:
+                    frame[CFG + name] = meaning[name]
             # Relative to the best remaining build of this application on each machine
             frame["relative"] = frame.performance / frame.groupby("platform").performance.transform("max")
             for name, value in application_features(app, self.properties).items():
@@ -163,7 +209,8 @@ class CrossApplicationModel:
 
     def predict_performance(self, hardware, builds):
         # The target application's context, and the shared concepts of its own options
-        builds = [{**build, **concepts(build, self.abstract, hardware)} for build in builds]
+        builds = [{**build, **{name: value for name, value in concepts(build, self.abstract, hardware).items()
+                               if self.concepts is None or name in self.concepts}} for build in builds]
         return self.model.predict_performance({**hardware, **self.features}, builds)
 
 

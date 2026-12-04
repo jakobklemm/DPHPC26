@@ -35,7 +35,7 @@ from ml.evaluation_trace import save_tables
 from ml.load import DEFAULT_RESULTS, HW, app_options, columns, load_table, strip
 from ml.models import MODEL_TYPES
 from ml.models.common import configs
-from ml.transfer import (DEFAULT_ABSTRACT_FLAGS, DEFAULT_PROPERTIES, DEFAULT_TRANSFER, TRANSFERS, CrossApplicationModel,
+from ml.transfer import (ABSTRACT_FLAGS_VARIABLE, DEFAULT_PROPERTIES, DEFAULT_TRANSFER, TRANSFERS, CrossApplicationModel,
                          application_history, training_data)
 
 
@@ -195,6 +195,8 @@ def main():
     parser.add_argument('--app-properties',
                         help='--transfer application: folder with one properties JSON per application '
                              '(default: properties/GPT_6.2_Medium)')
+    parser.add_argument('--abstract-flags', metavar='FOLDER',
+                        help='--transfer application: folder of LLM abstract flag files, one per application (properties/abstract_flags/<model>); default: the generic rules of ml/concepts.py only')
     parser.add_argument('--seeds', type=int, default=3,
                         help='cold-start sessions per policy; historical policies run once per fit')
     parser.add_argument('--historical-fits', type=int, default=1, metavar='N',
@@ -222,8 +224,13 @@ def main():
     if args.historical_fits < 1 or not 0 < args.fit_fraction <= 1:
         parser.error('require --historical-fits >= 1 and 0 < --fit-fraction <= 1')
     cross = args.transfer == 'application'
-    if not cross and (args.pretrain_data or args.pretrain_apps or args.app_properties):
-        parser.error('--pretrain-data, --pretrain-apps and --app-properties require --transfer application')
+    if not cross and (args.pretrain_data or args.pretrain_apps or args.app_properties or args.abstract_flags):
+        parser.error('--pretrain-data, --pretrain-apps, --app-properties and --abstract-flags require --transfer application')
+    if args.abstract_flags:
+        if not Path(args.abstract_flags).is_dir():
+            parser.error(f'--abstract-flags: no folder {args.abstract_flags}')
+        # Read by ml.transfer.abstract_flags, also in the joblib workers
+        os.environ[ABSTRACT_FLAGS_VARIABLE] = str(Path(args.abstract_flags).resolve())
     if cross and args.train_on != 'all':
         parser.error('--train-on selects other platforms; --transfer application trains on the target platform')
     if cross and args.pretrain_apps and args.app in args.pretrain_apps:
@@ -319,11 +326,12 @@ def main():
                     # earlier versions (compiler flags only) have no such entry and are not resumed
                     'shared_concepts': True,
                     'app_properties': str(args.app_properties or 'properties/GPT_6.2_Medium'),
-                    # LLM classification of the options into abstract flags (properties/abstract_flags/<model>)
-                    'abstract_flags': 'properties/abstract_flags/' + DEFAULT_ABSTRACT_FLAGS.name,
-                    **({'abstract_flags_sha256': hashlib.sha256(b''.join(
-                        path.name.encode() + path.read_bytes() for path in sorted(DEFAULT_ABSTRACT_FLAGS.glob('*.json'))
-                    )).hexdigest()} if DEFAULT_ABSTRACT_FLAGS.is_dir() else {}),
+                    # Shared concepts restricted to those the target application has (target_concepts)
+                    'target_concepts': True,
+                    # LLM classification of the options into abstract flags (--abstract-flags), if any
+                    **({'abstract_flags': args.abstract_flags, 'abstract_flags_sha256': hashlib.sha256(b''.join(
+                        path.name.encode() + path.read_bytes() for path in sorted(Path(args.abstract_flags).glob('*.json'))
+                    )).hexdigest()} if args.abstract_flags else {}),
                     'history_sha256': hashlib.sha256(
                         history.reindex(columns=sorted(history.columns)).sort_values(
                             ['application', 'platform', 'run_id']).to_csv(index=False).encode()).hexdigest()}
