@@ -1,0 +1,32 @@
+                      :-) GROMACS - gmx mdrun, 2026.4 (-:
+
+Executable:   /data/gromacs/build/cpu/bin/gmx
+Data prefix:  /data/gromacs/gromacs-src (source tree)
+Working dir:  /data/gromacs/results/ryzen5800x-cpu-random500/20261204T122158556784Z/benchmark/measured2
+Command line:
+  gmx mdrun -s /data/gromacs/inputs/water_0048.tpr -ntmpi 1 -ntomp 8 -pin on -nb cpu -pme cpu -bonded cpu -update cpu -nsteps 2000 -resethway -notunepme -noconfout -g md.log
+
+Compiled SIMD is AVX_256, but AVX2_256 might be faster (see log).
+Reading file /data/gromacs/inputs/water_0048.tpr, VERSION 2026.4 (single precision)
+Overriding nsteps with value passed on the command line: 2000 steps, 4 ps
+Changing nstlist from 10 to 40, rlist from 1 to 1.099
+
+
+Using 1 MPI thread
+Using 8 OpenMP threads 
+
+
+WARNING: Using the slow plain-C-4x4 kernels. This should
+not happen during routine usage on common platforms.
+starting mdrun 'Water'
+2000 steps,      4.0 ps.
+
+step 1000: resetting all time and cycle counters
+
+               Core t (s)   Wall t (s)        (%)
+       Time:      272.756       34.095      800.0
+                 (ns/day)    (hour/ns)    (ms/step)  (Matom*steps/s) 
+Performance:        5.073        4.731       34.061            1.409 
+
+GROMACS reminds you: "I Quit My Job Blowing Leaves" (Beck)
+
