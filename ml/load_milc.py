@@ -1,32 +1,52 @@
 """
 What is specific to MILC when reading its runs (see load.py for the rest).
 
-Runs come from milc/milc_bench-profile.py (via milc_bench-random.py), CPU builds only:
-    build.json      cmake          -> CMake options (PRECISION, OMP, KS_MULTICG, INLINE_*, WANTQUDA)
-                    compiler_flags -> one option per flag group of flags.json, e.g. "-fvectorize"
+Runs come from the MILC CPU and QUDA campaign harnesses:
+    build.json      cmake, compiler_flags, quda_options, cuda_flags -> build configuration
     benchmark.json  avg_trajectories_per_second -> performance (trajectories/s, higher is better)
-
-The workload is fixed (ks_imp_rhmc / su3_rhmd_hisq on an 8^4 lattice, 10 MD steps, 5 repetitions).
 """
 
-from .validation import (COMMON_SCHEMA,compiler_flag_option, compiler_flags, flag_catalog,
+from .validation import (CLANG_CUDA_FLAGS, COMMON_SCHEMA, compiler_flag_option, compiler_flags, cuda_errors, flag_catalog,
                          isa_errors, schema_errors, toolchain_errors, value)
 
 APPLICATION = "milc"  # project_name in source.yml
 UNIT = "trajectories/s"
 
-# Options whose value follows from the hardware: none for the CPU builds.
-HARDWARE_DETERMINED = {}
+ARCHITECTURE_OPTIONS = {"-march", "-mcpu", "-mprefer-vector-width", "INLINE_SSE", "INLINE_SSE_GLOBAL"}
+
+
+def quda_arch(hardware):
+    capability = hardware.get("gpu_compute_capability", 0)
+    return f"sm_{round(capability * 10)}" if capability > 0 else None
+
+
+HARDWARE_DETERMINED = {"QUDA_GPU_ARCH": quda_arch}
 
 # Single precision with the FAKE multi-mass solver goes NaN (milc/README.md): blocked in flags.json,
 # and the one such run that completed has unstable CG iterations, so it is left out of the data.
 UNSTABLE = {"PRECISION": "1", "KS_MULTICG": "FAKE"}
 
 
+def cuda_options():
+    catalog = flag_catalog(APPLICATION)
+    # GPU architecture belongs to QUDA; the generic catalog also lists it under the device.
+    device = {name: values for name, values in catalog["device"]["CUDA"].items()
+              if not name.startswith("QUDA_") and name != "WANTQUDA"}
+    return {**device, **catalog["quda"], "QUDA_GPU_ARCH": None, **cuda_flag_groups()}
+
+
+def cuda_flag_groups():
+    catalog = flag_catalog(APPLICATION)["cuda_compiler"]
+    return {**CLANG_CUDA_FLAGS, **{f"cuda:{name.removeprefix('cuda:')}": values for name, values in catalog.items()}}
+
+
 def _schema():
     catalog = flag_catalog(APPLICATION)
-    options = {**catalog["cpu"], **catalog["device"]["CPU"]}
-    return {**COMMON_SCHEMA, **{option: set(values) for option, values in options.items()}}
+    options = {**catalog["cpu"], **cuda_options(), "WANTQUDA": ("ON", "OFF")}
+    options["QUDA_GPU_ARCH"] = lambda arch: arch.startswith("sm_") and arch[3:].isdecimal()
+    options["gpu_compiler"] = ("clang",)
+    return {**COMMON_SCHEMA, **{option: values if callable(values) else set(values)
+                               for option, values in options.items()}}
 
 
 def validation_errors(config, hardware):
@@ -34,6 +54,12 @@ def validation_errors(config, hardware):
     errors = schema_errors(config, {**_schema(), **compiler})
     if errors:
         return errors
+    if value(config, "WANTQUDA") == "ON":
+        errors.extend(cuda_errors(config, hardware, "WANTQUDA=ON"))
+        if (target := quda_arch(hardware)) and value(config, "QUDA_GPU_ARCH", target) != target:
+            errors.append(f"hardware: this QUDA build requires {target}")
+    elif any(value(config, name) is not None for name in (*cuda_options(), "gpu_compiler")):
+        errors.append("dependencies: QUDA and CUDA options require WANTQUDA=ON")
     flags = [value(config, option) for option in compiler if value(config, option)]
     for flag in flags:
         if flag.startswith("-mprefer-vector-width"):
@@ -50,6 +76,19 @@ def valid(config, hardware):
     return not validation_errors(config, hardware)
 
 
+def omitted_values(config, hardware):
+    return {}
+
+
+def unavailable(config, hardware):
+    if value(config, "WANTQUDA") == "ON":
+        return set()
+    return (cuda_options().keys() | {"gpu_compiler"}) & config.keys()
+
+
+inert = unavailable
+
+
 # runs left out of the data entirely (see UNSTABLE)
 def excluded(build):
     cmake = {option: str(v) for option, v in build.get("cmake", {}).items()}
@@ -61,7 +100,25 @@ def build_config(build):
     config = {option: str(v) for option, v in build["cmake"].items()}
     for flag in build.get("compiler_flags", []):
         config[compiler_flag_option(flag)] = flag
+    if build.get("device") == "cuda":
+        config.update({option: str(v) for option, v in build.get("quda_options", {}).items()})
+        config["gpu_compiler"] = "clang"
+        groups = {flag: name for name, flags in cuda_flag_groups().items() for flag in flags}
+        for flag in build.get("cuda_flags", []):
+            config[groups.get(flag, "cuda:" + compiler_flag_option(flag))] = flag
     return config
+
+
+def workload_label(device, lattice, steps):
+    return f"{device.lower()}:{lattice}:{steps}"
+
+
+def benchmark_workload(benchmark, build):
+    result = benchmark[0]
+    device = result.get("backends") or build.get("device")
+    if device and result.get("lattice") and result.get("steps"):
+        return workload_label(device, result["lattice"], result["steps"])
+    return ""
 
 
 # extract performance from benchmark.json: one entry, mean over the timed repetitions
@@ -72,4 +129,6 @@ def performance(benchmark):
 
 # how to pass one option to the build
 def build_argument(option, value):
-    return value if option in compiler_flags(APPLICATION) else f"-D{option}={value}"
+    if option in compiler_flags(APPLICATION) or option.startswith("cuda:"):
+        return value
+    return f"{option}={value}" if option == "gpu_compiler" else f"-D{option}={value}"

@@ -3,8 +3,7 @@
 run_session measures the sampler's next build and independently verifies the
 model's recommendation. Sampling results can later load as training data.
 
-What is application specific lives in one module per application
-(live_llama.py, live_gromacs.py), with:
+Each application supplies a module with:
     APPLICATION, UNIT, RESULTS      name, performance unit, results folder in the work folder
     prepare(work, device, **options) -> context   check the work folder once; context is passed to benchmark
     workload(context)               workload label of the session, as the loader writes it

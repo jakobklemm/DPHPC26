@@ -6,10 +6,10 @@ Command line interface. Run from the repository root.
   suggest   configurations worth benchmarking next on a machine
   evaluate  one live active-sampling session with per-round evaluation (--mode live),
             or leave-one-platform-out model comparison (--mode platform)
-  active-sampling  build + benchmark llama.cpp or GROMACS on this machine, refit, repeat
+  active-sampling  build and benchmark an application on this machine, refit, repeat
 
-Data defaults to each application's local results folder (llama/results or
-gromacs/results). --data overrides it with local folders or ZIP files.
+Data defaults to each application's local results folder. --data overrides it
+with local folders or ZIP files.
 --app optionally selects one application.
 
 Examples:
@@ -34,12 +34,14 @@ from .evaluate import leave_one_platform_out
 from .evaluation_trace import validate_budget
 from .load_gromacs import APPLICATION as GROMACS
 from .load_llama import APPLICATION as LLAMA
+from .load_milc import APPLICATION as MILC
+from .load_warpx import APPLICATION as WARPX
 from .load import APPS, HW, app_options, columns, describe, hardware_features, load_table, platform_name, strip
 # Single model registry for CLI and evaluation
 from .models import MODEL_TYPES, RandomBaseline
 from .models.common import BaseModel, configs
 from .models.gaussian_process import reset_warning_log
-from . import live_gromacs, live_llama
+from . import live_gromacs, live_llama, live_milc, live_warpx
 from .live import detect_device, run_session
 from .search import SEARCH_SEED, SEARCH_STARTS
 from .system import discover
@@ -48,10 +50,10 @@ from .transfer import (ABSTRACT_FLAGS_VARIABLE, CROSS_APPLICATION_TRANSFERS, DEF
 from .validation import flag_catalog
 
 
-# Live build + benchmark module per application
-LIVE = {LLAMA: live_llama, GROMACS: live_gromacs}
-# Options of GROMACS live sampling only
-GROMACS_LIVE_OPTIONS = ("fftw", "tpr", "threads", "cccl")
+# Live build and benchmark module per application.
+LIVE = {LLAMA: live_llama, GROMACS: live_gromacs, MILC: live_milc, WARPX: live_warpx}
+LIVE_OPTIONS = {GROMACS: ("fftw", "tpr", "threads", "cccl"),
+                MILC: ("threads", "workers"), WARPX: ("threads", "workers")}
 
 
 def model_path(models, app, kind="hardware"):
@@ -232,29 +234,29 @@ def no_application_history(history, app, platform, args):
             f"platforms with other applications: {measured} (choose them with --pretrain-on)")
 
 
-# Live active sampling on this machine; the session itself is in live.py,
-# building and benchmarking in live_llama.py / live_gromacs.py
+# The sampling loop is shared. Each live module supplies its own build and benchmark.
 def active_sampling(args, *, evaluation=False):
     app = args.app or LLAMA
+    backend = LIVE[app]
     system = json.loads(Path(args.system).read_text()) if args.system else discover()
-    source = getattr(args, "source", None)
-    options = {"source": source} if source is not None else {}
+    options = {name: getattr(args, name) for name in ("source", *LIVE_OPTIONS.get(app, ()))
+               if getattr(args, name, None) is not None}
     if app == GROMACS:
         # One benchmark with a fixed device, the same as in the history (live_gromacs.py)
-        if args.device not in (None, live_gromacs.DEVICE):
-            raise ValueError(f"the GROMACS benchmark runs on --device {live_gromacs.DEVICE}, got {args.device}")
-        device = live_gromacs.DEVICE
-        options.update({name: getattr(args, name) for name in GROMACS_LIVE_OPTIONS
-                        if getattr(args, name, None) is not None})
+        if args.device not in (None, backend.DEVICE):
+            raise ValueError(f"the GROMACS benchmark runs on --device {backend.DEVICE}, got {args.device}")
+        device = backend.DEVICE
     else:
         device = args.device or detect_device(hardware_features(system))
     table = None
-    # An explicit target space allows a live run with no target benchmarks.
-    if args.transfer != NOTHING_FIXED or not args.space:
+    use_history = args.pretrained not in (None, "none")
+    # The table supplies the flag space and, for platform transfer, the pretrained model.
+    if not args.space or (use_history and args.transfer == DEFAULT_TRANSFER):
+        workload = backend.workload_for_device(device) if app == MILC else None
         table = load_table(args.data, app, skip_invalid_json=True,
-                           prompt=args.prompt, generate=args.generate, exclude=args.exclude)
+                           prompt=args.prompt, generate=args.generate, exclude=args.exclude, workload=workload)
     history = None
-    if args.pretrained and args.pretrained != "none":
+    if use_history:
         if args.transfer in CROSS_APPLICATION_TRANSFERS:
             history = training_data(args.pretrain_data, app, applications=args.pretrain_apps,
                                     prompt=args.prompt, generate=args.generate)
@@ -263,7 +265,7 @@ def active_sampling(args, *, evaluation=False):
     values = json.loads(Path(args.space).read_text()) if args.space else None
     if table is None and not isinstance(values, dict):
         raise ValueError("--space must contain a JSON mapping of flags to allowed values")
-    run_session(LIVE[app], None if args.model == "random" else MODEL_TYPES[args.model], system, table,
+    run_session(backend, None if args.model == "random" else MODEL_TYPES[args.model], system, table,
                 pretrain=lambda platform: pretrain(table, app, platform, args, history),
                 steps=args.steps, initial=args.initial, seed=args.seed, device=device,
                 workdir=args.workdir, output=args.output, evaluation=evaluation,
@@ -329,7 +331,7 @@ def main():
     p.add_argument("--data", nargs="+", help="local folders/ZIPs; defaults to application results folders")
     p.set_defaults(func=evaluate)
 
-    p = sub.add_parser("active-sampling", help="live active sampling of llama.cpp or GROMACS on this machine")
+    p = sub.add_parser("active-sampling", help="live active sampling on this machine")
     p.add_argument("--app", choices=sorted(APPS), help="application to build and benchmark (default: llama.cpp)")
     p.add_argument("--steps", type=int, required=True, help="sampling attempts, including failures; prediction checks are separate")
     p.add_argument("--model", choices=MODEL_TYPES, default="gaussian-process",
@@ -344,12 +346,11 @@ def main():
                    help="start builds before the local model: random, or --pretrained top picks (default: 2, minimum 2)")
     p.add_argument("--seed", type=int, default=SEARCH_SEED, help="seed for start builds and candidate search")
     p.add_argument("--device", choices=("cpu", "cuda"), default=os.environ.get("ACTIVE_SAMPLING_DEVICE"),
-                   help="benchmark backend (default: cuda if an NVIDIA GPU and the CUDA toolkit are found, else cpu)")
+                   help="benchmark backend (default: CUDA for GROMACS, otherwise auto-detect)")
     p.add_argument("--system", help="system.json of this machine (default: detect now)")
     p.add_argument("--workdir", default=os.environ.get("DATA_DIR", "/data"),
-                   help="folder with build/ and llama.cpp/ + gguf/ or gromacs/ (default: $DATA_DIR or /data)")
-    p.add_argument("--output", help="results folder for the session (default: <workdir>/llama/results "
-                                    "or <workdir>/gromacs/results)")
+                   help="work folder containing the application sources and build/ (default: $DATA_DIR or /data)")
+    p.add_argument("--output", help="results folder for the session (default: <workdir>/<app>/results)")
     p.add_argument("--space", help="JSON mapping flags to allowed values; default: values in --data")
     p.add_argument("--data", nargs="+", help="local folders/ZIPs; defaults to application results folders")
     p.set_defaults(func=active_sampling)
@@ -380,13 +381,16 @@ def main():
         group.add_argument("--abstract-flags", metavar="FOLDER",
                            help="folder of LLM abstract flag files, one per application (properties/abstract_flags/<model>); default: the generic rules of ml/concepts.py only")
         command_parser.add_argument("--source", help="live source tree (defaults: $LLAMA_CLANG_SRC for llama.cpp CUDA "
-                                                    "if set, <workdir>/llama.cpp, or <workdir>/gromacs/gromacs-src)")
+                                                    "if set, <workdir>/llama.cpp, or <workdir>/<app>/<app>-src; "
+                                                    "MILC_SRC and WARPX_SRC also supported)")
+        command_parser.add_argument("--threads", type=int,
+                                    help="OpenMP benchmark threads for GROMACS, MILC or WarpX "
+                                         "(default: all available cores for GROMACS, 8 otherwise)")
+        command_parser.add_argument("--workers", type=int, help="parallel compile jobs for MILC or WarpX (default: 4)")
         group = command_parser.add_argument_group("GROMACS live sampling")
         group.add_argument("--fftw", help="FFTW tarball (default: <workdir>/gromacs/fftw-3.3.10.tar.gz)")
         group.add_argument("--tpr", help="benchmark input, the same as in the history "
                                          "(default: <workdir>/gromacs/inputs/water_0096.tpr)")
-        group.add_argument("--threads", type=int, help="OpenMP threads of mdrun and build jobs "
-                                                        "(default: all available cores)")
         group.add_argument("--cccl", help="Clang CUDA CCCL headers (default: $CCCL_DIR or <workdir>/gromacs/cccl-3.4.3)")
 
     args = parser.parse_args()
@@ -401,13 +405,17 @@ def main():
         live = args.command == "active-sampling" or (args.command == "evaluate" and args.mode == "live")
         if live and (args.app or LLAMA) == LLAMA and (args.prompt, args.generate) != (512, 128):
             parser.error("live sampling uses pp512/tg128; require --prompt 512 --generate 128")
-        if getattr(args, "source", None) is not None and (not live or (args.app or LLAMA) not in LIVE):
-            parser.error("--source requires live sampling with llama.cpp or GROMACS")
-        if ((not live or args.app != GROMACS) and
-                any(getattr(args, name, None) is not None for name in GROMACS_LIVE_OPTIONS)):
-            parser.error("--fftw, --tpr, --threads and --cccl require live sampling with --app gromacs")
-        if getattr(args, "threads", None) is not None and args.threads <= 0:
-            parser.error("--threads must be positive")
+        if getattr(args, "source", None) is not None and not live:
+            parser.error("--source requires live sampling")
+        for name in sorted({name for options in LIVE_OPTIONS.values() for name in options}):
+            setting = getattr(args, name, None)
+            if setting is None:
+                continue
+            if not live or name not in LIVE_OPTIONS.get(args.app, ()):
+                apps = ", ".join(app for app, options in LIVE_OPTIONS.items() if name in options)
+                parser.error(f"--{name} requires live sampling with --app set to one of {apps}")
+            if isinstance(setting, int) and setting <= 0:
+                parser.error(f"--{name} must be positive")
     transfer = getattr(args, "transfer", DEFAULT_TRANSFER)
     if transfer not in CROSS_APPLICATION_TRANSFERS and any(
             getattr(args, name, None) for name in ("pretrain_data", "pretrain_apps", "app_properties", "abstract_flags")):

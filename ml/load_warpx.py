@@ -18,6 +18,7 @@ from .validation import (BOOL, COMMON_SCHEMA, CLANG_CUDA_FLAGS, GPU_COMPILER_SCH
 
 APPLICATION = "warpx"  # project_name in source.yml
 UNIT = "particle-steps/s"
+ARCHITECTURE_OPTIONS = {"-march", "-mcpu", "-mprefer-vector-width"}
 
 # Options whose value follows from the hardware: the GPU architecture of the machine, as for llama.cpp
 # and GROMACS (the CUDA runs built for it, too); CPU builds do not pass it.
@@ -38,6 +39,21 @@ SCHEMA = {**COMMON_SCHEMA, **GPU_COMPILER_SCHEMA, **dict.fromkeys(BOOLEAN_OPTION
           "AMReX_GPU_MAX_THREADS": {"128", "256", "512", "1024"},
           "WarpX_PRECISION": PRECISION, "WarpX_PARTICLE_PRECISION": PRECISION}
 PREFIXES = ("WarpX_", "AMReX_", "ABLASTR_")
+CUDA_OPTIONS = {"CMAKE_CUDA_ARCHITECTURES", "AMReX_GPU_MAX_THREADS", "gpu_compiler", *CLANG_CUDA_FLAGS}
+
+
+def omitted_values(config, hardware):
+    return {}
+
+
+def unavailable(config, hardware):
+    compute = value(config, "WarpX_COMPUTE")
+    if compute in {"OMP", "NOACC"}:
+        return CUDA_OPTIONS & config.keys()
+    return set()
+
+
+inert = unavailable
 
 
 def validation_errors(config, hardware):

@@ -303,6 +303,8 @@ def parse_run(files, app=None):
         # Preserve the exact phase list, including duplicate or combined phases.
         row["workload"] = json.dumps(sorted(
             (test["n_prompt"], test["n_gen"]) for test in benchmark))
+    elif app == "milc":
+        row["workload"] = load_milc.benchmark_workload(benchmark, build)
     row.update({HW + k: v for k, v in hardware_features(system).items()})
     row.update({CFG + k: v for k, v in APPS[app].build_config(build).items()})
     return row
@@ -311,10 +313,12 @@ def parse_run(files, app=None):
 # --- The table -------------------------------------------------------------------
 
 # reads all runs (optionally only of one application) into a dataframe
-def load_table(paths=None, app=None, *, skip_invalid_json=False, prompt=512, generate=128, exclude=None):
+def load_table(paths=None, app=None, *, skip_invalid_json=False, prompt=512, generate=128, exclude=None,
+               workload=None):
     """
     Select llama.cpp pp<prompt>/tg<generate> before aggregation (default 512/128).
-    Exact phase lists are retained in `workload`; other applications are unchanged.
+    Exact phases are retained in `workload`. A live MILC run can select its benchmark by
+    device, lattice and step count before aggregation.
 
     If `exclude` is given, drop raw runs whose path, platform, or GPU matches that
     case-insensitive regex before deduplication and aggregation.
@@ -360,6 +364,10 @@ def load_table(paths=None, app=None, *, skip_invalid_json=False, prompt=512, gen
     if not rows:
         suffix = f" after excluding {exclude!r}" if exclude else ""
         raise ValueError(f"no runs{' of ' + app if app else ''} found in {list(map(str, paths))}{suffix}")
+    if workload is not None:
+        rows = [row for row in rows if row.get("workload") == workload]
+        if not rows:
+            raise ValueError(f"no {app} runs match workload {workload}")
     # Filter raw runs BEFORE deduplication, averaging and target normalization.
     expected = json.dumps(sorted([(prompt, 0), (0, generate)]))
     llama = [r for r in rows if r["application"] == "llama.cpp"]
@@ -396,13 +404,17 @@ def load_table(paths=None, app=None, *, skip_invalid_json=False, prompt=512, gen
         table.loc[index, cfg_cols] = [[config[o] for o in options] for config in configs]
 
     # Average repeated measurements of the same build on the same platform.
-    keys = ["application", "platform"] + cfg_cols
+    platform_keys = ["application", "platform"]
+    if "workload" in table:
+        table["workload"] = table["workload"].fillna("")
+        platform_keys.append("workload")
+    keys = platform_keys + cfg_cols
     aggregate = {c: "first" for c in table.columns if c not in keys}
     aggregate.update(run_id=",".join, performance="mean")
     table = table.groupby(keys, as_index=False).agg(aggregate)
     table["runs"] = table["run_id"].str.count(",") + 1
 
-    best = table.groupby(["application", "platform"])["performance"].transform("max")
+    best = table.groupby(platform_keys)["performance"].transform("max")
     table["relative"] = table["performance"] / best
     return table
 

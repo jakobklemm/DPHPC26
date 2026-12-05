@@ -1,12 +1,12 @@
 # Build performance models
 
-- **Goal:** find fast build flags for llama.cpp and GROMACS on a new machine with as few benchmarks as possible.
+- **Goal:** find fast build flags for llama.cpp, GROMACS, MILC and WarpX on a new machine with as few benchmarks as possible.
 - **Approach:** active sampling (benchmark → refit → pick the next build by predicted performance + uncertainty), optionally warm-started from other machines (transfer learning).
 - **Inputs:** benchmark results + hardware metadata (`system.json`).
 - **Offline comparison:** `active-sampling/simulate_approaches.py` replays sampling sessions on measured builds (vs. random, with/without pretraining), for each transfer approach.
 
 
-## 1. Run active sampling (llama.cpp and GROMACS)
+## 1. Run active sampling
 
 **Active sampling** finds a fast build for this machine with few benchmarks. Each step takes the next build (high predicted performance + high uncertainty), obtains its benchmark result and refits the model on the results sampled so far. The first `--initial` builds (default 2, the minimum a model needs) are random, since there is no model yet. The model learns from this machine's builds only.
 
@@ -17,7 +17,9 @@
 - The local model (`--model`) learns only the pretrained model's error on this machine
 - Option values the other machines never had (e.g. AVX-512 flags on the i5, CUDA options for a CPU-only history) get no effect from the pretrained model. Only the local model can learn their effect. The evaluation CSVs count them per session in `unseen_values` (empty without pretraining); options that are constant on the machine do not count.
 
-Both run in the container. The work folder `~/dphpc-data` on the host (mounted as `/data`) keeps the llama.cpp source, model weights, builds and results between runs; any other path works if used consistently.
+### llama.cpp
+
+The llama.cpp container mounts the host work folder `~/dphpc-data` as `/data`. This folder keeps the source, model weights, builds and results between runs.
 
 ```bash
 # Once: build the image (from the repository root); one of:
@@ -76,7 +78,7 @@ runner active-sampling --steps 10 --device cpu --pretrained hardware
 - So `default` (not passed) remains only where no explicit value gives the same build: options without effect, `-march`/`-mprefer-vector-width` on ARM, unset Vulkan switches, `gpu_compiler` of nvcc builds.
 - Consequences: the same build measured under two names is one row; models see one category per real state; the live search never proposes a build it already measured under another name, and its local edits skip options without effect.
 - Live flag space (`load.sampling_values`, `live.flag_space`): each option takes the values of the builds where it had an effect, so `default` stays a choice only where leaving the option out mattered (e.g. `-mcpu` on ARM: the compiler's own target). Architecture-specific options (`-march`, `-mcpu`, `-mprefer-vector-width`, x86 switches, KleidiAI, `GMX_SIMD`) take their values from machines of the same CPU family; a family without data (e.g. RISC-V) gets none, so they are not passed. Options without effect on this machine with this backend are left out. A live session takes the CPU architecture of the machine it runs on when discovery does not report one.
-- Limits: `system.json` has no OS, so a native macOS run on an Intel Mac counts as Linux (its BLAS, Metal and Accelerate defaults are read as on Linux). WarpX and MILC have no rules yet (no live sampling): their `default` keeps its old meaning.
+- Limits: `system.json` has no OS, so a native macOS run on an Intel Mac uses the Linux defaults for BLAS, Metal and Accelerate.
 
 ### GROMACS
 
@@ -108,12 +110,34 @@ Work folder (`--workdir`, default `$DATA_DIR` or `/data`); the paths can be over
 | `gromacs/flags.json` | — | flag catalog (read from `$DATA_DIR` if set) |
 | `gromacs/results/` | `--output` | session results (default) |
 
-- `--threads` (OpenMP threads of `mdrun` and build jobs, default: all available cores) is GROMACS-only.
+- For GROMACS, `--threads` sets both the OpenMP thread count and the build job count. It defaults to all available cores.
 - The Clang CUDA toolchain also needs `libomp.so`, which must be discoverable by `clang++`.
 - `GMX_BUILD_OWN_FFTW` and `GMX_SIMD_ARM_SVE_LENGTH` are not tuning options: as in the harness, they follow from
   `GMX_FFT_LIBRARY` and from the CPU's SVE length. The loader leaves them out of the build configuration, so
   `predict`/`suggest` do not print them either. `CMAKE_CUDA_ARCHITECTURES` follows from the GPU, like for llama.cpp.
 - A build that silently differs from the configuration (e.g. other SIMD reported by `gmx --version`) counts as failed.
+
+### MILC and WarpX
+
+Run from the repository root with the [ML requirements](requirements.txt), Clang, CMake, and Ninja installed.
+Both apps support CPU and CUDA. CUDA also needs an NVIDIA GPU and toolkit.
+
+```bash
+python -m ml.main active-sampling --app milc --device cpu --steps 10 --workdir /data
+python -m ml.main active-sampling --app warpx --device cuda --steps 10 --workdir /data
+```
+
+Paths below are relative to `--workdir`.
+
+- **MILC** runs 10 steps on an 8⁴ lattice (CPU) or 16⁴ lattice (CUDA) and selects matching benchmark history.
+  Put the source in `milc/milc-src` and the lattice file (`lattice.l8888` or `lattice.l16161616`) in `milc/`.
+  To generate a lattice, set `MILC_SRC` and `MILC_DATA` and run the lattice script with `--size 8` or `--size 16`.
+  CUDA also needs QUDA in `milc/quda-src`. [MILC source](../milc/Dockerfile.cpu) · [Lattice script](../milc/make_lattice.py) · [CUDA setup](../milc/student-cluster/README.md)
+- **WarpX** runs the same 20-step benchmark on CPU and CUDA. Put the sources in `warpx/warpx-src`,
+  `warpx/amrex`, and `warpx/picsar`. Install vir-simd and apply the WarpX patch.
+  [Source and dependency setup](../warpx/Dockerfile.cpu) · [WarpX patch](../warpx/patch_warpx.py)
+
+The same setup works with `evaluate --mode live`. Results go to `<workdir>/<app>/results/active-*/` by default.
 
 ### Transfer across applications (`--transfer application`)
 
@@ -146,7 +170,7 @@ Approach 1: the machine is fixed, the application is new. The pretrained model (
 - **Which machine:** the history must contain other applications on a platform with the same name as this machine (`platform_name` of `system.json`). If the name differs, choose the machines with `--pretrain-on WORD…`; the error message lists the platforms that have other applications.
 - **Options** (`active-sampling`, `evaluate --mode live`; `active-sampling/simulate_approaches.py --approach fixed-hardware` instead of `--transfer application`): `--transfer application`, `--pretrain-data` (result folders of the other applications; default: their results folders), `--pretrain-apps` (only these applications), `--app-properties`. The simulation skips targets without another application on their platform.
 - **Output:** the evaluation CSVs get the columns `transfer` (`application`) and `trained_on` (e.g. `llama.cpp+milc`); `session.json` records the options.
-- **Live:** only llama.cpp and GROMACS have a live module (`live_llama.py`, `live_gromacs.py`), so live targets are these two; WarpX and MILC targets can be simulated only.
+- **Live targets:** llama.cpp, GROMACS, MILC and WarpX.
 
 ```bash
 # Simulation (all pairs; resumable)
@@ -278,7 +302,7 @@ python active-sampling/simulate_approaches.py --approach fixed-application --app
 
 A llama.cpp benchmark measures two phases: reading a prompt of N tokens (**pp**N, prompt processing) and generating N tokens (**tg**N, text generation). Tokens/s depends on these sizes, so runs with different sizes are not comparable.
 
-- **Default:** every data-loading command uses only llama.cpp **pp512/tg128** runs. This also applies to the historical (pretraining) data for live sampling. GROMACS is not affected.
+- **Default:** every data-loading command uses only llama.cpp **pp512/tg128** runs. This also applies to its live pretraining data. Live MILC selects historical runs for its device, lattice size and step count.
 - **Live sampling** (`active-sampling`, `evaluate --mode live`) always uses pp512/tg128 and rejects other values, so the historical data matches what is benchmarked live.
 
 ```bash
