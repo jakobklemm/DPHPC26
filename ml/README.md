@@ -186,7 +186,7 @@ For live runs without target benchmarks, pass the allowed flag values with `--sp
 python3 -m venv .venv                    # Once
 source .venv/bin/activate               # Each terminal
 python -m pip install -r ml/requirements.txt
-python -m pip install -r evaluation/requirements-notebook.txt   # Optional for evaluation/active-sampling-evaluation.ipynb (then select the .venv kernel)
+python -m pip install -r evaluation/requirements-notebook.txt   # Optional for the evaluation/*.ipynb notebooks (then select the .venv kernel)
 ```
 
 ### Available Commands

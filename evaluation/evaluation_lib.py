@@ -1,0 +1,1391 @@
+"""Shared code of the active sampling evaluation notebooks in this folder.
+
+  0-data-analysis.ipynb        the measured builds only: how much does the build matter per hardware?
+  1-fixed-application.ipynb    approach 1, new hardware
+  2-fixed-hardware.ipynb       approach 2, new application
+  3-neither-fixed.ipynb        approach 3, new application on new hardware
+
+The sessions come from active-sampling/simulate_approaches.py (active-sampling/simulations/run.sh writes
+active-sampling/simulations/<approach>/<app>) or from live sessions (ml.main evaluate --mode live).
+`evaluate` loads one (approach, application) and computes everything the figures need; the `figure_*`
+functions draw them, so every notebook presents an approach the same way.
+
+Main metric: AUC = mean best build so far (% of the reference) over the steps after the start builds;
+per pair the mean over seeds/fits per target platform, then the mean over the targets. Over applications:
+the mean of the per-application AUC (average AUC).
+"""
+from pathlib import Path
+from types import SimpleNamespace
+import contextlib
+import importlib.util
+import io
+import json
+import sys
+import warnings
+import zipfile
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from IPython.display import HTML, Markdown, display
+from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch, Rectangle
+from scipy.special import gammaln
+
+REPO = Path(__file__).resolve().parents[1]
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
+from ml.load import CFG, DEFAULT_RESULTS, app_options, load_table, parse_run, read_runs, strip  # noqa: E402
+from ml.transfer import NOTHING_FIXED  # noqa: E402
+
+warnings.filterwarnings("ignore", category=pd.errors.PerformanceWarning)
+pd.set_option("display.precision", 2)
+
+# ---------------------------------------------------------------------------------------------------------
+# Names and settings
+APPS = ["llama.cpp", "gromacs", "milc", "warpx"]
+FOLDER = {"llama.cpp": "llama", "gromacs": "gromacs", "warpx": "warpx", "milc": "milc"}
+UNIT = {"llama.cpp": "tokens/s", "gromacs": "ns/day", "warpx": "particle-steps/s", "milc": "trajectories/s"}
+APPROACHES = {"fixed-application": "1 fixed-application (new hardware)",
+              "fixed-hardware": "2 fixed-hardware (new application)",
+              "neither-fixed": "3 neither-fixed (new application on new hardware)"}
+# the transfer column the sessions record (simulate_approaches.py TRANSFER: the live --transfer of the approach)
+TRANSFER = {"fixed-application": "platform", "fixed-hardware": "application", "neither-fixed": NOTHING_FIXED}
+SIMULATIONS = REPO / "active-sampling" / "simulations"   # active-sampling/simulations/run.sh writes here
+# The replays made before simulate_approaches.py (run_all_policies.py, archived): approach 1 only
+OLD_REPLAYS = {app: [p for p in [REPO / "evaluation" / "results" / FOLDER[app],
+                                 REPO / "evaluation" / "results" / "refits" / FOLDER[app]] if p.exists()]
+               for app in APPS}
+SHORT = {   # display names; other platforms keep their full name
+    "-": "M4 (Davide CPU)",   # M4 runs do not record the CPU name
+    "AMD Ryzen 7 5800X 8-Core Processor": "5800X (Davide CPU)",
+    "AMD Ryzen 7 5800X 8-Core Processor + Vulkan device": "5800X+Vulkan (Davide GPU)",
+    "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics": "8845HS (Sonja CPU)",
+    "AMD Ryzen 9 3900X 12-Core Processor": "3900X (Jakob CPU)",
+    "AMD Ryzen Threadripper 1950X 16-Core Processor": "TR1950X (Jakob CPU)",
+    "AMD Ryzen Threadripper 1950X 16-Core Processor + CUDA device": "TR1950X+CUDA (Jakob GPU)",
+    "Apple M1 Max": "M1 Max (Theo CPU)",
+    "Cortex-X925 + CUDA device": "GB10 (Theo GPU)",
+    "Intel(R) Core(TM) i5-1038NG7 CPU @ 2.00GHz": "i5-1038NG7 (Magda CPU)",
+    "Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz + CUDA device": "Xeon E5+5060Ti (Theo GPU)",
+    "Intel(R) Xeon(R) Gold 6240 CPU @ 2.60GHz + CUDA device": "Xeon Gold 6240+CUDA",
+}
+APP_NAME = {"llama.cpp": "llama.cpp", "gromacs": "GROMACS", "milc": "MILC", "warpx": "WarpX"}
+
+COLD = "(cold start)"
+RANDOM_PAIR = (COLD, "random")
+PAIR = ["historical", "local"]
+KEY = ["run", "platform", "pretrained", "model", "seed"]
+TWINS = {"hardware": "ridge", "no-hardware": "ridge", "hardware-interactions": "ridge-pairs",
+         "no-hardware-interactions": "ridge-pairs", "hardware-three-way": "ridge-pairs"}
+
+# ---------------------------------------------------------------------------------------------------------
+# Style
+SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
+INK, INK2, MUTED, GRID, SURFACE, NEUTRAL = "#0b0b0b", "#52514e", "#898781", "#e6e5e0", "#ffffff", "#c3c2b7"
+ACCENT, OTHER, BELOW = SERIES[1], "#a9a8a0", "#d65e12"
+APP_COLOUR = {"llama.cpp": SERIES[0], "gromacs": SERIES[2], "milc": SERIES[6], "warpx": SERIES[3]}
+plt.rcParams.update({"figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
+                     "axes.edgecolor": NEUTRAL, "axes.labelcolor": INK2, "xtick.color": INK2,
+                     "ytick.color": INK2, "axes.titlecolor": INK, "axes.spines.top": False,
+                     "axes.spines.right": False, "figure.dpi": 150, "font.size": 12,
+                     "font.family": "sans-serif",
+                     "font.sans-serif": ["Arial", "Helvetica", "Arimo", "Liberation Sans", "DejaVu Sans"],
+                     "axes.titlesize": 13, "axes.labelsize": 12, "xtick.labelsize": 10.5, "ytick.labelsize": 10.5,
+                     "legend.fontsize": 10.5})
+TITLE_STYLE = dict(loc="left", fontsize=15, fontweight="bold", pad=10)
+DASHES = ["-", (0, (5, 2)), (0, (1.2, 1.8)), (0, (7, 2, 1.5, 2))]
+BLUES = LinearSegmentedColormap.from_list(
+    "blue", ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"])
+BLUES.set_bad("#f4f4f2")
+DIVERGING = LinearSegmentedColormap.from_list(
+    "red-gray-blue", ["#a8302f", "#e34948", "#f2b8b5", "#f0efec", "#b7d3f6", "#3987e5", "#184f95"])
+
+
+def label_bottom(axes, used, text):
+    # x label on the lowest used panel of each column; hide unused panels
+    rows_, cols_ = axes.shape
+    for i, ax in enumerate(axes.flat):
+        ax.set_visible(i < used)
+    for col in range(cols_):
+        last = max((r for r in range(rows_) if r * cols_ + col < used), default=None)
+        if last is not None:
+            axes[last, col].set_xlabel(text)
+
+
+def style_axis(ax, grid="x"):
+    ax.grid(axis=grid, color=GRID, lw=0.8)
+    ax.set_axisbelow(True)
+    ax.tick_params(length=0)
+
+
+def line_styles(pairs):
+    # colour + dash by rank (at most 8 colours stay distinguishable, so 10 pairs = 5 colours × 2 dashes)
+    n_dashes = int(np.ceil(len(pairs) / len(SERIES))) or 1
+    n_colours = int(np.ceil(len(pairs) / n_dashes)) if pairs else 1
+    return {pair: dict(color=SERIES[i % n_colours], ls=DASHES[min(i // n_colours, len(DASHES) - 1)])
+            for i, pair in enumerate(pairs)}
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Helpers
+def local_family(model):
+    name = model.removeprefix("corrected-")
+    return TWINS.get(name, name.removeprefix("no-hardware-"))
+
+
+def short(platform):
+    return SHORT.get(platform, platform)
+
+
+def label(pair):
+    return f"{pair[0]} → {pair[1]}"
+
+
+@contextlib.contextmanager
+def quiet():
+    with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
+        warnings.simplefilter("ignore")
+        yield
+
+
+def evaluation_tables(paths, name):
+    # Every evaluation.<name>.csv below the folders and inside the ZIPs, tagged with the run it came from.
+    frames = []
+    for path in map(Path, paths):
+        files = sorted(path.rglob(f"evaluation.{name}.csv")) if path.is_dir() else []
+        frames += [pd.read_csv(f, keep_default_na=False, na_values=[""]).assign(run=str(f.parent.relative_to(path)))
+                   for f in files]
+        for archive_path in [path] if path.suffix == ".zip" else sorted(path.rglob("*.zip")) if path.is_dir() else []:
+            with zipfile.ZipFile(archive_path) as archive:
+                for member in sorted(m for m in archive.namelist() if m.endswith(f"evaluation.{name}.csv")):
+                    with archive.open(member) as handle:
+                        frames.append(pd.read_csv(handle, keep_default_na=False, na_values=[""])
+                                      .assign(run=f"{archive_path.name}:{Path(member).parent}"))
+    if not frames:
+        raise FileNotFoundError(f"no evaluation.{name}.csv in {[str(p) for p in paths]}")
+    return pd.concat(frames, ignore_index=True)
+
+
+def expected_best(values, ns):
+    # Exact expected best of n uniform random picks without replacement (what random search finds on average).
+    v, out = np.sort(np.asarray(values, float)), []
+    N, k = len(v), np.arange(1, len(v) + 1)
+    log_choose = lambda a, b: gammaln(a + 1) - gammaln(b + 1) - gammaln(a - b + 1)  # noqa: E731
+    for n in ns:
+        n, weight = min(n, N), np.zeros(N)
+        ok = k >= n
+        weight[ok] = np.exp(log_choose(k[ok] - 1, n - 1) - log_choose(N, n))
+        out.append(weight @ v)
+    return np.array(out)
+
+
+def build_keys(rows):
+    # The JSON the evaluation writes for a build (attempted_build), per pool row.
+    cols = [c for c in app_options(rows).columns if c.startswith(CFG)]
+    return [json.dumps(dict(zip(map(strip, cols), values)), sort_keys=True, default=str)
+            for values in rows[cols].itertuples(index=False, name=None)]
+
+
+def results_paths(approach, app, root=None):
+    """Where the sessions of (approach, app) are: active-sampling/simulations/<approach>/<app> (run.sh).
+    Approach 1 falls back to the older replays in evaluation/results/ while that simulation is missing."""
+    path = Path(root or SIMULATIONS) / approach / FOLDER[app]
+    if path.exists():
+        return [path]
+    if approach == "fixed-application" and OLD_REPLAYS[app]:
+        print(f"{APP_NAME[app]}: no {path} yet → the older replays {[str(p.relative_to(REPO)) for p in OLD_REPLAYS[app]]}")
+        return OLD_REPLAYS[app]
+    return []
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Measured builds (the pools)
+_simulate = None
+
+
+def live_builds(table):
+    """active-sampling/simulate_approaches.py live_builds: the builds the simulation replays (no Vulkan
+    platforms, on CUDA platforms only GPU code built by clang). One source, so the pools here are its pools."""
+    global _simulate
+    if _simulate is None:
+        spec = importlib.util.spec_from_file_location("simulate_approaches",
+                                                      REPO / "active-sampling" / "simulate_approaches.py")
+        _simulate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_simulate)
+    with quiet():
+        return _simulate.live_builds(table)
+
+
+_pools = {}
+
+
+def load_pool(app, data=None):
+    """Every measured build of `app` the simulation replays (repeated measurements averaged, ml.load), with
+    `pct` = % of the best build on that hardware; `platform` is the display name, `platform_name` the recorded one."""
+    key = (app, str(data))
+    if key not in _pools:
+        with quiet():
+            pool = load_table([data or DEFAULT_RESULTS[app]], app=app, skip_invalid_json=True)
+        pool = live_builds(pool).copy()
+        pool["relative"] = pool.performance / pool.groupby("platform").performance.transform("max")
+        pool["platform_name"] = pool.platform
+        pool["platform"] = pool.platform.map(short)
+        pool["pct"] = 100 * pool.relative
+        _pools[key] = pool
+    return _pools[key].copy()
+
+
+def default_performance(pool, default_build):
+    """Performance of the default build ({option: value}) per platform; empty until it is set."""
+    if not default_build:
+        return pd.Series(dtype=float)
+    missing = [o for o in default_build if CFG + o not in pool]
+    if missing:
+        raise KeyError(f"DEFAULT_BUILD options not in the data: {missing}")
+    match = np.logical_and.reduce([pool[CFG + o].astype(str) == str(v) for o, v in default_build.items()])
+    counts = pool[match].groupby("platform").size()
+    if (counts > 1).any():
+        print("DEFAULT_BUILD matches several builds on", list(counts[counts > 1].index), "→ their mean is used")
+    return pool[match].groupby("platform").performance.mean()
+
+
+def raw_runs(app, path=None):
+    # One row per measured run: benchmark noise (relative std), build + benchmark seconds, start time.
+    rows = []
+    for files in read_runs([path or DEFAULT_RESULTS[app]]):
+        try:
+            row = parse_run(files, app)
+            build, bench = json.loads(files["build.json"]), json.loads(files["benchmark.json"])
+        except (json.JSONDecodeError, KeyError, TypeError):
+            continue
+        if row is None:
+            continue
+        if app == "llama.cpp":
+            total = sum(float(t["avg_ns"]) for t in bench)
+            noise = np.sqrt(sum(float(t["stddev_ns"]) ** 2 for t in bench)) / total
+            start = min(t["test_time"] for t in bench)
+        elif app == "warpx":   # one entry; noise over the timed repetitions of the evolve loop
+            noise = bench[0]["stddev_evolve_seconds"] / bench[0]["avg_evolve_seconds"]
+            start = build.get("run_timestamp_utc")
+        elif app == "milc":    # one entry; noise over the timed trajectories
+            noise = bench[0]["stddev_trajectory_seconds"] / bench[0]["avg_trajectory_seconds"]
+            start = build.get("run_timestamp_utc")
+        else:
+            noise, start = bench["std"] / bench["mean"], build.get("run_timestamp_utc")
+        seconds = (build.get("build_time_seconds") or np.nan) + (build.get("benchmark_wall_seconds") or np.nan)
+        rows.append(dict(platform=short(row["platform"]), run_id=row["run_id"], performance=row["performance"],
+                         noise=noise, seconds=seconds, start=pd.to_datetime(start, utc=True, errors="coerce")))
+    return pd.DataFrame(rows)
+
+
+def attach_run_stats(pool, raw):
+    """Per pool row: median build + benchmark seconds and noise of its runs, and the spread between repeats."""
+    ids = (pool[["platform", "run_id"]].assign(run_id=pool.run_id.str.split(",")).explode("run_id")
+           .reset_index().merge(raw, on=["platform", "run_id"], how="left"))
+    pool["seconds"] = ids.groupby("index").seconds.median()
+    pool["noise"] = ids.groupby("index").noise.median()
+    pool["repeat_cv"] = ids.groupby("index").performance.agg(lambda s: s.std() / s.mean() if s.count() > 1 else np.nan)
+    return pool
+
+
+def coverage(apps=APPS, budget=25):
+    """Measured builds per platform (rows) and application (columns), as the simulation sees them."""
+    counts = pd.DataFrame({APP_NAME[app]: load_pool(app).groupby("platform").size() for app in apps})
+    return counts.fillna(0).astype(int).sort_index()
+
+
+def expected_targets(approach, app, budget=25, training_apps=None):
+    """The target platforms simulate_approaches.py picks for (approach, app): more than `budget` builds and
+    something to pretrain on (approach 1: another platform of the app; 2: a training application on the same
+    platform; 3: a training application on another machine)."""
+    pool = load_pool(app)
+    sizes = pool.groupby("platform_name").size()
+    candidates = sizes.index[sizes > budget]
+    if approach == "fixed-application":
+        return sorted(short(p) for p in candidates if (pool.platform_name != p).any())
+    training_apps = training_apps or [a for a in ["llama.cpp", "gromacs", "milc"] if a != app]
+    names = set().union(*(set(load_pool(a).platform_name) for a in training_apps))
+    machine = lambda p: p.split(" + ")[0]  # noqa: E731
+    if approach == "fixed-hardware":
+        return sorted(short(p) for p in candidates if p in names)
+    return sorted(short(p) for p in candidates if any(machine(n) != machine(p) for n in names))
+
+
+# ---------------------------------------------------------------------------------------------------------
+# The measured builds alone (0-data-analysis.ipynb)
+def analysis_pool(app):
+    """load_pool with the noise and build time of every build (attach_run_stats)."""
+    with quiet():
+        raw = raw_runs(app)
+    return attach_run_stats(load_pool(app), raw)
+
+
+def spread_table(pool, default_build=None):
+    """Per platform: spread of the builds (% of the best), noise, and whether the flags make a noticeable
+    difference (median build further from the best than 2 × noise). Noise: relative std between repeated
+    measurements of the same build where ≥ 5 builds were repeated, otherwise within one benchmark run."""
+    default_perf = default_performance(pool, default_build)
+    by_platform = pool.groupby("platform")
+    repeat_count = by_platform.repeat_cv.count()
+    noise = (100 * by_platform.repeat_cv.median()).where(repeat_count >= 5, 100 * by_platform.noise.median())
+    spread = pd.DataFrame({
+        "builds": by_platform.size(),
+        "median (%)": by_platform.pct.median(),
+        "p10 (%)": by_platform.pct.quantile(0.1),
+        "worst (%)": by_platform.pct.min(),
+        "within 2 % of best": by_platform.pct.agg(lambda s: (s >= 98).mean()),
+        "best vs median (+%)": 100 * (by_platform.performance.max() / by_platform.performance.median() - 1),
+        "noise (%)": noise, "noise from": np.where(repeat_count >= 5, "repeats", "within run (lower bound)"),
+        "default build (%)": 100 * default_perf.reindex(by_platform.size().index) / by_platform.performance.max(),
+    }).sort_values("median (%)")
+    spread["noticeable"] = (100 - spread["median (%)"]) > 2 * spread["noise (%)"]
+    return spread
+
+
+def _flag_state(values):
+    on = values.isin(["ON"]) | (values.str.startswith("-f") & ~values.str.startswith("-fno-"))
+    off = values.isin(["OFF", "default"]) | values.str.startswith("-fno-")
+    return on.where(on | off)   # NaN: not an on/off value
+
+
+def flags_table(pool):
+    """Per platform: how many on/off flags are on per build (number of builds per count). On/off flags: options
+    with only ON/OFF or -fX/-fno-X values, counted per platform only where they vary there (fixed backends such
+    as GGML_CUDA are left out); multi-valued options (-O, -march, …) are not counted."""
+    rows = []
+    for platform, builds in pool.groupby("platform"):
+        states = pd.DataFrame({c.removeprefix(CFG): _flag_state(builds[c].astype(str)) for c in builds if c.startswith(CFG)})
+        flags = [c for c in states if states[c].notna().all() and states[c].nunique() == 2]
+        on = states[flags].sum(axis=1).astype(int)
+        rows.append(on.value_counts().rename(platform).to_frame().T.assign(**{"on/off flags": len(flags),
+                                                                              "mean on": on.mean()}))
+    table = pd.concat(rows).fillna(0)
+    counts = sorted(c for c in table if isinstance(c, (int, np.integer)))
+    table = table[["on/off flags", "mean on", *counts]].astype({c: int for c in ["on/off flags", *counts]})
+    table.columns.name = "flags on →"
+    return table
+
+
+def figure_spread(pools, spreads):
+    """One panel per application, one row per platform: all builds (worst to best), 10–90 % and 25–75 % of the
+    builds, median, the band within 2 × noise of the best and the default build. x-axis always 0–100 %."""
+    apps = list(spreads)
+    sizes = [len(spreads[app]) for app in apps]
+    fig, axes = plt.subplots(len(apps), 1, figsize=(12, 0.5 * sum(sizes) + 1.0 * len(apps) + 1.2), sharex=True,
+                             height_ratios=sizes, layout="constrained", squeeze=False)
+    for ax, app in zip(axes[:, 0], apps):
+        pool, spread = pools[app], spreads[app]
+        order = spread.index.tolist()
+        for i, p in enumerate(order):
+            q = np.percentile(pool.pct[pool.platform == p], [0, 10, 25, 50, 75, 90, 100])
+            noise = 2 * spread.loc[p, "noise (%)"]
+            ax.add_patch(Rectangle((100 - noise, i - 0.36), noise, 0.72, color=NEUTRAL, alpha=0.6, lw=0, zorder=1))
+            ax.hlines(i, q[0], q[6], color=SERIES[0], lw=9, alpha=0.12, zorder=2)
+            ax.hlines(i, q[1], q[5], color=SERIES[0], lw=9, alpha=0.35, zorder=3)
+            ax.hlines(i, q[2], q[4], color=SERIES[0], lw=9, zorder=4)
+            ax.scatter(q[3], i, marker="|", s=300, color=INK, linewidth=2.4, zorder=5)
+            if np.isfinite(spread.loc[p, "default build (%)"]):
+                ax.scatter(spread.loc[p, "default build (%)"], i, marker="D", s=45, color=SURFACE, edgecolor=INK,
+                           lw=1.5, zorder=6)
+            ax.text(1.01, i, f"median {spread.loc[p, 'median (%)']:.1f} % · {spread.loc[p, 'within 2 % of best']:.0%} within 2 %",
+                    transform=ax.get_yaxis_transform(), va="center", fontsize=9.5, color=INK2)
+        ax.set_yticks(range(len(order)), [f"{p} ({spread.loc[p, 'builds']})" for p in order])
+        ax.set_ylim(len(order) - 0.5, -0.5)
+        ax.spines["left"].set_visible(False)
+        style_axis(ax)
+        ax.set_title(f"{APP_NAME[app]} ({len(pool)} builds)", loc="left", fontsize=12, weight="bold",
+                     color=APP_COLOUR[app])
+    ax = axes[-1, 0]
+    ax.set_xlim(0, 100.5)
+    ax.set_xticks(range(0, 101, 10))
+    ax.set_xlabel("measured build performance (% of the best build on that hardware)")
+    handles = [Patch(color=SERIES[0], alpha=0.12, label="all builds (worst to best)"),
+               Patch(color=SERIES[0], alpha=0.35, label="10–90 %"), Patch(color=SERIES[0], label="25–75 %"),
+               Line2D([], [], ls="", marker="|", ms=14, mew=2.4, color=INK, label="median"),
+               Patch(color=NEUTRAL, alpha=0.6, label="within 2 × noise of best")]
+    if any(s["default build (%)"].notna().any() for s in spreads.values()):
+        handles.append(Line2D([], [], ls="", marker="D", mfc=SURFACE, mec=INK, label="default build"))
+    fig.legend(handles=handles, loc="outside lower center", ncol=6, frameon=False, fontsize=10)
+    fig.suptitle("How much does the build matter per hardware?", x=0.01, ha="left", fontsize=15, weight="bold")
+    plt.show()
+
+
+def figure_histograms(pool, spread, app):
+    """Share of the builds per 1 % bin, x-axis always 0–100 %, one panel per platform."""
+    order = spread.index.tolist()[::-1]
+    cols = 2
+    rows_ = int(np.ceil(len(order) / cols))
+    fig, axes = plt.subplots(rows_, cols, figsize=(13, 2.5 * rows_ + 1), layout="constrained", squeeze=False)
+    for ax, p in zip(axes.flat, order):
+        values = pool.pct[pool.platform == p]
+        ax.hist(values, bins=np.linspace(0, 100, 101), weights=np.full(len(values), 100 / len(values)),
+                color="#9ecbf2", rwidth=0.92)
+        ax.set_xlim(0, 100)
+        ax.axvline(values.median(), color=INK, ls=":", lw=2)
+        if np.isfinite(spread.loc[p, "default build (%)"]):
+            ax.axvline(spread.loc[p, "default build (%)"], color=BELOW, lw=2)
+        ax.set_title(f"{p} ({len(values)} builds)", loc="left", fontsize=11, weight="bold")
+        style_axis(ax, "y")
+    label_bottom(axes, len(order), "% of the best build on that hardware")
+    fig.supylabel("share of builds (%)", fontsize=11)
+    handles = [Line2D([], [], color=INK, ls=":", lw=2, label="median")]
+    if spread["default build (%)"].notna().any():
+        handles.append(Line2D([], [], color=BELOW, lw=2, label="default build"))
+    fig.legend(handles=handles, loc="outside lower center", ncol=2, frameon=False)
+    fig.suptitle(f"{APP_NAME[app]}: distribution of measured build performance per hardware", fontsize=14, weight="bold")
+    plt.show()
+
+
+def figure_near_best(pool, spread, app, zoom=90):
+    """Builds within 100 - zoom % of the best (bars: share of all builds), with the band within 2 × noise."""
+    order = spread.index.tolist()[::-1]
+    cols = 2
+    rows_ = int(np.ceil(len(order) / cols))
+    fig, axes = plt.subplots(rows_, cols, figsize=(13, 2.3 * rows_ + 1), sharex=True, layout="constrained",
+                             squeeze=False)
+    for ax, p in zip(axes.flat, order):
+        values = pool.pct[pool.platform == p]
+        near = values[values >= zoom]
+        ax.hist(near, bins=np.arange(zoom, 100.26, 0.25), weights=np.full(len(near), 100 / len(values)),
+                color="#9ecbf2", rwidth=0.92)
+        ax.axvspan(100 - 2 * spread.loc[p, "noise (%)"], 100, color=NEUTRAL, alpha=0.5, lw=0)
+        if np.isfinite(spread.loc[p, "default build (%)"]):
+            ax.axvline(spread.loc[p, "default build (%)"], color=BELOW, lw=2)
+        ax.set_title(f"{p}: {len(near) / len(values):.0%} of {len(values)} builds within {100 - zoom} % of the best",
+                     loc="left", fontsize=11, weight="bold")
+        style_axis(ax, "y")
+    label_bottom(axes, len(order), "% of the best build on that hardware")
+    axes[0, 0].set_xlim(zoom, 100.1)
+    fig.supylabel("share of all builds (%)", fontsize=11)
+    handles = [Patch(color=NEUTRAL, alpha=0.5, label="within 2 × noise of best")]
+    if spread["default build (%)"].notna().any():
+        handles.append(Line2D([], [], color=BELOW, lw=2, label="default build"))
+    fig.legend(handles=handles, loc="outside lower center", ncol=2, frameon=False)
+    fig.suptitle(f"{APP_NAME[app]} near the best build: are the differences above the noise?", fontsize=14,
+                 weight="bold")
+    plt.show()
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Sessions and ranking of one (approach, application)
+def evaluate(approach, app, *, results=None, cold_results=None, budget=25, mode=None, top_n=10,
+             one_per_historical=False, default_build=None, data=None, verbose=True):
+    """Load the sessions of one approach and application and rank every historical → local pair by AUC.
+
+    results: run folders / ZIPs (default results_paths). cold_results: for approaches 2 and 3, where the cold
+    starts are (default: the fixed-application run of the app); they do not depend on the approach, so the
+    simulation runs them only once. Returns a namespace with every table the figures use.
+    """
+    log = print if verbose else (lambda *a, **k: None)
+    results = results if results is not None else results_paths(approach, app)
+    if not results:
+        raise FileNotFoundError(f"no sessions for {approach} / {app}")
+    pool = load_pool(app, data)
+    timings = evaluation_tables(results, "timings")
+    timings = timings[timings.application == app].copy()
+    transfer = timings["transfer"].fillna("platform") if "transfer" in timings else pd.Series("platform", timings.index)
+    timings = timings[transfer == TRANSFER[approach]]
+    if approach != "fixed-application":
+        if cold_results is None:
+            cold_results = results_paths("fixed-application", app)
+        try:
+            cold = evaluation_tables(cold_results, "timings") if cold_results else None
+        except FileNotFoundError:
+            cold = None
+        if cold is None:
+            log(f"{APP_NAME[app]}: no cold starts (no fixed-application run) → only the expected random baseline")
+        else:
+            # cold starts of approach 1, on this approach's targets only
+            cold = cold[(cold.application == app) & (cold.pretrained == "none")
+                        & cold.platform.isin(timings.platform.unique())]
+            timings = pd.concat([timings[timings.pretrained != "none"], cold], ignore_index=True)
+    if timings.empty:
+        raise FileNotFoundError(f"no {approach} sessions of {app} in {[str(p) for p in results]}")
+    timings["platform"] = timings.platform.map(short)
+    timings["live"] = timings.groupby(KEY).pool_best_performance.transform(lambda s: s.isna().all())
+    if mode is not None:
+        timings = timings[timings.live == (mode == "live")]
+    timings = timings.sort_values(KEY + ["step"]).reset_index(drop=True)
+    timings["model_seconds"] = timings[["next_sample_seconds", "refit_seconds", "prediction_seconds"]].fillna(0).sum(axis=1)
+
+    sessions = timings[timings.step <= budget].groupby(KEY, sort=False).agg(
+        live=("live", "first"), first=("step", "min"), last=("step", "max"),
+        pool_best=("pool_best_performance", "first"), found=("best_observed_performance", "max"),
+        init_seconds=("initialization_seconds", "first"), model_seconds=("model_seconds", "sum"),
+        failed=("attempt_status", lambda s: int((s == "failed").sum()))).reset_index()
+    if "trained_on" in timings:
+        sessions = sessions.merge(timings.groupby(KEY).trained_on.first().reset_index(), on=KEY, how="left")
+    else:
+        sessions["trained_on"] = np.nan
+    sessions["model_seconds"] += sessions.init_seconds.fillna(0)
+    sessions["historical"] = sessions.pretrained.replace("none", COLD)
+    sessions["local"] = sessions.model.map(local_family)
+    FIRST = int(sessions["first"].mode()[0])          # first step after the start builds
+    STEPS = list(range(FIRST, budget + 1))
+
+    # A historical model is fitted per run (e.g. the old refits run: other fits) and per seed (simulate_approaches
+    # --historical-fits: fit i = seed i), so its sessions from different runs are separate repeats; cold starts
+    # replay identically in every run and count once. "fit" = run folder name, so the same run given as ZIP and
+    # as folder is still a duplicate.
+    sessions["fit"] = np.where(sessions.historical == COLD, "",
+                               sessions.run.map(lambda run: Path(run.split(":")[-1]).name))
+    SAME = ["platform", *PAIR, "seed", "fit"]
+    simulated = sessions[~sessions.live]
+    duplicate = simulated.duplicated(SAME, keep=False).reindex(sessions.index, fill_value=False)
+    if duplicate.any():
+        spread_ = sessions[duplicate].groupby(SAME).found.agg(lambda s: s.max() / s.min() - 1)
+        log(f"duplicate simulated sessions (twins / repeated runs): largest difference in the best build found {spread_.max():.2g}")
+    dropped = {"fewer than BUDGET builds": sessions["last"] < budget,
+               "other number of start builds": sessions["first"] != FIRST,
+               "duplicate simulated session": simulated.duplicated(SAME).reindex(sessions.index, fill_value=False)}
+    for reason, mask in dropped.items():
+        if mask.any():
+            log(f"{APP_NAME[app]}: left out {mask.sum()} sessions: {reason}")
+    sessions = sessions[~np.logical_or.reduce(list(dropped.values()))].reset_index(drop=True)
+    if sessions.empty:
+        raise FileNotFoundError(f"no complete {approach} sessions of {app} with {budget} builds")
+    sessions["sid"] = sessions.index
+    timings = timings.merge(sessions[KEY + ["sid"]], on=KEY)
+
+    # Reference = 100 %: pool best (simulated) or best build known on that hardware (live)
+    pool_best = pool.groupby("platform").performance.max()
+    best_known = pd.concat([pool_best, sessions[sessions.live].groupby("platform").found.max()], axis=1).max(axis=1)
+    sessions["reference"] = np.where(sessions.live, sessions.platform.map(best_known), sessions.pool_best)
+    found = (timings.pivot_table(index="sid", columns="step", values="best_observed_performance", aggfunc="first")
+             .reindex(index=sessions.sid, columns=STEPS).ffill(axis=1))          # best performance found so far
+    best_pct = (100 * found.div(sessions.reference.to_numpy(), axis=0)).fillna(0)
+    sessions["auc"] = best_pct.mean(axis=1).to_numpy()
+
+    simulated_best = sessions[~sessions.live].groupby("platform").pool_best.first()
+    off = simulated_best[(simulated_best / pool_best.reindex(simulated_best.index) - 1).abs().fillna(1) > 1e-6]
+    if len(off):
+        log(f"WARNING {APP_NAME[app]}: the measured builds are not the pool the simulation replayed on", list(off.index),
+            "→ random baseline, distributions, default build and build times use the measured builds")
+
+    PLATFORMS = sorted(sessions.platform.unique())
+    E = SimpleNamespace(approach=approach, app=app, unit=UNIT[app], budget=budget, pool=pool, timings=timings,
+                        sessions=sessions, found=found, best_pct=best_pct, FIRST=FIRST, STEPS=STEPS,
+                        PLATFORMS=PLATFORMS, results=results, top_n=top_n,
+                        ON_PLATFORMS=f"{len(PLATFORMS)} platform" + ("s" if len(PLATFORMS) != 1 else ""))
+    E.trained_on = (sessions[sessions.historical != COLD].groupby("platform").trained_on.first()
+                    .reindex(PLATFORMS))
+    E.expected = expected_targets(approach, app, budget) if not sessions.live.all() else PLATFORMS
+    E.missing = [p for p in E.expected if p not in PLATFORMS]
+    if E.missing and not sessions.live.all():
+        log(f"{APP_NAME[app]}: {len(E.missing)} of {len(E.expected)} targets have no sessions yet: {', '.join(E.missing)}")
+
+    _baselines(E, default_build)
+    _rank(E, one_per_historical)
+    return E
+
+
+def _baselines(E, default_build):
+    pool, sessions = E.pool, E.sessions
+    E.random_curve = pd.DataFrame({p: 100 * expected_best(pool.performance[pool.platform == p], E.STEPS)
+                                   / sessions.reference[sessions.platform == p].max() for p in E.PLATFORMS
+                                   if (pool.platform == p).any()}, index=E.STEPS).T
+    E.random_auc = E.random_curve.mean(axis=1)
+    E.reference = sessions.groupby("platform").reference.max()
+    E.median_perf = pool.groupby("platform").performance.median()
+    E.default_perf = default_performance(pool, default_build)
+    E.baselines = pd.DataFrame({"random AUC": E.random_auc,
+                                "median build (%)": 100 * E.median_perf / E.reference,
+                                "default build (%)": 100 * E.default_perf / E.reference}).reindex(E.PLATFORMS)
+    E.default_note = ("default build: " + ("not set" if not default_build else
+                      f"not measured on {list(E.baselines.index[E.baselines['default build (%)'].isna()])}")
+                      if E.baselines["default build (%)"].isna().any() else "")
+
+
+def _rank(E, one_per_historical):
+    sessions, best_pct, PLATFORMS = E.sessions, E.best_pct, E.PLATFORMS
+    sessions["delta"] = sessions.auc - sessions.platform.map(E.random_auc)
+    E.BEST_AT = [f"best@{n}" for n in dict.fromkeys([5, 10, E.budget]) if n in E.STEPS]
+    for name in E.BEST_AT:
+        sessions[name] = best_pct[int(name.split("@")[1])].to_numpy()
+    cell = sessions.groupby([*PAIR, "platform"])[["auc", "delta", *E.BEST_AT]].mean()
+    sessions["rep"] = sessions.sort_values(["seed", "run"]).groupby([*PAIR, "platform"]).cumcount()
+    sessions["dev"] = sessions.auc - sessions.groupby([*PAIR, "platform"]).auc.transform("mean")
+    rep_dev = sessions.groupby([*PAIR, "rep"]).dev.mean()
+
+    ranking = cell.groupby(PAIR).mean()
+    ranking["low"] = ranking.auc + rep_dev.groupby(PAIR).min()
+    ranking["high"] = ranking.auc + rep_dev.groupby(PAIR).max()
+    ranking["platforms"] = cell.groupby(PAIR).size()
+    ranking["seeds"] = sessions.groupby(PAIR).rep.nunique()
+    ranking["model s / session"] = sessions.groupby(PAIR).model_seconds.mean()
+    # Fit 0 is the live fit (all runs); fits >= 1 are refits on a share of the history (simulate_approaches)
+    fit0 = sessions[(sessions.historical != COLD) & (sessions.seed == 0)]
+    ranking["AUC fit 0"] = fit0.groupby([*PAIR, "platform"]).auc.mean().groupby(PAIR).mean()
+    # Spread over targets: the worst target and how many targets beat random
+    ranking["worst Δ"] = cell.delta.groupby(PAIR).min()
+    ranking["targets > random"] = cell.delta.gt(0).groupby(PAIR).sum()
+    ranking = ranking.sort_values("auc", ascending=False)
+    ranking.insert(0, "rank", np.arange(1, len(ranking) + 1))
+
+    # Rank per seed (repeat): pairs ranked by the AUC of that repeat alone. A pair without that repeat (e.g. cold
+    # starts with fewer seeds) competes with its mean AUC, so ranks stay comparable; its own list is shorter.
+    rep_auc = (ranking.auc + rep_dev).unstack("rep").reindex(ranking.index)
+    rep_rank = rep_auc.fillna(rep_auc.mean(axis=1), axis=0).rank(ascending=False, method="min").where(rep_auc.notna())
+    ranking["rank per seed"] = rep_rank.apply(lambda row: ", ".join(str(int(r)) for r in row.dropna()), axis=1)
+    ranking["average rank"] = rep_rank.mean(axis=1)
+
+    # 95 % bootstrap interval over hardware (resampling the platforms, 2000×) of Δ vs random, drawn around the AUC
+    E.delta_by_platform = cell.delta.unstack("platform").reindex(index=ranking.index, columns=PLATFORMS)
+    draws = np.random.default_rng(0).integers(0, len(PLATFORMS), size=(2000, len(PLATFORMS)))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)   # all-NaN rows (pairs without a random baseline) stay NaN
+        E.boot = np.stack([np.nanmean(E.delta_by_platform.to_numpy()[:, d], axis=1) for d in draws])
+        # Same draws for the AUC itself: figure 9 ranks pairs by it
+        auc_by_platform = cell.auc.unstack("platform").reindex(index=ranking.index, columns=PLATFORMS)
+        E.boot_auc = np.stack([np.nanmean(auc_by_platform.to_numpy()[:, d], axis=1) for d in draws])
+        ranking["AUC low"], ranking["AUC high"] = (np.nanpercentile(E.boot_auc, 2.5, axis=0),
+                                                   np.nanpercentile(E.boot_auc, 97.5, axis=0))
+        ranking["Δ low"], ranking["Δ high"] = np.nanpercentile(E.boot, 2.5, axis=0), np.nanpercentile(E.boot, 97.5, axis=0)
+
+    candidates = ranking.drop(index=[RANDOM_PAIR], errors="ignore")
+    if one_per_historical:
+        candidates = candidates.groupby(level="historical", sort=False).head(1)
+    E.cell, E.ranking, E.candidates = cell, ranking, candidates
+    E.TOP = candidates.head(E.top_n).index.tolist()
+    E.RANDOM_AUC = E.random_auc.reindex(PLATFORMS).mean()
+    E.DEFAULT_PCT = E.baselines["default build (%)"].mean()   # NaN until a default build is set and measured
+    E.STYLE = line_styles(E.TOP)
+    E.hist_order = list(dict.fromkeys(h for h, _ in E.TOP))
+    E.local_order = list(dict.fromkeys(l for _, l in E.TOP))
+
+
+def overview(E, unit_column=False):
+    """Sessions per target platform (unit_column: the unit in its own column, for tables over applications)."""
+    s = E.sessions
+    best = E.pool.groupby("platform").performance.max()
+    table = pd.DataFrame({
+        "builds": E.pool.groupby("platform").size(),
+        **({"best": best, "unit": E.unit} if unit_column else {f"best ({E.unit})": best}),
+        "trained on": E.trained_on,
+        "simulated sessions": s[~s.live].groupby("platform").size(),
+        "live sessions": s[s.live].groupby("platform").size(),
+        "pairs": s.groupby("platform")[PAIR].apply(lambda f: len(f.drop_duplicates())),
+        "seeds / fits": s.groupby(["platform", *PAIR]).size().groupby("platform").max(),
+    }).reindex(E.PLATFORMS)
+    table = table.fillna({"simulated sessions": 0, "live sessions": 0, "pairs": 0, "seeds / fits": 0}).astype(
+        {"simulated sessions": int, "live sessions": int, "pairs": int, "seeds / fits": int})
+    if E.approach == "fixed-application" or table["trained on"].isna().all():
+        table = table.drop(columns="trained on")
+    return table
+
+
+def ranking_table(E, columns=None):
+    table = E.ranking[columns or ["rank", "rank per seed", "average rank", "auc", *E.BEST_AT, "low", "high", "delta",
+                                  "Δ low", "Δ high", "worst Δ", "targets > random", "platforms", "seeds",
+                                  "model s / session"]].rename(
+        columns={"auc": "AUC", "low": "AUC seed min", "high": "AUC seed max", "delta": "Δ vs random",
+                 "Δ low": "Δ 95 % low", "Δ high": "Δ 95 % high"})
+    return scrollable(table.style.format(precision=2).apply(
+        lambda row: ["font-weight: bold" if row.name in E.TOP else ""] * len(row), axis=1))
+
+
+def scrollable(styler, rows=20):
+    """The table in a box about `rows` rows high that scrolls, with the column headers kept on top."""
+    styler = styler.set_sticky(axis="columns")
+    height = 32 * rows + 30 * styler.data.columns.nlevels + 50
+    return HTML(f'<div style="max-height: {height}px; overflow-y: auto;">{styler.to_html()}</div>')
+
+
+def curve(E, mask):
+    frame = E.best_pct[mask.to_numpy()]
+    return frame.groupby(E.sessions.platform[mask].to_numpy()).mean().mean()
+
+
+def pair_mask(E, pair):
+    return (E.sessions.historical == pair[0]) & (E.sessions.local == pair[1])
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Figures of one (approach, application)
+def figure_ranking(E):
+    """Figure 4: AUC of all pairs (top pairs highlighted)."""
+    ranking, TOP = E.ranking, E.TOP
+    rows = ranking.index.tolist()
+    y = {pair: len(rows) - 1 - i for i, pair in enumerate(rows)}
+    kind = {pair: "top" if pair in TOP else "random" if pair == RANDOM_PAIR else "cold" if pair[0] == COLD else "other"
+            for pair in rows}
+    colour = {"top": ACCENT, "random": INK, "cold": OTHER, "other": OTHER}
+    fig, ax = plt.subplots(figsize=(11, 0.165 * len(rows) + 2.2), layout="constrained")
+    for pair in rows:
+        r = ranking.loc[pair]
+        ax.hlines(y[pair], r["AUC low"], r["AUC high"], color=colour[kind[pair]], lw=1.1, zorder=2)
+        ax.hlines(y[pair], r.low, r.high, color=colour[kind[pair]], lw=4.5, alpha=0.35, zorder=3)
+        filled = kind[pair] != "cold"
+        ax.scatter(r.auc, y[pair], s=34, marker="D" if kind[pair] == "random" else "o", zorder=4,
+                   color=colour[kind[pair]] if filled else SURFACE,
+                   edgecolor=colour[kind[pair]] if not filled else SURFACE, linewidth=1.3)
+    ax.axvline(E.RANDOM_AUC, color=INK2, ls="--", lw=1.6)
+    if np.isfinite(E.DEFAULT_PCT):
+        ax.axvline(E.DEFAULT_PCT, color=INK, ls=":", lw=1.8)
+    ax.set_yticks([y[p] for p in rows], [f"{int(ranking.loc[p, 'rank'])}. {label(p)}" for p in rows], fontsize=8)
+    for tick, pair in zip(ax.get_yticklabels(), rows):
+        tick.set_color(INK if kind[pair] in ("top", "random") else MUTED)
+        tick.set_fontweight("bold" if kind[pair] == "top" else "normal")
+    ax.set_ylim(-0.7, len(rows) - 0.3)
+    ax.spines["left"].set_visible(False)
+    style_axis(ax)
+    ax.xaxis.set_tick_params(labeltop=True)
+    ax.set_xlabel("AUC (mean best build so far, % of reference)")
+    handles = [Line2D([], [], ls="", marker="o", ms=6, color=ACCENT, label=f"top {len(TOP)}"),
+               Line2D([], [], ls="", marker="o", ms=6, color=OTHER, label="other pairs"),
+               Line2D([], [], ls="", marker="o", ms=6, mfc=SURFACE, mec=OTHER, label="cold start"),
+               Line2D([], [], color=ACCENT, lw=4.5, alpha=0.35, label="range over seeds / fits"),
+               Line2D([], [], color=ACCENT, lw=1.1, label="95 % bootstrap over platforms"),
+               Line2D([], [], color=INK2, ls="--", lw=1.6, label=f"random, expected ({E.RANDOM_AUC:.1f})")]
+    if np.isfinite(E.DEFAULT_PCT):
+        handles.append(Line2D([], [], color=INK, ls=":", lw=1.8, label=f"default build ({E.DEFAULT_PCT:.1f})"))
+    fig.legend(handles=handles, loc="outside lower center", ncol=3, frameon=False, fontsize=10)
+    ax.set_title(f"{APP_NAME[E.app]}: AUC of all {len(rows)} pairs, mean over {E.ON_PLATFORMS}", **TITLE_STYLE)
+    plt.show()
+
+
+def _draw_curves(E, ax, gap, pairs, styles, numbered=True):
+    random_line = E.random_curve.reindex(E.PLATFORMS).mean()
+    cold_locals = [l for l in E.sessions.local[E.sessions.historical == COLD].unique() if l != "random"]
+    cold = pd.DataFrame({l: curve(E, pair_mask(E, (COLD, l))) for l in cold_locals}).T
+    if len(cold):
+        ax.fill_between(E.STEPS, cold.min(), cold.max(), color=NEUTRAL, alpha=0.45, lw=0,
+                        label=f"cold start (range over {len(cold)} local models)")
+    ax.plot(E.STEPS, random_line, color=INK2, ls="--", lw=2, label="random (expected)")
+    if np.isfinite(E.DEFAULT_PCT):
+        ax.axhline(E.DEFAULT_PCT, color=INK, ls=":", lw=2, label="default build")
+    lowest = [random_line.min(), cold.min().min() if len(cold) else np.nan, E.DEFAULT_PCT]
+    for rank, pair in enumerate(pairs, 1):
+        if not pair_mask(E, pair).any():
+            continue
+        values = curve(E, pair_mask(E, pair))
+        style = dict(**styles[pair], lw=2.2)
+        ax.plot(E.STEPS, values, label=f"{rank}. {label(pair)}" if numbered else label(pair), **style)
+        if gap is not None:
+            gap.plot(E.STEPS, values - random_line, **style)
+        lowest.append(values.min())
+    ax.set_ylim(max(np.floor(np.nanmin(lowest) - 0.5), 0) if np.isfinite(lowest).any() else 0, 100.3)
+    for a in (ax, gap) if gap is not None else (ax,):
+        style_axis(a, "y")
+        a.set_xlim(E.STEPS[0], E.STEPS[-1])
+        a.set_xticks([E.STEPS[0], *range(5, E.budget + 1, 5)])
+
+
+def figure_curves(E, pairs=None):
+    """Figure 5: best build found so far, top pairs vs. random, cold start and default build."""
+    pairs = pairs or E.TOP
+    fig, (top, gap) = plt.subplots(2, 1, figsize=(12, 9), sharex=True, layout="constrained",
+                                   gridspec_kw=dict(height_ratios=[2.2, 1]))
+    _draw_curves(E, top, gap, pairs, line_styles(pairs))
+    gap.axhline(0, color=INK2, ls="--", lw=1.5)
+    top.set_ylabel("best build so far (% of reference)")
+    gap.set_ylabel("minus random (pp)")
+    gap.set_xlabel("builds measured")
+    fig.legend(*top.get_legend_handles_labels(), loc="outside right center", frameon=False, fontsize=9.5)
+    top.set_title(f"{APP_NAME[E.app]}: best build found so far, top {len(pairs)} pairs (mean over {E.ON_PLATFORMS})",
+                  **TITLE_STYLE)
+    plt.show()
+
+
+def figure_grid(ranking, top, random_auc, title, value="auc"):
+    """Figure 6: historical × local heatmap of `value` (AUC or average AUC)."""
+    grid = ranking[value].unstack("local")
+    warm_rows = grid.drop(index=COLD, errors="ignore")
+    grid = grid.reindex(index=warm_rows.mean(axis=1).sort_values(ascending=False).index.tolist()
+                        + ([COLD] if COLD in grid.index else []))
+    grid = grid[grid.mean().sort_values(ascending=False).index]
+    lo, hi = np.floor(np.nanpercentile(grid, 3)), np.ceil(np.nanmax(grid.to_numpy()))
+    if hi <= lo:
+        lo, hi = lo - 1, hi + 1
+    fig, ax = plt.subplots(figsize=(max(10, 0.62 * grid.shape[1] + 4.2), 0.36 * grid.shape[0] + 3.2),
+                           layout="constrained")
+    image = ax.imshow(grid.to_numpy(float), cmap=BLUES, vmin=lo, vmax=hi, aspect="auto", interpolation="nearest")
+    for i, historical in enumerate(grid.index):
+        for j, local in enumerate(grid.columns):
+            v = grid.iat[i, j]
+            is_top = (historical, local) in top
+            if np.isfinite(v):
+                ax.text(j, i, f"{v:.1f}", ha="center", va="center", fontsize=7.5 if is_top else 7,
+                        weight="bold" if is_top else "normal", color="white" if v > lo + 0.55 * (hi - lo) else INK)
+            if is_top:
+                ax.add_patch(Rectangle((j - 0.42, i - 0.40), 0.84, 0.80, fill=False, ec=SURFACE, lw=2.2))
+    if COLD in grid.index:
+        ax.axhline(len(grid) - 1.5, color=SURFACE, lw=3)
+    ax.set_xticks(range(grid.shape[1]), grid.columns, rotation=35, ha="right", fontsize=9)
+    ax.set_yticks(range(grid.shape[0]), grid.index, fontsize=9)
+    ax.tick_params(length=0)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    ax.set(xlabel="local (active sampling) model", ylabel="historical (pretrained) model")
+    bar = fig.colorbar(image, ax=ax, orientation="horizontal", shrink=0.45, aspect=40, pad=0.02)
+    bar.outline.set_visible(False)
+    bar.set_label(f"AUC (% of reference); black line = random ({random_auc:.1f})", fontsize=10)
+    if lo <= random_auc <= hi:
+        bar.ax.axvline(random_auc, color=INK, lw=1.8)
+    ax.set_title(title, **TITLE_STYLE)
+    plt.show()
+
+
+def figure_local_models(ranking, random_auc, default_pct=np.nan, title="AUC per local (active sampling) model",
+                        value="auc", delta="delta"):
+    """Figure 7: AUC per local model, every historical model as a dot, cold start as a diamond."""
+    warm = ranking.drop(index=COLD, level="historical", errors="ignore").reset_index()
+    if not len(warm):
+        print("no pairs with a historical model")
+        return
+    order = warm.groupby("local")[value].mean().sort_values().index
+    row = {name: i for i, name in enumerate(order)}
+    fig, ax = plt.subplots(figsize=(11, 0.5 * len(order) + 2), layout="constrained")
+    above = warm[delta] > 0
+    for points, color, name in ((warm[above], SERIES[0], "above random"), (warm[~above], BELOW, "at or below random")):
+        ax.scatter(points[value], points.local.map(row), s=55, color=color, alpha=0.7, edgecolor=SURFACE,
+                   linewidth=1, zorder=3, label=f"with a historical model, {name}")
+    mean = warm.groupby("local")[value].mean()
+    ax.scatter(mean, mean.index.map(row), marker="|", s=420, color=INK, linewidth=2.6, zorder=4, label="mean")
+    cold_points = (ranking.loc[COLD].reindex(order)[value].dropna() if COLD in ranking.index.get_level_values(0)
+                   else pd.Series(dtype=float))
+    ax.scatter(cold_points, cold_points.index.map(row), marker="D", s=46, color=SURFACE, edgecolor=INK2,
+               linewidth=1.5, zorder=5, label="cold start")
+    ax.axvline(random_auc, color=INK2, ls="--", lw=1.6, label=f"random ({random_auc:.1f})")
+    if np.isfinite(default_pct):
+        ax.axvline(default_pct, color=INK, ls=":", lw=1.8, label=f"default build ({default_pct:.1f})")
+    counts = above.groupby(warm.local).agg(["sum", "size"]).reindex(order)
+    ax.text(1.04, 1.01, "beat random", transform=ax.transAxes, ha="center", va="bottom", fontsize=10, weight="bold")
+    for name, (k, n) in counts.iterrows():
+        ax.text(1.04, row[name], f"{k}/{n}", transform=ax.get_yaxis_transform(), ha="center", va="center", fontsize=10)
+    ax.set_yticks(range(len(order)), order)
+    ax.set_ylim(-0.6, len(order) - 0.4)
+    ax.spines["left"].set_visible(False)
+    style_axis(ax)
+    ax.set_xlabel("AUC (% of reference)")
+    fig.legend(loc="outside lower center", ncol=3, frameon=False, fontsize=9.5)
+    ax.set_title(title, **TITLE_STYLE)
+    plt.show()
+
+
+def _delta_heatmap(grid, row_labels, column_labels, title, separators=(), rotation=30):
+    limit = max(1.0, np.ceil(np.nanmax(np.abs(grid.to_numpy(float)), initial=0)))
+    fig, ax = plt.subplots(figsize=(0.9 * grid.shape[1] + 5.5, 0.42 * grid.shape[0] + 2.2), layout="constrained")
+    image = ax.imshow(grid.to_numpy(float), cmap=DIVERGING, vmin=-limit, vmax=limit, aspect="auto")
+    for i in range(grid.shape[0]):
+        for j in range(grid.shape[1]):
+            v = grid.iat[i, j]
+            if np.isfinite(v):
+                ax.text(j, i, f"{v:+.1f}", ha="center", va="center", fontsize=8.5,
+                        color="white" if abs(v) > 0.6 * limit else INK)
+    for x in separators:
+        ax.axvline(x - 0.5, color=SURFACE, lw=4)
+    ax.set_xticks(range(grid.shape[1]), column_labels, rotation=rotation, ha="right" if rotation < 90 else "center",
+                  fontsize=9)
+    ax.set_yticks(range(grid.shape[0]), row_labels, fontsize=9)
+    ax.tick_params(length=0)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    bar = fig.colorbar(image, ax=ax, shrink=0.8, pad=0.01)
+    bar.outline.set_visible(False)
+    bar.set_label("Δ AUC vs random (pp)")
+    ax.set_title(title, **TITLE_STYLE)
+    plt.show()
+
+
+def figure_platforms(E):
+    """Figure 8: Δ AUC vs random per platform for the top pairs (and the random sessions as a check)."""
+    rows = E.TOP + ([RANDOM_PAIR] if RANDOM_PAIR in E.ranking.index else [])
+    grid = E.cell.delta.unstack("platform").reindex(index=rows, columns=E.PLATFORMS)
+    labels = [f"{i}. {label(p)}" if p in E.TOP else label(p) for i, p in enumerate(rows, 1)]
+    _delta_heatmap(grid, labels, E.PLATFORMS, f"{APP_NAME[E.app]}: Δ AUC vs. random per platform")
+
+
+def figure_certainty(E, shown=15):
+    """Figure 9: bootstrap interval of Δ vs random and how often a pair lands in the top list."""
+    ranking, TOP_N = E.ranking, E.top_n
+    is_candidate = np.array([p in E.candidates.index for p in ranking.index])
+    ranks = np.where(is_candidate, np.nan_to_num(E.boot_auc, nan=-np.inf), -np.inf).argsort(axis=1)[:, ::-1].argsort(axis=1)
+    certainty = pd.DataFrame({"Δ vs random": E.delta_by_platform.mean(axis=1),
+                              "ci low": np.nanpercentile(E.boot, 2.5, axis=0),
+                              "ci high": np.nanpercentile(E.boot, 97.5, axis=0),
+                              f"P(top {TOP_N})": (ranks < TOP_N).mean(axis=0),
+                              "platforms > 0": (E.delta_by_platform > 0).sum(axis=1)}, index=ranking.index)
+    _certainty_plot(certainty, ranking, E.TOP, TOP_N, len(E.PLATFORMS), f"mean over {E.ON_PLATFORMS}", shown,
+                    "platforms > 0")
+
+
+def _certainty_plot(certainty, ranking, top, top_n, n_targets, over, shown, count_column):
+    shown = ranking.index[:shown].tolist()[::-1]
+    fig, ax = plt.subplots(figsize=(11.5, 0.42 * len(shown) + 1.8), layout="constrained")
+    ax.axvline(0, color=INK2, ls="--", lw=1.4, label="random (expected)")
+    for i, pair in enumerate(shown):
+        c = certainty.loc[pair]
+        color = ACCENT if pair in top else OTHER
+        ax.hlines(i, c["ci low"], c["ci high"], color=color, lw=3, alpha=0.45)
+        ax.scatter(c["Δ vs random"], i, s=48, color=color, edgecolor=SURFACE, linewidth=1.4, zorder=4)
+        ax.text(1.01, i, f"P(top {top_n}) {c[f'P(top {top_n})']:.2f} · {int(c[count_column])}/{n_targets} > 0",
+                transform=ax.get_yaxis_transform(), va="center", fontsize=9, color=INK2)
+    ax.set_yticks(range(len(shown)), [f"{int(ranking.loc[p, 'rank'])}. {label(p)}" for p in shown], fontsize=9)
+    for tick, pair in zip(ax.get_yticklabels(), shown):
+        tick.set_fontweight("bold" if pair in top else "normal")
+    ax.spines["left"].set_visible(False)
+    style_axis(ax)
+    ax.set_xlabel(f"Δ AUC vs random (pp), {over}; line = 95 % bootstrap interval")
+    ax.set_title("How certain is the ranking?", **TITLE_STYLE)
+    plt.show()
+
+
+def figure_model_time(ranking, top, random_auc, value="auc", title="Model time vs. AUC"):
+    """Figure 10: model time per session vs AUC."""
+    fig, ax = plt.subplots(figsize=(11, 6.2), layout="constrained")
+    others = ranking.drop(index=top)
+    ax.scatter(others["model s / session"], others[value], s=26, color=OTHER, alpha=0.8, edgecolor=SURFACE, lw=0.8,
+               label="other pairs", zorder=2)
+    tops = ranking.loc[top]
+    ax.scatter(tops["model s / session"], tops[value], s=60, color=ACCENT, edgecolor=SURFACE, lw=1.4,
+               label=f"top {len(top)}", zorder=4)
+    for rank, pair in enumerate(top, 1):
+        ax.annotate(str(rank), (tops.loc[pair, "model s / session"], tops.loc[pair, value]), xytext=(5, 3),
+                    textcoords="offset points", fontsize=9, color=INK)
+    ax.axhline(random_auc, color=INK2, ls="--", lw=1.5, label="random (expected)")
+    ax.set_xscale("log")
+    style_axis(ax, "both")
+    ax.set(xlabel="model time per session (s, mean; log scale)", ylabel="AUC (% of reference)")
+    ax.legend(loc="lower right", frameon=False)
+    ax.set_title(title, **TITLE_STYLE)
+    plt.show()
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Live only: tuning time vs gain
+def tuning_payoff(E, raw):
+    """Tuning time (build + benchmark + model time) and gain vs the default (or median) build, per hardware,
+    for the best pair and random."""
+    pool, timings, sessions, STEPS = attach_run_stats(E.pool, raw), E.timings, E.sessions, E.STEPS
+
+    def gap_seconds(frame):
+        gaps = frame.start.sort_values().diff().dt.total_seconds()
+        return gaps[(gaps > 0) & (gaps < 3 * 3600)].median()
+
+    step_seconds = pool.groupby("platform").seconds.median()
+    estimated = step_seconds.isna()
+    step_seconds = step_seconds.fillna(pd.Series({p: gap_seconds(f) for p, f in raw.groupby("platform")}, dtype=float))
+    if estimated.any():
+        print("no recorded build times on", list(step_seconds.index[estimated]),
+              "→ step time estimated from the gaps between consecutive benchmarks")
+    lookup = {}
+    for p, rows in pool.groupby("platform"):
+        lookup.update(zip(((p, k) for k in build_keys(rows)), rows.seconds))
+    sim = ~timings.live
+    matched = pd.Series([lookup.get(k, np.nan) for k in zip(timings.platform, timings.attempted_build)],
+                        index=timings.index)
+    timings["build_seconds"] = matched.fillna(timings.platform.map(step_seconds))
+    if sim.any():
+        print(f"simulated attempts with a recorded build time: {matched[sim].notna().mean():.0%}")
+    simulated_seconds = (timings.session_elapsed_seconds + (E.FIRST - 1) * timings.platform.map(step_seconds)
+                         + timings.groupby("sid").build_seconds.cumsum())
+    timings["tuning_hours"] = np.where(timings.live, timings.session_elapsed_seconds, simulated_seconds) / 3600
+    hours = timings.pivot_table(index="sid", columns="step", values="tuning_hours",
+                                aggfunc="first").reindex(index=sessions.sid, columns=STEPS)
+
+    default_perf, median_perf = E.default_perf, E.median_perf
+    gain_reference = default_perf.reindex(E.PLATFORMS).fillna(median_perf) if default_perf.size else median_perf
+    gain_name = "default build" if default_perf.size else "median measured build"
+    if default_perf.size and default_perf.reindex(E.PLATFORMS).isna().any():
+        print("default build missing on some platforms → median measured build used there")
+    gain = 100 * (E.found.div(sessions.platform.map(gain_reference).to_numpy(), axis=0) - 1)
+    breakeven = hours / (gain / 100).where(gain > 0)   # hours of running the tuned build until the tuning time is saved
+    random_gain = (E.random_curve.mul(E.reference.reindex(E.random_curve.index), axis=0)
+                   .div(gain_reference.reindex(E.random_curve.index), axis=0) - 100)
+
+    best, budget, rows = E.TOP[0], E.budget, []
+    for p in E.PLATFORMS:
+        mask = (pair_mask(E, best) & (sessions.platform == p)).to_numpy()
+        h, g, b = hours[mask].mean(), gain[mask].mean(), breakeven[mask].mean()
+        rg = random_gain.loc[p, budget] if p in random_gain.index else np.nan
+        rows.append({"platform": p, "min per build": step_seconds.get(p, np.nan) / 60,
+                     f"tuning h ({budget} builds)": h[budget], f"gain at {budget} (%)": g[budget],
+                     f"random gain at {budget} (%)": rg, f"break-even h at {budget}": b[budget],
+                     "best stop (builds)": b.idxmin() if b.notna().any() else np.nan, "break-even h there": b.min()})
+    payoff = pd.DataFrame(rows).set_index("platform")
+    display(Markdown(
+        f"**Best pair:** `{label(best)}`. *at {budget}* = after {budget} builds; *gain* = how much faster the best build "
+        f"found is than the {gain_name}; *break-even h* = hours of running the application with that build until the "
+        f"time it saves equals the tuning time (tuning h / gain); *best stop* = number of builds with the shortest "
+        f"break-even, *break-even h there* = that break-even."))
+    display(payoff.style.format(precision=1, na_rep="–"))
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Over applications: the main metric (average AUC)
+def evaluate_apps(approach, apps=APPS, **kwargs):
+    """evaluate() per application; applications without sessions are left out with a note."""
+    evals = {}
+    for app in apps:
+        try:
+            evals[app] = evaluate(approach, app, **kwargs)
+        except FileNotFoundError as error:
+            print(f"{APP_NAME[app]}: left out ({error})")
+    return evals
+
+
+def cross_app(evals, top_n=10, one_per_historical=False):
+    """All pairs ranked by the average AUC over the applications. Only pairs with sessions on every application;
+    the others are listed. rank <app> = position among these pairs on that application alone."""
+    app_auc = pd.DataFrame({app: E.ranking.auc for app, E in evals.items()})
+    app_delta = pd.DataFrame({app: E.ranking.delta for app, E in evals.items()})
+    app_fit0 = pd.DataFrame({app: E.ranking["AUC fit 0"] for app, E in evals.items()})
+    incomplete = app_auc.index[app_auc.isna().any(axis=1)]
+    if len(incomplete):
+        print(f"left out {len(incomplete)} pairs without sessions on every application "
+              f"(e.g. {', '.join(label(p) for p in incomplete[:3])})")
+    pairs = app_auc.index[app_auc.notna().all(axis=1)]
+    auc, delta = app_auc.loc[pairs], app_delta.loc[pairs]
+    ranks = auc.rank(ascending=False, method="min").astype(int)
+    cross = pd.DataFrame({"auc": auc.mean(axis=1), "delta": delta.mean(axis=1),
+                          "average rank": ranks.mean(axis=1),
+                          "AUC fit 0": app_fit0.loc[pairs].mean(axis=1, skipna=False),
+                          "worst app Δ": delta.min(axis=1),
+                          "targets": pd.Series([sum(len(E.cell.loc[p]) for E in evals.values()) for p in pairs],
+                                               index=pairs),
+                          "targets > random": pd.Series([sum(int((E.cell.loc[p].delta > 0).sum())
+                                                             for E in evals.values()) for p in pairs], index=pairs),
+                          "model s / session": pd.DataFrame({a: E.ranking["model s / session"]
+                                                             for a, E in evals.items()}).loc[pairs].mean(axis=1)})
+    cross = cross.join(auc.rename(columns=lambda a: f"AUC {APP_NAME[a]}")).join(
+        ranks.rename(columns=lambda a: f"rank {APP_NAME[a]}")).sort_values("auc", ascending=False)
+    cross.index.names = PAIR
+    cross.insert(0, "rank", np.arange(1, len(cross) + 1))
+    candidates = cross.drop(index=[RANDOM_PAIR], errors="ignore")
+    if one_per_historical:
+        candidates = candidates.groupby(level="historical", sort=False).head(1)
+    top = candidates.head(top_n).index.tolist()
+    random_auc = np.mean([E.RANDOM_AUC for E in evals.values()])
+    return SimpleNamespace(table=cross, TOP=top, candidates=candidates, random_auc=random_auc, evals=evals,
+                           apps=list(evals), top_n=top_n, STYLE=line_styles(top))
+
+
+def cross_table(C):
+    table = C.table.rename(columns={"auc": "average AUC", "delta": "average Δ vs random"})
+    return scrollable(table.style.format(precision=2).format("{:.0f}", subset=["targets", "targets > random"]).apply(
+        lambda row: ["font-weight: bold" if row.name in C.TOP else ""] * len(row), axis=1))
+
+
+def cross_bootstrap(C, draws=2000, seed=0):
+    """Resample the targets within every application (2000×) and average the per-application AUC: the
+    uncertainty that comes from which platforms happen to be targets."""
+    rng = np.random.default_rng(seed)
+    pairs = C.table.index
+    total_auc, total_delta = 0, 0
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        for E in C.evals.values():
+            auc = E.cell.auc.unstack("platform").reindex(index=pairs, columns=E.PLATFORMS).to_numpy()
+            delta = E.cell.delta.unstack("platform").reindex(index=pairs, columns=E.PLATFORMS).to_numpy()
+            d = rng.integers(0, auc.shape[1], size=(draws, auc.shape[1]))
+            total_auc = total_auc + np.stack([np.nanmean(auc[:, x], axis=1) for x in d])
+            total_delta = total_delta + np.stack([np.nanmean(delta[:, x], axis=1) for x in d])
+    return total_auc / len(C.evals), total_delta / len(C.evals)
+
+
+def figure_cross_ranking(C, shown=None):
+    """Average AUC of every pair (dot, with 95 % bootstrap over targets) and its AUC per application."""
+    table = C.table if shown is None else C.table.head(shown)
+    boot_auc, _ = cross_bootstrap(C)
+    low = pd.Series(np.nanpercentile(boot_auc, 2.5, axis=0), C.table.index)
+    high = pd.Series(np.nanpercentile(boot_auc, 97.5, axis=0), C.table.index)
+    rows = table.index.tolist()
+    y = {pair: len(rows) - 1 - i for i, pair in enumerate(rows)}
+    fig, ax = plt.subplots(figsize=(11.5, 0.2 * len(rows) + 2.4), layout="constrained")
+    for app in C.apps:
+        column = table[f"AUC {APP_NAME[app]}"]
+        ax.scatter(column, [y[p] for p in rows], s=14, marker="|", color=APP_COLOUR[app], alpha=0.9, zorder=2,
+                   linewidth=1.6, label=APP_NAME[app])
+    for pair in rows:
+        colour = ACCENT if pair in C.TOP else INK if pair == RANDOM_PAIR else OTHER
+        ax.hlines(y[pair], low[pair], high[pair], color=colour, lw=1.1, zorder=3)
+        ax.scatter(table.loc[pair, "auc"], y[pair], s=36, marker="D" if pair == RANDOM_PAIR else "o", zorder=4,
+                   color=colour if pair[0] != COLD or pair == RANDOM_PAIR else SURFACE,
+                   edgecolor=colour if pair[0] == COLD else SURFACE, linewidth=1.3)
+    ax.axvline(C.random_auc, color=INK2, ls="--", lw=1.6, label=f"random, expected ({C.random_auc:.1f})")
+    ax.set_yticks([y[p] for p in rows], [f"{int(table.loc[p, 'rank'])}. {label(p)}" for p in rows], fontsize=8)
+    for tick, pair in zip(ax.get_yticklabels(), rows):
+        tick.set_color(INK if pair in C.TOP or pair == RANDOM_PAIR else MUTED)
+        tick.set_fontweight("bold" if pair in C.TOP else "normal")
+    ax.set_ylim(-0.7, len(rows) - 0.3)
+    ax.spines["left"].set_visible(False)
+    style_axis(ax)
+    ax.xaxis.set_tick_params(labeltop=True)
+    ax.set_xlabel("AUC (% of reference)")
+    handles, labels_ = ax.get_legend_handles_labels()
+    handles = [Line2D([], [], ls="", marker="o", ms=6, color=ACCENT, label=f"average AUC, top {len(C.TOP)}"),
+               Line2D([], [], ls="", marker="o", ms=6, color=OTHER, label="average AUC, other pairs"),
+               Line2D([], [], ls="", marker="o", ms=6, mfc=SURFACE, mec=OTHER, label="cold start"),
+               Line2D([], [], color=OTHER, lw=1.1, label="95 % bootstrap over targets")] + handles
+    fig.legend(handles=handles, loc="outside lower center", ncol=4, frameon=False, fontsize=9.5)
+    ax.set_title(f"Average AUC over {', '.join(APP_NAME[a] for a in C.apps)}"
+                 + (f" (best {len(rows)} pairs)" if shown else ""), **TITLE_STYLE)
+    plt.show()
+
+
+def figure_cross_curves(C, pairs=None):
+    """Best build found so far per application (one panel each) for the top pairs of the average ranking."""
+    pairs = pairs or C.TOP
+    styles = line_styles(pairs)
+    cols = 2
+    rows_ = int(np.ceil(len(C.apps) / cols))
+    fig, axes = plt.subplots(rows_, cols, figsize=(14, 4.6 * rows_ + 1), layout="constrained", squeeze=False)
+    for ax, app in zip(axes.flat, C.apps):
+        E = C.evals[app]
+        _draw_curves(E, ax, None, pairs, styles)
+        ax.set_title(f"{APP_NAME[app]} ({E.ON_PLATFORMS})", loc="left", fontsize=12, weight="bold")
+    label_bottom(axes, len(C.apps), "builds measured")
+    fig.supylabel("best build so far (% of reference)", fontsize=11)
+    handles, labels_ = {}, {}
+    for ax in axes.flat[:len(C.apps)]:
+        for h, l in zip(*ax.get_legend_handles_labels()):
+            handles.setdefault(l, h)
+    fig.legend(handles.values(), handles.keys(), loc="outside lower center", ncol=3, frameon=False, fontsize=9.5)
+    fig.suptitle(f"Best build found so far: top {len(pairs)} pairs of the average ranking", fontsize=14, weight="bold")
+    plt.show()
+
+
+def figure_cross_targets(C, pairs=None):
+    """Δ AUC vs random on every target (application / platform) for the top pairs: is a lead carried by a few
+    targets? Column label: platform and what the pretrained models were trained on there."""
+    rows = (pairs or C.TOP) + ([RANDOM_PAIR] if RANDOM_PAIR in C.table.index else [])
+    columns, labels_, separators = [], [], []
+    for app in C.apps:
+        E = C.evals[app]
+        if columns:
+            separators.append(len(columns))
+        for p in E.PLATFORMS:
+            columns.append(E.cell.delta.xs(p, level="platform").reindex(rows).rename((app, p)))
+            trained = E.trained_on.get(p)
+            labels_.append(f"{APP_NAME[app]} · {p}" + (f"\n← {trained.replace('+', ' + ')}" if isinstance(trained, str)
+                                                       and E.approach != "fixed-application" else ""))
+    grid = pd.concat(columns, axis=1)
+    title = "Δ AUC vs. random per target (application · platform" + (
+        "; ← trained on)" if any(E.approach != "fixed-application" for E in C.evals.values()) else ")")
+    _delta_heatmap(grid, [f"{i}. {label(p)}" if p in C.TOP else label(p) for i, p in enumerate(rows, 1)],
+                   labels_, title, separators, 90)
+
+
+def figure_cross_certainty(C, shown=15):
+    boot_auc, boot_delta = cross_bootstrap(C)
+    table = C.table
+    is_candidate = np.array([p in C.candidates.index for p in table.index])
+    ranks = np.where(is_candidate, np.nan_to_num(boot_auc, nan=-np.inf), -np.inf).argsort(axis=1)[:, ::-1].argsort(axis=1)
+    certainty = pd.DataFrame({"Δ vs random": table.delta, "ci low": np.nanpercentile(boot_delta, 2.5, axis=0),
+                              "ci high": np.nanpercentile(boot_delta, 97.5, axis=0),
+                              f"P(top {C.top_n})": (ranks < C.top_n).mean(axis=0),
+                              "targets > random": table["targets > random"]}, index=table.index)
+    n_targets = sum(len(E.PLATFORMS) for E in C.evals.values())
+    _certainty_plot(certainty, table, C.TOP, C.top_n, n_targets, "average over applications", shown,
+                    "targets > random")
+
+
+def figure_fits(C, shown=15):
+    """Fit 0 (the live fit, all runs) vs the refits on 80 % of the history (fits 1, 2, ...): per top pair the
+    average AUC of every fit; the spread is what the history's sample changes."""
+    rows = C.table.drop(index=COLD, level="historical", errors="ignore").head(shown).index.tolist()
+    if not rows:
+        print("no pairs with a historical model")
+        return
+    per_fit = {}
+    for app, E in C.evals.items():
+        s = E.sessions[E.sessions.historical != COLD]
+        per_fit[app] = s.groupby([*PAIR, "seed", "platform"]).auc.mean().groupby([*PAIR, "seed"]).mean()
+    per_fit = pd.DataFrame(per_fit).mean(axis=1, skipna=False).unstack("seed").reindex(rows)
+    fig, ax = plt.subplots(figsize=(11, 0.42 * len(rows) + 1.8), layout="constrained")
+    for i, pair in enumerate(rows[::-1]):
+        values = per_fit.loc[pair]
+        ax.hlines(i, values.min(), values.max(), color=NEUTRAL, lw=3)
+        for fit, v in values.items():
+            ax.scatter(v, i, s=50 if fit == 0 else 30, marker="D" if fit == 0 else "o", zorder=3,
+                       color=ACCENT if fit == 0 else SERIES[0], edgecolor=SURFACE, linewidth=1)
+    ax.axvline(C.random_auc, color=INK2, ls="--", lw=1.4)
+    ax.set_yticks(range(len(rows)), [f"{int(C.table.loc[p, 'rank'])}. {label(p)}" for p in rows[::-1]], fontsize=9)
+    ax.spines["left"].set_visible(False)
+    style_axis(ax)
+    ax.set_xlabel("average AUC over applications (% of reference)")
+    handles = [Line2D([], [], ls="", marker="D", color=ACCENT, label="fit 0 (live: all runs)"),
+               Line2D([], [], ls="", marker="o", color=SERIES[0], label="fits 1, 2, … (80 % of the history)"),
+               Line2D([], [], color=INK2, ls="--", label="random (expected)")]
+    fig.legend(handles=handles, loc="outside lower center", ncol=3, frameon=False, fontsize=10)
+    ax.set_title("How much does the fit of the pretrained model matter?", **TITLE_STYLE)
+    plt.show()
+
+
+def held_out_selection(C):
+    """The AUC of *choosing* a pair, without choosing it on the same targets: for every target, pick the pair with
+    the best average AUC over all other targets and score it on the left-out target (leave one target out).
+    The gap to the best pair's in-sample average AUC is how optimistic picking the best of many pairs is."""
+    pairs = C.candidates.index
+    per_app = {app: E.cell.auc.unstack("platform").reindex(index=pairs, columns=E.PLATFORMS)
+               for app, E in C.evals.items()}
+    rows = []
+    for app, grid in per_app.items():
+        for p in grid.columns:
+            others = [per_app[a] if a != app else grid.drop(columns=p) for a in per_app]
+            score = pd.concat([g.mean(axis=1) for g in others], axis=1).mean(axis=1)
+            chosen = score.idxmax()
+            rows.append({"application": APP_NAME[app], "platform": p, "chosen pair": label(chosen),
+                         "AUC": grid.loc[chosen, p],
+                         "random AUC": C.evals[app].random_auc.get(p, np.nan)})
+    held = pd.DataFrame(rows)
+    held["Δ vs random"] = held.AUC - held["random AUC"]
+    return held
+
+
+def compare_approaches(by_approach, platforms_of=None):
+    """AUC per application, on the targets of `platforms_of` (an approach in by_approach; default: the last),
+    for random, the best cold start and the best pair of every approach (best by that approach's average AUC),
+    plus the held-out selection (pair chosen without the target, held_out_selection)."""
+    names = list(by_approach)
+    base = by_approach[platforms_of or names[-1]]
+    rows = []
+    cold_source = next((C for C in by_approach.values() if COLD in C.table.index.get_level_values(0)), None)
+    best_cold = (cold_source.table.drop(index=[RANDOM_PAIR], errors="ignore").loc[[COLD]].index[0]
+                 if cold_source is not None and (cold_source.table.index.get_level_values(0) == COLD).sum() > 1 else None)
+    held = {name: held_out_selection(C).set_index(["application", "platform"]).AUC for name, C in by_approach.items()}
+    for app, E in base.evals.items():
+        platforms = E.PLATFORMS
+        row = {"application": APP_NAME[app], "targets": len(platforms),
+               "random": E.random_auc.reindex(platforms).mean()}
+        if best_cold is not None and app in cold_source.evals:
+            row[f"cold start: {best_cold[1]}"] = (cold_source.evals[app].cell.auc.xs(best_cold)
+                                                  .reindex(platforms).mean())
+        for name, C in by_approach.items():
+            if app not in C.evals or not C.TOP:
+                continue
+            best = C.TOP[0]
+            cell = C.evals[app].cell.auc
+            row[f"{name}: {label(best)}"] = cell.xs(best).reindex(platforms).mean() if best in cell.index.droplevel(
+                "platform") else np.nan
+            row[f"{name}: held-out choice"] = held[name].reindex(
+                [(APP_NAME[app], p) for p in platforms]).mean()
+        rows.append(row)
+    table = pd.DataFrame(rows).set_index("application")
+    table.loc["average"] = table.mean()
+    table.loc["average", "targets"] = table.targets.drop("average").sum()
+    return table.astype({"targets": int})
+
+
+def figure_compare(table, title):
+    values = table.drop(columns="targets")
+    fig, ax = plt.subplots(figsize=(12, 0.25 * values.size + 2.6), layout="constrained")
+    n = len(values.columns)
+    # random grey, cold start neutral; per approach one colour: best pair solid, held-out choice hatched
+    approaches = list(dict.fromkeys(c.split(":")[0] for c in values.columns if c.split(":")[0] in APPROACHES))
+    for j, column in enumerate(values.columns):
+        name = column.split(":")[0]
+        colour = (INK2 if column == "random" else NEUTRAL if name == "cold start"
+                  else SERIES[approaches.index(name) % len(SERIES)])
+        held = "held-out" in column
+        offsets = np.arange(len(values)) + (j - (n - 1) / 2) * 0.8 / n
+        ax.barh(offsets, values[column], height=0.8 / n, color=SURFACE if held else colour, edgecolor=colour,
+                hatch="////" if held else None, lw=1.2, label=column)
+    ax.set_yticks(range(len(values)), values.index)
+    ax.invert_yaxis()
+    low = np.nanmin(values.to_numpy(float))
+    ax.set_xlim(max(0, np.floor(low - 1)), 100.3)
+    style_axis(ax)
+    ax.set_xlabel("AUC (% of reference), mean over the targets")
+    fig.legend(loc="outside lower center", ncol=2, frameon=False, fontsize=9.5)
+    ax.set_title(title, **TITLE_STYLE)
+    plt.show()
+
+
+def held_out_by_target(by_approach, platforms_of):
+    """Δ vs random of the held-out choice (held_out_selection) per target of `platforms_of`, one column per approach
+    (NaN where an approach has no sessions on that target)."""
+    columns = {name: held_out_selection(C).set_index(["application", "platform"])["Δ vs random"]
+               for name, C in by_approach.items()}
+    return pd.DataFrame(columns).reindex(columns[platforms_of].index)
+
+
+def figure_held_out_by_target(table, this):
+    """One panel per other approach: Δ of the held-out choice per target, the other approach (x) vs `this` (y).
+    Above the diagonal: `this` does better on that target."""
+    others = [c for c in table.columns if c != this]
+    if not others:
+        return
+    fig, axes = plt.subplots(1, len(others), figsize=(5.8 * len(others), 5.6), layout="constrained", squeeze=False)
+    names = {v: k for k, v in APP_NAME.items()}
+    for ax, other in zip(axes[0], others):
+        both = table[[other, this]].dropna()
+        values = both.to_numpy(float)
+        low = np.floor(min(values.min(initial=0), 0)) - 0.5
+        high = np.ceil(max(values.max(initial=0), 0)) + 0.5
+        ax.plot([low, high], [low, high], color=NEUTRAL, lw=1.2, zorder=1)
+        ax.axhline(0, color=GRID, lw=1, zorder=0)
+        ax.axvline(0, color=GRID, lw=1, zorder=0)
+        for app, rows in both.groupby(level="application", sort=False):
+            ax.scatter(rows[other], rows[this], s=46, color=APP_COLOUR[names[app]], edgecolor=SURFACE, lw=0.8,
+                       label=app, zorder=3)
+        above = int((both[this] > both[other]).sum())
+        ax.text(0.03, 0.97, f"{this} better on {above} of {len(both)} targets", transform=ax.transAxes,
+                va="top", fontsize=10, color=INK2)
+        ax.set_xlim(low, high)
+        ax.set_ylim(low, high)
+        ax.set_aspect("equal")
+        ax.set_xlabel(f"{other}: Δ AUC vs random (pp)")
+        ax.set_ylabel(f"{this}: Δ AUC vs random (pp)")
+        style_axis(ax, "both")
+    handles, labels_ = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels_, loc="outside lower center", ncol=len(labels_), frameon=False)
+    fig.suptitle("Held-out choice per target: which approach does better where?", x=0.01, ha="left", fontsize=15,
+                 weight="bold")
+    plt.show()
+
+
+def training_table(C, held=None):
+    """Per target: what the pretrained models were trained on there and the Δ vs random of the top pair, the
+    held-out choice and the best cold start (approach 2: does a second training application help?)."""
+    held = held_out_selection(C) if held is None else held
+    held = held.set_index(["application", "platform"])["Δ vs random"]
+    cold = [p for p in C.table.index if p[0] == COLD and p != RANDOM_PAIR]
+    shown = {"top pair": C.TOP[0] if C.TOP else None, "cold start": cold[0] if cold else None}
+    rows = []
+    for app, E in C.evals.items():
+        for p in E.PLATFORMS:
+            trained = E.trained_on.get(p)
+            delta = E.cell.delta.xs(p, level="platform")
+            row = {"application": APP_NAME[app], "platform": p, "trained on": trained,
+                   "training applications": len(trained.split("+")) if isinstance(trained, str) else np.nan,
+                   "held-out choice": held.get((APP_NAME[app], p), np.nan)}
+            for name, pair in shown.items():
+                if pair is not None:
+                    row[f"{name}: {label(pair)}"] = delta.get(pair, np.nan)
+            rows.append(row)
+    return pd.DataFrame(rows).set_index(["application", "platform"])
+
+
+def figure_training(table):
+    """Δ vs random of the held-out choice per target, grouped by the number of training applications on that
+    platform (dots: targets, coloured by application; bar: mean)."""
+    names = {v: k for k, v in APP_NAME.items()}
+    groups = sorted(table["training applications"].dropna().unique())
+    if not groups:
+        return
+    rng = np.random.default_rng(0)
+    fig, ax = plt.subplots(figsize=(9, 5), layout="constrained")
+    for x, n in enumerate(groups):
+        rows = table[table["training applications"] == n]
+        ax.hlines(rows["held-out choice"].mean(), x - 0.3, x + 0.3, color=INK, lw=2.5, zorder=4)
+        for app, part in rows.groupby(level="application", sort=False):
+            ax.scatter(x + rng.uniform(-0.2, 0.2, len(part)), part["held-out choice"], s=46,
+                       color=APP_COLOUR[names[app]], edgecolor=SURFACE, lw=0.8, zorder=3,
+                       label=app if x == 0 or app not in ax.get_legend_handles_labels()[1] else None)
+    ax.axhline(0, color=NEUTRAL, lw=1.2)
+    ax.set_xticks(range(len(groups)), [f"{int(n)} training application{'s' if n > 1 else ''}\n"
+                                       f"({(table['training applications'] == n).sum()} target{'s' if (table['training applications'] == n).sum() != 1 else ''})"
+                                       for n in groups])
+    ax.set_xlim(-0.6, len(groups) - 0.4)
+    ax.set_ylabel("held-out choice: Δ AUC vs random (pp)")
+    style_axis(ax, "y")
+    handles, labels_ = ax.get_legend_handles_labels()
+    keep = dict(zip(labels_, handles))
+    keep["mean"] = Line2D([], [], color=INK, lw=2.5)
+    fig.legend(keep.values(), keep.keys(), loc="outside lower center", ncol=len(keep), frameon=False)
+    ax.set_title("Does a second training application on the platform help?", **TITLE_STYLE)
+    plt.show()

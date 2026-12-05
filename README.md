@@ -60,14 +60,18 @@ docker run --rm -v ~/dphpc-data:/data dphpc26:cpu active-sampling --steps 10
    - `evaluation.quality.csv` — each prediction check and the build that would be returned at that step.
    - Cross-hardware comparisons — match model weights and workloads. [CSV definitions](ml/README.md#metrics).
 
-   [Active sampling evaluation notebook](evaluation/active-sampling-evaluation.ipynb) — ranks all
-   historical → local pairs by AUC (best build so far over steps 3–25) and shows the top 10, the pair
-   grid, the spread of measured builds per hardware, and tuning time vs. gain.
-   Install `evaluation/requirements-notebook.txt` (step 1), open the notebook
+   Evaluation notebooks in `evaluation/` (shared code: `evaluation/evaluation_lib.py`):
+   [0-data-analysis](evaluation/0-data-analysis.ipynb) (the measured builds only: how much the build
+   matters per hardware), and one per transfer approach,
+   [1-fixed-application](evaluation/1-fixed-application.ipynb),
+   [2-fixed-hardware](evaluation/2-fixed-hardware.ipynb) and
+   [3-neither-fixed](evaluation/3-neither-fixed.ipynb). Each ranks all historical → local pairs by AUC
+   (best build so far over steps 3–25), main metric the average AUC over the applications, and shows the
+   top pairs, the pair grid, the spread over the targets and, for approach 1, tuning time vs. gain.
+   They read `active-sampling/simulations/<approach>/<app>` (`active-sampling/simulations/run.sh`; a run in
+   progress is fine). Install `evaluation/requirements-notebook.txt` (step 1), open a notebook
    and select the `.venv` kernel (VS Code: **Select Kernel** →
-   **Python Environments** → `.venv`). It reads every evaluation run below
-   `evaluation/results/<app>/` (folders or ZIPs, simulated or live `active-*` sessions); set `APP` to
-   `gromacs` for GROMACS and `DEFAULT_BUILD` once the default build is fixed.
+   **Python Environments** → `.venv`); set `DEFAULT_BUILD` once the default build is fixed.
    The previous notebooks and the 3-seed ZIP are in `archive/evaluation-2026-11-17/`.
 
 4. **Live evaluation** (optional, inside the [prepared container](ml/README.md#1-run-active-sampling-llamacpp-and-gromacs))
