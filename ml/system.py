@@ -110,12 +110,22 @@ def discover():
     return system
 
 
+def default_device(system):
+    """cuda with a CUDA toolkit and a visible NVIDIA GPU, otherwise cpu. Reads a discovery (backend "CUDA",
+    from nvcc) and a measurement snapshot (backend "Cuda", <app>/*_bench-random.py) alike; a snapshot of
+    as_measured keeps the device it was written for (the full discovery under "Discovered" is not read)."""
+    backends = {name.lower(): record for name, record in (system.get("GPU Backends") or {}).items()}
+    gpus = (system.get("Accelerators", {}).get("Accelerators") or {}).get("nvidia") or []
+    return "cuda" if (backends.get("cuda") or {}).get("version") and gpus else "cpu"
+
+
 def as_measured(system, device):
     """The machine as a measurement script records it for `device` (llama/llama_gpu_bench-random.py and the
     other <app>/*_bench-random.py): the CPU, clang as compiler, the GPU only for a CUDA run, as "CUDA device"
     with its compute capability. A live session uses it for its platform name and hardware features, so a CPU
     session on a GPU machine is the CPU platform and every session matches the measurements of its
     platform. The full discovery stays under "Discovered"."""
+    system = system.get("Discovered", system)   # idempotent: always from the full discovery
     measured = {"CPU Info": dict(system.get("CPU Info", {})),
                 "Compilers": {"c": {"clang": "installed"}, "cxx": {"clang++": "installed"}},
                 "GPU Backends": {} if device == "cpu" else {device.capitalize(): {"version": "enabled"}},
@@ -126,20 +136,29 @@ def as_measured(system, device):
             raise ValueError("CUDA session without a visible NVIDIA GPU (nvidia-smi)")
         measured["Accelerators"]["Accelerators"]["nvidia"] = [
             {"gpu": "CUDA device", "compute_cap": gpus[0]["compute_cap"]}]
-    measured["Discovered"] = system.get("Discovered", system)
+    measured["Discovered"] = system
     return measured
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto",
+                        help="describe the machine as a measurement on this device records it (as_measured; "
+                             "auto: cuda with a visible NVIDIA GPU and nvcc); the full discovery stays under "
+                             "\"Discovered\", so live sessions can still choose another device")
     args = parser.parse_args()
-    system = discover()
+    discovered = discover()
+    device = default_device(discovered) if args.device == "auto" else args.device
+    try:
+        system = as_measured(discovered, device)
+    except ValueError as error:
+        parser.error(str(error))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temporary = args.output.with_name(args.output.name + ".tmp")
     temporary.write_text(json.dumps(system, indent=2) + "\n")
     temporary.replace(args.output)
-    print(f"System information written to {args.output}")
+    print(f"System information ({device}) written to {args.output}")
 
 
 if __name__ == "__main__":

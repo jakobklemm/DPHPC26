@@ -82,16 +82,21 @@ def valid(config, hardware):
     return not validation_errors(config, hardware)
 
 
-# The CUDA runs of 2026-11 left "Accelerators" in system.json empty (the GPU is only in the nvidia-smi
-# text), so they would count as CPU runs. Their GPU is the one the build targeted: recorded here the way
-# the llama.cpp and GROMACS harnesses record it, {"gpu": "CUDA device", "compute_cap": architecture / 10}.
+# The CUDA runs of 2026-11 left "Accelerators" and "GPU Backends" in system.json empty (the GPU is only in
+# the nvidia-smi text), so they would count as CPU runs. Their GPU is the one the build targeted: recorded
+# here the way the llama.cpp and GROMACS harnesses record it, {"gpu": "CUDA device", "compute_cap":
+# architecture / 10} and the backend {"Cuda": {"version": "enabled"}}.
 def system_info(system, build):
-    accelerators = system.get("Accelerators", {}).get("Accelerators", {})
-    if build.get("device") != "cuda" or (isinstance(accelerators, dict) and accelerators.get("nvidia")):
+    if build.get("device") != "cuda":
         return system
-    architecture = str(build["cmake"]["CMAKE_CUDA_ARCHITECTURES"]).split(";")[0].split("-")[0]
-    gpu = {"gpu": "CUDA device", "compute_cap": int(architecture) / 10}
-    return {**system, "Accelerators": {"Accelerators": {"nvidia": [gpu]}}}
+    accelerators = system.get("Accelerators", {}).get("Accelerators", {})
+    if not (isinstance(accelerators, dict) and accelerators.get("nvidia")):
+        architecture = str(build["cmake"]["CMAKE_CUDA_ARCHITECTURES"]).split(";")[0].split("-")[0]
+        gpu = {"gpu": "CUDA device", "compute_cap": int(architecture) / 10}
+        system = {**system, "Accelerators": {"Accelerators": {"nvidia": [gpu]}}}
+    if not any(name.lower() == "cuda" for name in system.get("GPU Backends") or {}):
+        system = {**system, "GPU Backends": {**(system.get("GPU Backends") or {}), "Cuda": {"version": "enabled"}}}
+    return system
 
 
 # extract build config from build.json

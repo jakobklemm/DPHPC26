@@ -25,6 +25,7 @@ from .evaluation_trace import BENCHMARK_TIMING_FIELDS, EvaluationTrace, save_tab
 from .load import (DEFAULT, EVALUATION_ONLY, describe, hardware_features, platform_name, sampling_values,
                    unavailable)
 from .models.common import unseen_count
+from .system import as_measured, default_device
 from .transfer import describe_history
 from .validation import architecture
 
@@ -33,13 +34,6 @@ def write_json(path, value):
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(value, indent=2) + "\n")
     temporary.replace(path)
-
-
-def detect_device(hardware):
-    """CUDA needs the toolkit ("cuda") and a visible NVIDIA GPU; the CUDA image always has the toolkit."""
-    gpus = hardware.get("n_gpus")
-    has_gpu = hardware.get("gpu_vendor") == "nvidia" and isinstance(gpus, int) and gpus > 0
-    return "cuda" if hardware.get("cuda") is True and has_gpu else "cpu"
 
 
 def flag_space(app, values, device, hardware):
@@ -63,12 +57,11 @@ def run_session(app, model_type, system, table, *, pretrain, steps, initial, see
     """
     validate_budget(steps, initial)
     work = Path(workdir).expanduser().resolve()
+    device = device or default_device(system)
+    system = as_measured(system, device)
     platform, hardware = platform_name(system), hardware_features(system)
     if architecture(hardware) is None:
-        # Live builds run on this machine: its architecture when discovery does not report one,
-        # so that architecture rules (flag space, one name per build) apply
         hardware["cpu_arch"] = os_platform.machine() or "unknown"
-    device = device or detect_device(hardware)
     context = app.prepare(work, device, **(options or {}))
     application, unit = app.APPLICATION, app.UNIT
 

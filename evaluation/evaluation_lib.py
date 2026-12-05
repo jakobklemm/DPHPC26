@@ -58,7 +58,8 @@ OLD_REPLAYS = {app: [p for p in [REPO / "evaluation" / "results" / FOLDER[app],
                                  REPO / "evaluation" / "results" / "refits" / FOLDER[app]] if p.exists()]
                for app in APPS}
 SHORT = {   # display names; other platforms keep their full name
-    "-": "M4 (Davide CPU)",   # M4 runs do not record the CPU name
+    "Apple M4": "M4 (Davide CPU)",   # Linux container on the M4; recorded as "-" until 2026-12-05
+    "-": "M4 (Davide CPU)",          # the same in the older replays (evaluation/results/*.zip)
     "AMD Ryzen 7 5800X 8-Core Processor": "5800X (Davide CPU)",
     "AMD Ryzen 7 5800X 8-Core Processor + Vulkan device": "5800X+Vulkan (Davide GPU)",
     "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics": "8845HS (Sonja CPU)",
@@ -133,6 +134,13 @@ def line_styles(pairs):
 def local_family(model):
     name = model.removeprefix("corrected-")
     return TWINS.get(name, name.removeprefix("no-hardware-"))
+
+
+def same_name_as_measured(platform):
+    """Live sessions before 2026-12-05 recorded the GPU model ("<CPU> + NVIDIA GeForce GTX 1660 Ti"); the
+    measurements and newer sessions call every NVIDIA GPU "CUDA device" (ml.load.platform_name)."""
+    cpu, plus, gpu = str(platform).partition(" + ")
+    return f"{cpu} + CUDA device" if plus and gpu not in ("CUDA device", "Vulkan device") else platform
 
 
 def short(platform):
@@ -502,7 +510,7 @@ def evaluate(approach, app, *, results=None, cold_results=None, budget=25, mode=
             timings = pd.concat([timings[timings.pretrained != "none"], cold], ignore_index=True)
     if timings.empty:
         raise FileNotFoundError(f"no {approach} sessions of {app} in {[str(p) for p in results]}")
-    timings["platform"] = timings.platform.map(short)
+    timings["platform"] = timings.platform.map(same_name_as_measured).map(short)
     timings["live"] = timings.groupby(KEY).pool_best_performance.transform(lambda s: s.isna().all())
     if mode is not None:
         timings = timings[timings.live == (mode == "live")]

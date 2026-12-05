@@ -188,10 +188,13 @@ def architecture(hardware):
 
 
 def apple(hardware):
-    """macOS on Apple silicon (CPU model "Apple ..."). A Linux container on a Mac reports "-" or the
-    Intel model and is not APPLE in CMake. Limit: system.json has no OS, so a native macOS run on an
-    Intel Mac counts as Linux (llama.cpp: its GGML_BLAS/GGML_METAL defaults would be read as OFF)."""
-    return hardware.get("cpu_vendor") == "Apple"
+    """macOS on Apple silicon: CPU model "Apple ..." and not the Linux architecture name "aarch64" (macOS
+    reports "arm64"). Linux on a Mac is not APPLE in CMake: the M4 runs (Linux container, lscpu reported
+    the model as "-", renamed to "Apple M4" in the data) keep the Linux defaults. Limit: system.json has no
+    OS, so a native macOS run on an Intel Mac counts as Linux (llama.cpp: its GGML_BLAS/GGML_METAL defaults
+    would be read as OFF)."""
+    return (hardware.get("cpu_vendor") == "Apple"
+            and str(hardware.get("cpu_arch", "unknown")).strip().lower() != "aarch64")
 
 
 def generic_arm(hardware):

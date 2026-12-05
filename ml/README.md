@@ -224,7 +224,7 @@ python -m pip install -r evaluation/requirements-notebook.txt   # Optional for t
 ```bash
 python -m ml.load                                                    # Inspect data
 python -m ml.main train --model random-forest --app llama.cpp          # Fit + save
-python -m ml.system --output system.json                            # Detect this machine's hardware (for --system)
+python -m ml.system --output system.json                            # Detect this machine's hardware (for --system; --device cpu|cuda, default: auto)
 python -m ml.main predict --model random-forest --app llama.cpp --system system.json
 python -m ml.main suggest --model random-forest --app llama.cpp --system system.json -n 5
 python -m ml.main evaluate --mode platform --app llama.cpp --random-trials 1000 --seed 42

@@ -231,9 +231,11 @@ def hardware_features(system):
     cpu_features_known = "Flags" in cpu or "Supported Vectorizations" in cpu
     model_name = cpu.get("Model Name", "")
     nvidia_gpus = _accelerators(system).get("nvidia", [])
-    backends = system.get("GPU Backends", {})
+    # Any spelling: discovery writes "CUDA" (ml/system.py), the measurement scripts "Cuda" (device.capitalize())
+    backends = {name.lower(): record for name, record in (system.get("GPU Backends") or {}).items()}
 
     def backend_available(name):
+        name = name.lower()
         return bool(backends[name].get("version")) if name in backends else "unknown"
 
     return {

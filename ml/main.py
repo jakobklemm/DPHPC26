@@ -42,9 +42,9 @@ from .models import MODEL_TYPES, RandomBaseline
 from .models.common import BaseModel, configs
 from .models.gaussian_process import reset_warning_log
 from . import live_gromacs, live_llama, live_milc, live_warpx
-from .live import detect_device, run_session
+from .live import run_session
 from .search import SEARCH_SEED, SEARCH_STARTS
-from .system import as_measured, discover
+from .system import as_measured, default_device, discover
 from .transfer import (ABSTRACT_FLAGS_VARIABLE, CROSS_APPLICATION_TRANSFERS, DEFAULT_TRANSFER, NOTHING_FIXED, TRANSFERS,
                        describe_history, fit_pretrained, pretraining_history, training_data)
 from .validation import flag_catalog
@@ -241,8 +241,7 @@ def active_sampling(args, *, evaluation=False):
     system = json.loads(Path(args.system).read_text()) if args.system else discover()
     options = {name: getattr(args, name) for name in ("source", *LIVE_OPTIONS.get(app, ()))
                if getattr(args, name, None) is not None}
-    device = args.device or detect_device(hardware_features(system))
-    # As a measurement of this device records the machine (platform name, hardware features)
+    device = args.device or default_device(system)
     system = as_measured(system, device)
     table = None
     use_history = args.pretrained not in (None, "none")

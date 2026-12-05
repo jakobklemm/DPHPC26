@@ -5,7 +5,7 @@
 #   1 fixed-application  pretrained on the same application on the other platforms
 #   2 fixed-hardware     new application: pretrained on the other applications measured on the same platform
 #   3 neither-fixed      new application on new hardware: pretrained on the other applications on the other
-#                        machines (nothing measured on the target's CPU)
+#                        platforms (nothing measured on the target platform; CPU-only and CUDA are two platforms)
 #
 # Training applications in approaches 2 and 3: WarpX (3 platforms only) is a target but never trained on,
 # so llama.cpp, gromacs and MILC are each trained on the other two everywhere, not on WarpX only where it
