@@ -1,0 +1,350 @@
+{
+  "metric": "ns_per_day",
+  "unit": "ns/day",
+  "higher_is_better": true,
+  "aggregate": "mean",
+  "mean": 1.2583333333333333,
+  "std": 0.010598742063723047,
+  "n_runs": 3,
+  "warmup_runs": 1,
+  "nsteps": 2000,
+  "threads": 8,
+  "input": {
+    "name": "water_0048",
+    "source": "water_GMX50_bare/0048",
+    "tpr_sha256": "57431024acebc493f504ead6a0b29074457171d3f0087145238442f26c4849b5",
+    "atoms": 48000,
+    "nsteps": 2000,
+    "dt_ps": 0.002,
+    "simulated_ps": 4.0,
+    "mdp": "bench.mdp",
+    "mdrun_options": [
+      "-ntmpi",
+      "1",
+      "-ntomp",
+      "8",
+      "-pin",
+      "on",
+      "-nb",
+      "cpu",
+      "-pme",
+      "cpu",
+      "-bonded",
+      "cpu",
+      "-update",
+      "cpu",
+      "-nsteps",
+      "2000",
+      "-resethway",
+      "-notunepme",
+      "-noconfout",
+      "-g",
+      "md.log"
+    ]
+  },
+  "runs": [
+    {
+      "kind": "measured",
+      "index": 0,
+      "value": 1.247,
+      "core_s": 1109.784,
+      "wall_s": 138.735,
+      "phases": {
+        "Domain decomp.": {
+          "wall_s": 1.268,
+          "gcycles": 38.464,
+          "percent": 0.9,
+          "calls": 21,
+          "group": "main"
+        },
+        "Neighbor search": {
+          "wall_s": 4.002,
+          "gcycles": 121.376,
+          "percent": 2.9,
+          "calls": 21,
+          "group": "main"
+        },
+        "Force": {
+          "wall_s": 107.714,
+          "gcycles": 3266.974,
+          "percent": 77.6,
+          "calls": 1001,
+          "group": "main"
+        },
+        "PME mesh": {
+          "wall_s": 21.894,
+          "gcycles": 664.052,
+          "percent": 15.8,
+          "calls": 1001,
+          "group": "main"
+        },
+        "NB X/F buffer ops.": {
+          "wall_s": 0.824,
+          "gcycles": 25.0,
+          "percent": 0.6,
+          "calls": 2002,
+          "group": "main"
+        },
+        "Update": {
+          "wall_s": 0.708,
+          "gcycles": 21.469,
+          "percent": 0.5,
+          "calls": 1001,
+          "group": "main"
+        },
+        "Constraints": {
+          "wall_s": 1.864,
+          "gcycles": 56.55,
+          "percent": 1.3,
+          "calls": 1001,
+          "group": "main"
+        },
+        "Kinetic energy": {
+          "wall_s": 0.237,
+          "gcycles": 7.182,
+          "percent": 0.2,
+          "calls": 201,
+          "group": "main"
+        },
+        "Rest": {
+          "wall_s": 0.224,
+          "gcycles": 6.782,
+          "percent": 0.2,
+          "calls": null,
+          "group": "main"
+        },
+        "PME spread": {
+          "wall_s": 8.015,
+          "gcycles": 243.098,
+          "percent": 5.8,
+          "calls": 1001,
+          "group": "pme"
+        },
+        "PME gather": {
+          "wall_s": 8.158,
+          "gcycles": 247.441,
+          "percent": 5.9,
+          "calls": 1001,
+          "group": "pme"
+        },
+        "PME 3D-FFT": {
+          "wall_s": 4.175,
+          "gcycles": 126.626,
+          "percent": 3.0,
+          "calls": 2002,
+          "group": "pme"
+        },
+        "PME solve Elec": {
+          "wall_s": 1.5,
+          "gcycles": 45.496,
+          "percent": 1.1,
+          "calls": 1001,
+          "group": "pme"
+        }
+      },
+      "process_s": 260.515
+    },
+    {
+      "kind": "measured",
+      "index": 1,
+      "value": 1.26,
+      "core_s": 1098.48,
+      "wall_s": 137.313,
+      "phases": {
+        "Domain decomp.": {
+          "wall_s": 1.314,
+          "gcycles": 39.92,
+          "percent": 1.0,
+          "calls": 21,
+          "group": "main"
+        },
+        "Neighbor search": {
+          "wall_s": 3.914,
+          "gcycles": 118.864,
+          "percent": 2.9,
+          "calls": 21,
+          "group": "main"
+        },
+        "Force": {
+          "wall_s": 105.941,
+          "gcycles": 3217.51,
+          "percent": 77.2,
+          "calls": 1001,
+          "group": "main"
+        },
+        "PME mesh": {
+          "wall_s": 22.201,
+          "gcycles": 674.247,
+          "percent": 16.2,
+          "calls": 1001,
+          "group": "main"
+        },
+        "NB X/F buffer ops.": {
+          "wall_s": 0.793,
+          "gcycles": 24.083,
+          "percent": 0.6,
+          "calls": 2002,
+          "group": "main"
+        },
+        "Update": {
+          "wall_s": 0.744,
+          "gcycles": 22.601,
+          "percent": 0.5,
+          "calls": 1001,
+          "group": "main"
+        },
+        "Constraints": {
+          "wall_s": 1.917,
+          "gcycles": 58.223,
+          "percent": 1.4,
+          "calls": 1001,
+          "group": "main"
+        },
+        "Kinetic energy": {
+          "wall_s": 0.259,
+          "gcycles": 7.868,
+          "percent": 0.2,
+          "calls": 201,
+          "group": "main"
+        },
+        "Rest": {
+          "wall_s": 0.229,
+          "gcycles": 6.96,
+          "percent": 0.2,
+          "calls": null,
+          "group": "main"
+        },
+        "PME spread": {
+          "wall_s": 8.132,
+          "gcycles": 246.963,
+          "percent": 5.9,
+          "calls": 1001,
+          "group": "pme"
+        },
+        "PME gather": {
+          "wall_s": 8.255,
+          "gcycles": 250.696,
+          "percent": 6.0,
+          "calls": 1001,
+          "group": "pme"
+        },
+        "PME 3D-FFT": {
+          "wall_s": 4.236,
+          "gcycles": 128.658,
+          "percent": 3.1,
+          "calls": 2002,
+          "group": "pme"
+        },
+        "PME solve Elec": {
+          "wall_s": 1.536,
+          "gcycles": 46.654,
+          "percent": 1.1,
+          "calls": 1001,
+          "group": "pme"
+        }
+      },
+      "process_s": 264.024
+    },
+    {
+      "kind": "measured",
+      "index": 2,
+      "value": 1.268,
+      "core_s": 1091.64,
+      "wall_s": 136.458,
+      "phases": {
+        "Domain decomp.": {
+          "wall_s": 1.214,
+          "gcycles": 36.871,
+          "percent": 0.9,
+          "calls": 21,
+          "group": "main"
+        },
+        "Neighbor search": {
+          "wall_s": 3.91,
+          "gcycles": 118.745,
+          "percent": 2.9,
+          "calls": 21,
+          "group": "main"
+        },
+        "Force": {
+          "wall_s": 105.569,
+          "gcycles": 3206.492,
+          "percent": 77.4,
+          "calls": 1001,
+          "group": "main"
+        },
+        "PME mesh": {
+          "wall_s": 21.936,
+          "gcycles": 666.267,
+          "percent": 16.1,
+          "calls": 1001,
+          "group": "main"
+        },
+        "NB X/F buffer ops.": {
+          "wall_s": 0.776,
+          "gcycles": 23.57,
+          "percent": 0.6,
+          "calls": 2002,
+          "group": "main"
+        },
+        "Update": {
+          "wall_s": 0.703,
+          "gcycles": 21.358,
+          "percent": 0.5,
+          "calls": 1001,
+          "group": "main"
+        },
+        "Constraints": {
+          "wall_s": 1.885,
+          "gcycles": 57.265,
+          "percent": 1.4,
+          "calls": 1001,
+          "group": "main"
+        },
+        "Kinetic energy": {
+          "wall_s": 0.242,
+          "gcycles": 7.351,
+          "percent": 0.2,
+          "calls": 201,
+          "group": "main"
+        },
+        "Rest": {
+          "wall_s": 0.223,
+          "gcycles": 6.768,
+          "percent": 0.2,
+          "calls": null,
+          "group": "main"
+        },
+        "PME spread": {
+          "wall_s": 8.038,
+          "gcycles": 244.134,
+          "percent": 5.9,
+          "calls": 1001,
+          "group": "pme"
+        },
+        "PME gather": {
+          "wall_s": 8.173,
+          "gcycles": 248.253,
+          "percent": 6.0,
+          "calls": 1001,
+          "group": "pme"
+        },
+        "PME 3D-FFT": {
+          "wall_s": 4.179,
+          "gcycles": 126.942,
+          "percent": 3.1,
+          "calls": 2002,
+          "group": "pme"
+        },
+        "PME solve Elec": {
+          "wall_s": 1.503,
+          "gcycles": 45.642,
+          "percent": 1.1,
+          "calls": 1001,
+          "group": "pme"
+        }
+      },
+      "process_s": 263.747
+    }
+  ]
+}
