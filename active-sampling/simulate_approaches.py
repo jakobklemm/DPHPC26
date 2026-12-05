@@ -24,7 +24,7 @@ harness would not build are left out of target and history, with a warning per p
 and on CUDA platforms GPU code of another compiler than clang (nvcc builds pass the flags to the CPU code only).
 
 Output: one run folder (--output) with evaluation.<table>.csv, read by
-evaluation/active-sampling-evaluation.ipynb, plus sessions.csv (one row per session, used to resume),
+the notebooks evaluation/<n>-<approach>.ipynb, plus sessions.csv (one row per session, used to resume),
 metadata.json and run-info.json. Rerunning the same command resumes: finished sessions are skipped.
 
   .venv/bin/python active-sampling/simulate_approaches.py --approach fixed-application --app gromacs
@@ -287,7 +287,8 @@ def main():
         parser.error('no target: every pool has at most --steps builds or no history')
 
     # A sidecar prevents resuming an output with different data or settings
-    metadata = {'simulation_schema': 2,  # 2: fit 0 always on all runs 'approach': args.approach, 'application': args.app,
+    # simulation_schema 2: fit 0 always on all runs
+    metadata = {'simulation_schema': 2, 'approach': args.approach, 'application': args.app,
                 'budget': args.steps, 'initial': args.initial, 'prompt': args.prompt, 'generate': args.generate,
                 'historical_fits': args.historical_fits, 'fit_fraction': args.fit_fraction,
                 'excluded_platforms': sorted(args.exclude_platform),
