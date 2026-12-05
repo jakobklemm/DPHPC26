@@ -241,13 +241,7 @@ def active_sampling(args, *, evaluation=False):
     system = json.loads(Path(args.system).read_text()) if args.system else discover()
     options = {name: getattr(args, name) for name in ("source", *LIVE_OPTIONS.get(app, ()))
                if getattr(args, name, None) is not None}
-    if app == GROMACS:
-        # One benchmark with a fixed device, the same as in the history (live_gromacs.py)
-        if args.device not in (None, backend.DEVICE):
-            raise ValueError(f"the GROMACS benchmark runs on --device {backend.DEVICE}, got {args.device}")
-        device = backend.DEVICE
-    else:
-        device = args.device or detect_device(hardware_features(system))
+    device = args.device or detect_device(hardware_features(system))
     table = None
     use_history = args.pretrained not in (None, "none")
     # The table supplies the flag space and, for platform transfer, the pretrained model.
@@ -346,7 +340,7 @@ def main():
                    help="start builds before the local model: random, or --pretrained top picks (default: 2, minimum 2)")
     p.add_argument("--seed", type=int, default=SEARCH_SEED, help="seed for start builds and candidate search")
     p.add_argument("--device", choices=("cpu", "cuda"), default=os.environ.get("ACTIVE_SAMPLING_DEVICE"),
-                   help="benchmark backend (default: CUDA for GROMACS, otherwise auto-detect)")
+                   help="benchmark backend (default: auto-detect)")
     p.add_argument("--system", help="system.json of this machine (default: detect now)")
     p.add_argument("--workdir", default=os.environ.get("DATA_DIR", "/data"),
                    help="work folder containing the application sources and build/ (default: $DATA_DIR or /data)")
@@ -389,8 +383,8 @@ def main():
         command_parser.add_argument("--workers", type=int, help="parallel compile jobs for MILC or WarpX (default: 4)")
         group = command_parser.add_argument_group("GROMACS live sampling")
         group.add_argument("--fftw", help="FFTW tarball (default: <workdir>/gromacs/fftw-3.3.10.tar.gz)")
-        group.add_argument("--tpr", help="benchmark input, the same as in the history "
-                                         "(default: <workdir>/gromacs/inputs/water_0096.tpr)")
+        group.add_argument("--tpr", help="benchmark input (defaults under <workdir>/gromacs/inputs/ "
+                                         "are water_0048.tpr for CPU and water_0096.tpr for CUDA)")
         group.add_argument("--cccl", help="Clang CUDA CCCL headers (default: $CCCL_DIR or <workdir>/gromacs/cccl-3.4.3)")
 
     args = parser.parse_args()

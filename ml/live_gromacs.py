@@ -5,13 +5,14 @@ configuration the same way as gromacs/gromacs_gpu_bench-profile.py --no-profile
 (same CMake settings, mdrun arguments, warmup/repetitions and benchmark.json),
 so that the results folders load as training data next to the campaign runs.
 
-There is one benchmark, the same as in the history (see "The benchmark" below).
+CPU sampling uses the 48k-atom water box. CUDA sampling uses the 96k-atom water box.
 
 Work folder layout (DATA_DIR, default /data); every path can be overridden:
   gromacs/gromacs-src/            GROMACS source tree (the campaigns used 2026.4)
   gromacs/fftw-3.3.10.tar.gz      FFTW tarball; GROMACS builds it for GMX_FFT_LIBRARY=fftw3
   gromacs/cccl-3.4.3/           CCCL headers for Clang CUDA
-  gromacs/inputs/water_0096.tpr   benchmark input (gromacs/prepare_input.sh)
+  gromacs/inputs/water_0048.tpr   CPU benchmark input (gromacs/prepare_input.sh)
+  gromacs/inputs/water_0096.tpr   CUDA benchmark input (gromacs/prepare_input.sh)
   build/                          build directories, one per session
 """
 
@@ -36,16 +37,11 @@ from .validation import CLANG_CUDA_FLAGS, compiler_flags
 RESULTS = "gromacs"   # results folder: <workdir>/gromacs/results
 
 # --- The benchmark --------------------------------------------------------------
-# One benchmark for every machine: the GPU-resident mdrun of the GB10 and RTX 5060 Ti
-# campaigns (benchmark.json, gromacs/results/*_README.md). If the team switches to
-# another benchmark, change this block; the history must be measured the same way
-# (load_gromacs.py reads benchmark.json).
-DEVICE = "cuda"                 # CUDA builds (GMX_GPU=CUDA); "cpu" builds GMX_GPU=OFF without CUDA options
-INPUT = "water_0096.tpr"        # water_GMX50_bare, 96k atoms, PME
-NSTEPS = 50000
-# GPU-resident: nonbonded, PME and update on the GPU. Water has no bonded interactions;
-# "-bonded gpu" is then a fatal error, so bonded stays on the CPU.
-MDRUN_ARGS = ["-nb", "gpu", "-pme", "gpu", "-bonded", "cpu", "-update", "gpu"]
+BENCHMARKS = {"cpu": ("water_0048.tpr", 2000), "cuda": ("water_0096.tpr", 50000)}
+# CUDA offloads nonbonded interactions, PME and updates. Water has no bonded
+# interactions, so GROMACS requires "-bonded cpu" for both benchmarks.
+MDRUN_ARGS = {"cpu": ["-nb", "cpu", "-pme", "cpu", "-bonded", "cpu", "-update", "cpu"],
+              "cuda": ["-nb", "gpu", "-pme", "gpu", "-bonded", "cpu", "-update", "gpu"]}
 WARMUP, REPETITIONS = 1, 3
 # ---------------------------------------------------------------------------------
 MDRUN_TIMEOUT = 1800   # seconds per mdrun
@@ -91,12 +87,11 @@ def sve_bits():
 
 def prepare(work, device, *, source=None, fftw=None, tpr=None, threads=None, cccl=None):
     """Check the work folder and toolchain once; return the benchmark context."""
-    if device != DEVICE:
-        raise ValueError(f"the GROMACS benchmark runs on --device {DEVICE}, got {device!r}")
+    input_name, nsteps = BENCHMARKS[device]
     folder = work / "gromacs"
     source = Path(source or folder / "gromacs-src").expanduser().resolve()
     fftw = Path(fftw or folder / "fftw-3.3.10.tar.gz").expanduser().resolve()
-    tpr = Path(tpr or folder / "inputs" / INPUT).expanduser().resolve()
+    tpr = Path(tpr or folder / "inputs" / input_name).expanduser().resolve()
     cccl = Path(cccl or os.environ.get("CCCL_DIR") or folder / "cccl-3.4.3").expanduser().resolve()
     problems = []
     if not (source / "CMakeLists.txt").is_file():
@@ -104,7 +99,8 @@ def prepare(work, device, *, source=None, fftw=None, tpr=None, threads=None, ccc
     if not fftw.is_file():
         problems.append(f"FFTW tarball missing: {fftw} (pass --fftw)")
     if not tpr.is_file():
-        problems.append(f"benchmark input missing: {tpr} (make it with gromacs/prepare_input.sh, or pass --tpr)")
+        problems.append(f"{device} benchmark input missing: {tpr} "
+                        f"(generate {input_name} with gromacs/prepare_input.sh, or pass --tpr)")
     if not shutil.which("clang") or not shutil.which("clang++"):
         problems.append("clang and clang++ are required")
     if device == "cuda" and not (cccl / "cub" / "cub").is_dir():
@@ -115,8 +111,8 @@ def prepare(work, device, *, source=None, fftw=None, tpr=None, threads=None, ccc
     if threads <= 0:
         raise ValueError("threads must be positive")
     context = {"source": source, "fftw": fftw, "fftw_md5": hashlib.md5(fftw.read_bytes()).hexdigest(),
-               "tpr": tpr, "tpr_sha256": sha256_file(tpr), "nsteps": NSTEPS, "threads": threads,
-               "workers": threads}
+               "tpr": tpr, "tpr_sha256": sha256_file(tpr), "nsteps": nsteps, "threads": threads,
+               "workers": threads, "device": device}
     if device == "cuda":
         toolchain = cuda_toolchain()
         libomp = subprocess.run([toolchain[0], "-print-file-name=libomp.so"], capture_output=True,
@@ -128,8 +124,7 @@ def prepare(work, device, *, source=None, fftw=None, tpr=None, threads=None, ccc
 
 
 def workload(context):
-    # One benchmark: no workload label, as in the loaded history
-    return ""
+    return f"{context['device']}:{context['tpr'].name}:{context['nsteps']}"
 
 
 def sampling_space(values, device, hardware=None):
@@ -218,7 +213,7 @@ def mdrun_command(binary, context, device):
     return [str(binary), "mdrun", "-s", str(context["tpr"]),
             "-ntmpi", "1",                       # one rank: no domain decomposition
             "-ntomp", str(context["threads"]),   # fixed OpenMP thread count
-            "-pin", "on", *MDRUN_ARGS,
+            "-pin", "on", *MDRUN_ARGS[device],
             "-nsteps", str(context["nsteps"]),
             "-resethway",                        # time only the second half: no startup/tuning
             "-notunepme",                        # same PME grid for every build

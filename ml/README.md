@@ -82,22 +82,21 @@ runner active-sampling --steps 10 --device cpu --pretrained hardware
 
 ### GROMACS
 
-`--app gromacs` runs the same session for GROMACS (`ml/live_gromacs.py`). Each build uses the
-Clang CUDA setup of `gromacs/gromacs_gpu_bench-profile.py --cuda-compiler clang --no-profile`
-and the same `mdrun` arguments, 1 warmup + 3 measured runs, and `benchmark.json` format, so the
-session folders load as training data next to the campaign runs. Performance is ns/day.
+`--app gromacs` runs one warmup and three measured runs per build and reports simulated ns/day.
+Use `--device cpu` or `--device cuda` to choose the workload explicitly. The live commands auto-detect the device by default.
+
+| Device | Input | MD steps |
+| --- | --- | --- |
+| CPU | `water_0048.tpr` (48,000 atoms) | 2,000 |
+| CUDA | `water_0096.tpr` (96,000 atoms) | 50,000 |
 
 ```bash
-python -m ml.main active-sampling --app gromacs --steps 10 --pretrained hardware \
-  --workdir /data --data /data/gromacs/results
+python -m ml.main active-sampling --app gromacs --device cpu --steps 10 --workdir /data
+python -m ml.main active-sampling --app gromacs --device cuda --steps 10 --workdir /data
 ```
 
-There is one GROMACS benchmark, the same as in the GB10 and RTX 5060 Ti campaigns: CUDA builds
-(`GMX_GPU=CUDA`, GPU architecture of this machine), GPU-resident `mdrun`
-(`-nb gpu -pme gpu -bonded cpu -update gpu`), input `water_0096.tpr`, 50000 steps; the loader reads its
-`benchmark.json` (the CPU-only `benchmark-cpu.json` of the 5060 Ti is not used). It is defined in one block,
-"The benchmark", at the top of `ml/live_gromacs.py`; to switch to another benchmark, change that block and
-measure the history the same way. GROMACS live sampling therefore runs on `--device cuda` only.
+CPU builds run all tasks on the CPU. CUDA builds use Clang and offload nonbonded interactions,
+PME, and updates. The same workload selection applies to `evaluate --mode live`.
 
 Work folder (`--workdir`, default `$DATA_DIR` or `/data`); the paths can be overridden:
 
@@ -106,7 +105,7 @@ Work folder (`--workdir`, default `$DATA_DIR` or `/data`); the paths can be over
 | `gromacs/gromacs-src/` | `--source` | GROMACS source tree (the campaigns used 2026.4) |
 | `gromacs/fftw-3.3.10.tar.gz` | `--fftw` | FFTW tarball, built by GROMACS for `GMX_FFT_LIBRARY=fftw3` |
 | `gromacs/cccl-3.4.3/` | `--cccl` | CCCL headers used by Clang CUDA. The `CCCL_DIR` environment variable also sets the path |
-| `gromacs/inputs/water_0096.tpr` | `--tpr` | benchmark input, made once with `gromacs/prepare_input.sh`; must be the same input as in the history |
+| `gromacs/inputs/water_0048.tpr` or `gromacs/inputs/water_0096.tpr` | `--tpr` | input for the selected device. Generate it with `gromacs/prepare_input.sh <gmx> 0048 <output.tpr>` or use `0096` for CUDA |
 | `gromacs/flags.json` | — | flag catalog (read from `$DATA_DIR` if set) |
 | `gromacs/results/` | `--output` | session results (default) |
 
