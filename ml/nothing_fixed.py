@@ -5,10 +5,10 @@ from .transfer import CrossApplicationModel, platform_history
 
 
 def nothing_fixed_history(table, application, platform, *, pretrain_on=None):
-    """Hold out every run of the target application and every run on the target machine (any platform
-    with the target's CPU, e.g. the CPU-only runs of a "<CPU> + CUDA device" target)."""
-    return platform_history(table[table.application != application], platform, pretrain_on=pretrain_on,
-                            hold_out_machine=True)
+    """Hold out every run of the target application and every run on the target platform. The other platform
+    of the same machine stays (the CPU-only runs of a "<CPU> + CUDA device" target and vice versa), as in
+    approach 1."""
+    return platform_history(table[table.application != application], platform, pretrain_on=pretrain_on)
 
 
 class NothingFixedModel(CrossApplicationModel):

@@ -299,7 +299,7 @@ def coverage(apps=APPS, budget=25):
 def expected_targets(approach, app, budget=25, training_apps=None):
     """The target platforms simulate_approaches.py picks for (approach, app): more than `budget` builds and
     something to pretrain on (approach 1: another platform of the app; 2: a training application on the same
-    platform; 3: a training application on another machine)."""
+    platform; 3: a training application on another platform)."""
     pool = load_pool(app)
     sizes = pool.groupby("platform_name").size()
     candidates = sizes.index[sizes > budget]
@@ -307,10 +307,9 @@ def expected_targets(approach, app, budget=25, training_apps=None):
         return sorted(short(p) for p in candidates if (pool.platform_name != p).any())
     training_apps = training_apps or [a for a in ["llama.cpp", "gromacs", "milc"] if a != app]
     names = set().union(*(set(load_pool(a).platform_name) for a in training_apps))
-    machine = lambda p: p.split(" + ")[0]  # noqa: E731
     if approach == "fixed-hardware":
         return sorted(short(p) for p in candidates if p in names)
-    return sorted(short(p) for p in candidates if any(machine(n) != machine(p) for n in names))
+    return sorted(short(p) for p in candidates if names - {p})
 
 
 # ---------------------------------------------------------------------------------------------------------

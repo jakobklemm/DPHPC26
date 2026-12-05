@@ -23,23 +23,52 @@ def command_output(command):
         return None
 
 
+# macOS has no lscpu: arm64 features from sysctl hw.optional, as the measurement scripts read them
+# (<app>/filter_<app>_performance_flags.py DARWIN_FEATURES)
+DARWIN_FEATURES = {
+    "neon": ("fp", "asimd"), "arm.FEAT_FP16": ("fphp", "asimdhp"), "arm.FEAT_DotProd": ("asimddp",),
+    "arm.FEAT_I8MM": ("i8mm",), "arm.FEAT_BF16": ("bf16",), "arm.FEAT_FHM": ("asimdfhm",),
+    "arm.FEAT_RDM": ("asimdrdm",), "arm.FEAT_LSE": ("atomics",), "arm.FEAT_LRCPC": ("lrcpc",),
+    "arm.FEAT_CRC32": ("crc32",), "arm.FEAT_AES": ("aes",), "arm.FEAT_SHA256": ("sha2",),
+    "arm.FEAT_SHA3": ("sha3",), "arm.FEAT_SME": ("sme",), "arm.FEAT_SME2": ("sme2",),
+}
+
+
 def cpu_info():
-    cpu = {"Architecture": platform.machine(), "Model Name": platform.processor() or "unknown"}
-    output = command_output(["lscpu", "--json"])
-    if output is None:
-        return cpu
-
-    def fields(entries):
-        for entry in entries:
-            yield entry["field"].rstrip(":"), entry["data"]
-            yield from fields(entry.get("children", []))
-
-    values = dict(fields(json.loads(output)["lscpu"]))
-    cpu["Architecture"] = values.get("Architecture", cpu["Architecture"])
-    cpu["Model Name"] = values.get("Model name", cpu["Model Name"])
-    flags = values.get("Flags") or values.get("Features")
-    if flags:
-        cpu["Flags"] = flags.lower().split()
+    """CPU as the measurement scripts record it (cpu_info and cpu_model_name of
+    <app>/filter_<app>_performance_flags.py), so that a live machine gets the platform name and hardware
+    features of its own measurements: the architecture of platform.machine(), the model name from sysctl
+    (macOS) or the FIRST "Model name" of lscpu (machines with two core types such as the GB10 list one per
+    type), and the flags of every core type."""
+    cpu = {"Architecture": platform.machine().lower(), "Model Name": "unknown"}
+    if platform.system() == "Darwin":
+        cpu["Model Name"] = command_output(["sysctl", "-n", "machdep.cpu.brand_string"]) or "unknown"
+        if cpu["Architecture"] in {"x86_64", "amd64"}:
+            output = command_output(["sysctl", "-n", "machdep.cpu.features", "machdep.cpu.leaf7_features"]) or ""
+            aliases = {"sse3": "pni", "avx1_0": "avx"}
+            features = {aliases.get(flag, flag) for flag in output.lower().replace(".", "_").split()}
+        else:
+            features = set()
+            for line in (command_output(["sysctl", "hw.optional"]) or "").splitlines():
+                key, _, value = line.partition(":")
+                names = DARWIN_FEATURES.get(key.strip().removeprefix("hw.optional."))
+                if names and value.strip() == "1":
+                    features.update(names)
+    else:
+        output = command_output(["lscpu"])
+        if output is None:
+            return cpu
+        features, names = set(), []
+        for line in output.splitlines():
+            key, _, value = line.partition(":")
+            key = key.strip().lower()
+            if key == "model name":
+                names.append(value.strip())
+            elif key in {"flags", "features"}:
+                features.update(value.lower().split())
+        cpu["Model Name"] = names[0] if names else "unknown"
+    if features:
+        cpu["Flags"] = sorted(features)
     return cpu
 
 
@@ -79,6 +108,26 @@ def discover():
             return system
     system["Accelerators"] = {"Accelerators": {"nvidia": gpus}}
     return system
+
+
+def as_measured(system, device):
+    """The machine as a measurement script records it for `device` (llama/llama_gpu_bench-random.py and the
+    other <app>/*_bench-random.py): the CPU, clang as compiler, the GPU only for a CUDA run, as "CUDA device"
+    with its compute capability. A live session uses it for its platform name and hardware features, so a CPU
+    session on a GPU machine is the CPU platform and every session matches the measurements of its
+    platform. The full discovery stays under "Discovered"."""
+    measured = {"CPU Info": dict(system.get("CPU Info", {})),
+                "Compilers": {"c": {"clang": "installed"}, "cxx": {"clang++": "installed"}},
+                "GPU Backends": {} if device == "cpu" else {device.capitalize(): {"version": "enabled"}},
+                "Accelerators": {"Accelerators": {}}}
+    if device == "cuda":
+        gpus = (system.get("Accelerators", {}).get("Accelerators") or {}).get("nvidia") or []
+        if not gpus:
+            raise ValueError("CUDA session without a visible NVIDIA GPU (nvidia-smi)")
+        measured["Accelerators"]["Accelerators"]["nvidia"] = [
+            {"gpu": "CUDA device", "compute_cap": gpus[0]["compute_cap"]}]
+    measured["Discovered"] = system.get("Discovered", system)
+    return measured
 
 
 def main():

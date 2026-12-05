@@ -197,7 +197,7 @@ Results in the notebook: `TRAIN_ON = "application"` reads `evaluation/results/cr
 
 ### New application on new hardware (`--transfer nothing-fixed`)
 
-Train on other applications running on other machines. The model uses shared build flags,
+Train on other applications running on other platforms. The CPU-only and the CUDA runs of one machine are two platforms (as in approach 1), so a CUDA target keeps the CPU-only runs of its machine in the history. The model uses shared build flags,
 application properties, and hardware features. Choose the pretrained and local models with
 `--pretrained` and `--model`.
 

@@ -158,20 +158,11 @@ def application_history(table, application, platform, *, pretrain_on=None):
     return rows[rows.platform == platform]
 
 
-def machine(platform):
-    """The CPU of a platform name ("<CPU>" or "<CPU> + <GPU> device", ml.load.platform_name)."""
-    return platform.split(" + ")[0]
-
-
-def platform_history(table, platform, *, pretrain_on=None, hold_out_machine=False):
-    """Runs from platforms other than the target platform.
-
-    hold_out_machine: also leave out the other platforms of the same CPU (e.g. the CPU-only runs of a
-    "<CPU> + CUDA device" target), so that none of the history was measured on the target machine.
-    """
+def platform_history(table, platform, *, pretrain_on=None):
+    """Runs from platforms other than the target platform. The CPU-only and the CUDA runs of one machine
+    are two platforms ("<CPU>" and "<CPU> + CUDA device", ml.load.platform_name), so a target keeps the
+    other one in its history."""
     rows = table[table.platform != platform]
-    if hold_out_machine:
-        rows = rows[rows.platform.map(machine) != machine(platform)]
     if pretrain_on:
         return rows[rows.platform.map(lambda name: any(part in name for part in pretrain_on))]
     return rows

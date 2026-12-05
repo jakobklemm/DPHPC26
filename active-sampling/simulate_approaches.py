@@ -12,8 +12,8 @@ then the local model corrects it (UCB), and the per-round evaluation CSVs get th
   fixed-hardware     approach 2, new application: the OTHER applications measured on the SAME platform
                      (live: --transfer application, ml/transfer.py CrossApplicationModel)
   neither-fixed      approach 3, new application on new hardware: the OTHER applications on the OTHER
-                     machines; nothing of the target application and nothing measured on the target's CPU
-                     (also not the CPU-only runs of a "<CPU> + CUDA device" target)
+                     platforms; nothing of the target application and nothing measured on the target
+                     platform (the CPU-only and the CUDA runs of one machine are two platforms, as in approach 1)
                      (live: --transfer nothing-fixed, ml/nothing_fixed.py NothingFixedModel)
 
 What each approach is fitted on is decided in one place for live and every replay:
