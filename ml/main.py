@@ -218,7 +218,7 @@ def checked_history(transfer, table, history, app, platform, args):
     if others.empty:
         if transfer in CROSS_APPLICATION_TRANSFERS:
             raise ValueError(no_application_history(history, app, platform, args))
-        raise ValueError("requested historical model has no other platforms after workload filtering")
+        raise ValueError(f"requested historical model has no {app} runs on other platforms in --data")
     return others
 
 
@@ -247,9 +247,8 @@ def active_sampling(args, *, evaluation=False):
     use_history = args.pretrained not in (None, "none")
     # The table supplies the flag space and, for platform transfer, the pretrained model.
     if not args.space or (use_history and args.transfer == DEFAULT_TRANSFER):
-        workload = backend.workload_for_device(device) if app == MILC else None
         table = load_table(args.data, app, skip_invalid_json=True,
-                           prompt=args.prompt, generate=args.generate, exclude=args.exclude, workload=workload)
+                           prompt=args.prompt, generate=args.generate, exclude=args.exclude)
     history = None
     if use_history:
         if args.transfer in CROSS_APPLICATION_TRANSFERS:

@@ -308,7 +308,7 @@ python active-sampling/simulate_approaches.py --approach fixed-application --app
 
 A llama.cpp benchmark measures two phases: reading a prompt of N tokens (**pp**N, prompt processing) and generating N tokens (**tg**N, text generation). Tokens/s depends on these sizes, so runs with different sizes are not comparable.
 
-- **Default:** every data-loading command uses only llama.cpp **pp512/tg128** runs. This also applies to its live pretraining data. Live MILC selects historical runs for its device, lattice size and step count.
+- **Default:** every data-loading command uses only llama.cpp **pp512/tg128** runs. This also applies to its live pretraining data. Live MILC benchmarks the lattice size and step count of its device, but pretrains on the runs of all workloads (each normalized per platform and workload), as the simulation does.
 - **Live sampling** (`active-sampling`, `evaluate --mode live`) always uses pp512/tg128 and rejects other values, so the historical data matches what is benchmarked live.
 
 ```bash
