@@ -12,8 +12,9 @@
 # happens to be measured. WarpX is trained on llama.cpp, gromacs and MILC.
 #
 # Cold starts (pretrained none, 3 seeds of random start builds) do not depend on the approach: they run
-# with approach 1 only. Approaches 2 and 3: every pretrained model is fitted 3 times: fit 0 on all runs
-# (the live fit), fits 1 and 2 on 80 % of every application on every platform.
+# with approach 1 only. In every approach each pretrained model is fitted 3 times: fit 0 on all runs
+# (the live fit), fits 1 and 2 on 80 % of every training platform (approaches 2 and 3: of every application
+# on every platform). Session seed = fit; it also seeds the local model (random_state).
 #
 # JOBS=12 ./run.sh for more parallel sessions. Each run resumes if started again (same settings) and
 # writes its log next to its results folder.
@@ -41,13 +42,13 @@ others() {  # the training applications of a target: TRAINING_APPS without it
   for app in "${TRAINING_APPS[@]}"; do [ "$app" != "$1" ] && echo "$app"; done
 }
 
+FITS=(--historical-fits 3 --fit-fraction 0.8)
 for app in llama.cpp gromacs milc warpx; do
-  run fixed-application "$app"
+  run fixed-application "$app" "${FITS[@]}"
 done
 for approach in fixed-hardware neither-fixed; do
   for app in llama.cpp gromacs milc warpx; do
-    run "$approach" "$app" --pretrain-apps $(others "$app") \
-        --no-cold-starts --historical-fits 3 --fit-fraction 0.8
+    run "$approach" "$app" --pretrain-apps $(others "$app") --no-cold-starts "${FITS[@]}"
   done
 done
 echo "done ($(date '+%F %T'))"

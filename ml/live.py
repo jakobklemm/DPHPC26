@@ -1,10 +1,12 @@
 """Live active sampling on this machine (ml.main active-sampling), for any application.
 
 run_session measures the sampler's next build and independently verifies the
-model's recommendation. Sampling results can later load as training data.
+model's recommendation. Sessions are written to <workdir>/active-sampling/<app>, not to the
+results folder the history is read from: a session must not become training data of the next one.
+Its step folders are loadable runs; copy them to a results folder to train on them on purpose.
 
 Each application supplies a module with:
-    APPLICATION, UNIT, RESULTS      name, performance unit, results folder in the work folder
+    APPLICATION, UNIT, RESULTS      name, performance unit, folder name of the application
     prepare(work, device, **options) -> context   check the work folder once; context is passed to benchmark
     workload(context)               workload label of the session, as the loader writes it
     sampling_space(values, device, hardware)      flag space for this session
@@ -73,14 +75,16 @@ def run_session(app, model_type, system, table, *, pretrain, steps, initial, see
 
     # One results folder per session
     session = "active-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    output = Path(output or work / app.RESULTS / "results").expanduser().resolve() / session
+    output = Path(output or work / "active-sampling" / app.RESULTS).expanduser().resolve() / session
     output.mkdir(parents=True)
     build = work / "build" / session
     write_json(output / "session.json", {**(settings or {}), "application": application,
                                          "platform": platform, "device": device,
                                          "workload": app.workload(context), "space": values})
     settings = settings or {}
-    model = settings.get("model") or ("random" if model_type is None else model_type.__name__)
+    # model_type may be seeded (functools.partial, active_sampling.seeded)
+    model = settings.get("model") or ("random" if model_type is None
+                                      else getattr(model_type, "__name__", None) or model_type.func.__name__)
     source = settings.get("pretrained") or (type(pretrained).__name__ if pretrained else "none")
     print(f"== {application} on {platform} ({device}): {steps} steps, model {model}, "
           f"pretrained {source}\n   results: {output}", flush=True)

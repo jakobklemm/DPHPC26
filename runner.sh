@@ -25,6 +25,7 @@ Mount one persistent folder at /data (override with DATA_DIR), containing:
   llama.cpp/         Pinned source checkout
   gguf/             Downloaded inference weights
   llama/results/    Collected or supplied training data (folders and/or ZIPs)
+  active-sampling/llama/  Live active-sampling sessions (kept apart from the training data)
   models/           Trained ML .joblib files
   build/            Collection and live sampling build directories
   system.json       Container-visible hardware and toolchain snapshot for ML commands

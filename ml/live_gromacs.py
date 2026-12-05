@@ -34,7 +34,7 @@ from .live_clang import MANAGED_COMPILER_OPTIONS, cuda_configure_args, cuda_tool
 from .validation import CLANG_CUDA_FLAGS, compiler_flags
 
 
-RESULTS = "gromacs"   # results folder: <workdir>/gromacs/results
+RESULTS = "gromacs"   # folder name: sessions go to <workdir>/active-sampling/gromacs
 
 # --- The benchmark --------------------------------------------------------------
 BENCHMARKS = {"cpu": ("water_0048.tpr", 2000), "cuda": ("water_0096.tpr", 50000)}

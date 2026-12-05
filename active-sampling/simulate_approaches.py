@@ -107,8 +107,10 @@ def fit_prior(approach, source_name, training, pool, fit, fraction, application,
 
 
 def run_case(local, pool, source, source_name, steps, initial, seed):
-    """One replayed session; best@n of the start builds is left out (they are not chosen by the model)."""
-    result = replay_session(local, pool, steps, initial, seed, source, evaluation=True)
+    """One replayed session; best@n of the start builds is left out (they are not chosen by the model).
+    The local model gets random_state=seed, as live (--seed): seed 0 is the models' default, and the seeds of a
+    stochastic local model (small-mlp, forests, ...) are real repeats instead of the same fit every time."""
+    result = replay_session(local, pool, steps, initial, seed, source, evaluation=True, random_state=seed)
     for step in range(1, initial + 1):
         del result[f'best@{step}']
     # Only llama.cpp records a workload (pp/tg phases); the other applications have a fixed one.
@@ -214,7 +216,8 @@ def main():
     parser.add_argument('--no-cold-starts', action='store_true',
                         help='run only the pretrained sessions: cold starts (pretrained none) do not depend '
                              'on the approach, so one run of them (e.g. with fixed-application) serves all')
-    parser.add_argument('--seeds', type=int, default=3, help='cold-start sessions per local model (default: 3)')
+    parser.add_argument('--seeds', type=int, default=3, help='cold-start sessions per local model (default: 3); seed s = start builds and random_state of '
+                             'the local model')
     parser.add_argument('--historical-fits', type=int, default=1, metavar='N',
                         help='fits of every pretrained model per target (default 1, the live fit); '
                              'fit i uses seed i and its sessions are written with seed i')
@@ -287,8 +290,8 @@ def main():
         parser.error('no target: every pool has at most --steps builds or no history')
 
     # A sidecar prevents resuming an output with different data or settings
-    # simulation_schema 2: fit 0 always on all runs
-    metadata = {'simulation_schema': 2, 'approach': args.approach, 'application': args.app,
+    # simulation_schema 2: fit 0 always on all runs; 3: the local model is seeded with the session seed
+    metadata = {'simulation_schema': 3, 'approach': args.approach, 'application': args.app,
                 'budget': args.steps, 'initial': args.initial, 'prompt': args.prompt, 'generate': args.generate,
                 'historical_fits': args.historical_fits, 'fit_fraction': args.fit_fraction,
                 'excluded_platforms': sorted(args.exclude_platform),

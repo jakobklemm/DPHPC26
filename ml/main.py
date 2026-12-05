@@ -29,7 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .active_sampling import DEFAULT_INITIAL
+from .active_sampling import DEFAULT_INITIAL, seeded
 from .evaluate import leave_one_platform_out
 from .evaluation_trace import validate_budget
 from .load_gromacs import APPLICATION as GROMACS
@@ -260,7 +260,8 @@ def active_sampling(args, *, evaluation=False):
     values = json.loads(Path(args.space).read_text()) if args.space else None
     if table is None and not isinstance(values, dict):
         raise ValueError("--space must contain a JSON mapping of flags to allowed values")
-    run_session(backend, None if args.model == "random" else MODEL_TYPES[args.model], system, table,
+    # The local model is seeded like the session (random_state=seed; seed 0 = the default), as in the simulation
+    run_session(backend, None if args.model == "random" else seeded(args.model, args.seed), system, table,
                 pretrain=lambda platform: pretrain(table, app, platform, args, history),
                 steps=args.steps, initial=args.initial, seed=args.seed, device=device,
                 workdir=args.workdir, output=args.output, evaluation=evaluation,
@@ -321,7 +322,8 @@ def main():
     p.add_argument("--space", help="live flag-space JSON")
     p.add_argument("--pretrain-on", nargs="+")
     p.add_argument("--random-trials", type=int, default=1000, help="random selections per held-out platform (default: 1000)")
-    p.add_argument("--seed", type=int, default=0, help="random evaluation seed (default: 0)")
+    p.add_argument("--seed", type=int, default=0,
+                   help="random evaluation seed; live: start builds, candidate search and the local model (default: 0)")
     p.add_argument("--app", choices=sorted(APPS), help="default: all discovered applications")
     p.add_argument("--data", nargs="+", help="local folders/ZIPs; defaults to application results folders")
     p.set_defaults(func=evaluate)
@@ -339,13 +341,14 @@ def main():
                         "(--transfer application: instead of this machine's exact name)")
     p.add_argument("--initial", type=int, default=DEFAULT_INITIAL,
                    help="start builds before the local model: random, or --pretrained top picks (default: 2, minimum 2)")
-    p.add_argument("--seed", type=int, default=SEARCH_SEED, help="seed for start builds and candidate search")
+    p.add_argument("--seed", type=int, default=SEARCH_SEED,
+                   help="seed for start builds, candidate search and the local model (random_state)")
     p.add_argument("--device", choices=("cpu", "cuda"), default=os.environ.get("ACTIVE_SAMPLING_DEVICE"),
                    help="benchmark backend (default: auto-detect)")
     p.add_argument("--system", help="system.json of this machine (default: detect now)")
     p.add_argument("--workdir", default=os.environ.get("DATA_DIR", "/data"),
                    help="work folder containing the application sources and build/ (default: $DATA_DIR or /data)")
-    p.add_argument("--output", help="results folder for the session (default: <workdir>/<app>/results)")
+    p.add_argument("--output", help="parent folder of the session (default: <workdir>/active-sampling/<app>; not the results folder of --data, so that a session does not become training data of the next one)")
     p.add_argument("--space", help="JSON mapping flags to allowed values; default: values in --data")
     p.add_argument("--data", nargs="+", help="local folders/ZIPs; defaults to application results folders")
     p.set_defaults(func=active_sampling)

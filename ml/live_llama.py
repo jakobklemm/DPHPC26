@@ -27,7 +27,7 @@ from .validation import CLANG_CUDA_FLAGS, compiler_flags
 
 
 GGUF_NAME = "qwen2.5-3b-instruct-q4_k_m.gguf"
-RESULTS = "llama"   # results folder: <workdir>/llama/results
+RESULTS = "llama"   # folder name: sessions go to <workdir>/active-sampling/llama
 WORKLOAD = json.dumps([[0, 128], [512, 0]])  # pp512/tg128, as the loader writes it
 
 

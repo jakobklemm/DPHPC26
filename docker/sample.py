@@ -117,7 +117,7 @@ def run(argv):
 
     values = json.loads((SAMPLER_DIR / cfg["space_file"]).read_text())
     pretrained = BaseModel.load(SAMPLER_DIR / cfg["pretrained_file"]) if cfg["pretrained_file"] else None
-    model_type = None if cfg["model"] == "random" else MODEL_TYPES[cfg["model"]]
+    model_type = None if cfg["model"] == "random" else seeded(cfg["model"], args.seed)   # as ml.main active-sampling
 
     reset_warning_log()
     run_session(

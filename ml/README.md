@@ -107,7 +107,7 @@ Work folder (`--workdir`, default `$DATA_DIR` or `/data`); the paths can be over
 | `gromacs/cccl-3.4.3/` | `--cccl` | CCCL headers used by Clang CUDA. The `CCCL_DIR` environment variable also sets the path |
 | `gromacs/inputs/water_0048.tpr` or `gromacs/inputs/water_0096.tpr` | `--tpr` | input for the selected device. Generate it with `gromacs/prepare_input.sh <gmx> 0048 <output.tpr>` or use `0096` for CUDA |
 | `gromacs/flags.json` | — | flag catalog (read from `$DATA_DIR` if set) |
-| `gromacs/results/` | `--output` | session results (default) |
+| `active-sampling/gromacs/` | `--output` | session results (default; kept apart from the training data in `gromacs/results/`) |
 
 - For GROMACS, `--threads` sets both the OpenMP thread count and the build job count. It defaults to all available cores.
 - The Clang CUDA toolchain also needs `libomp.so`, which must be discoverable by `clang++`.
@@ -136,7 +136,7 @@ Paths below are relative to `--workdir`.
   `warpx/amrex`, and `warpx/picsar`. Install vir-simd and apply the WarpX patch.
   [Source and dependency setup](../warpx/Dockerfile.cpu) · [WarpX patch](../warpx/patch_warpx.py)
 
-The same setup works with `evaluate --mode live`. Results go to `<workdir>/<app>/results/active-*/` by default.
+The same setup works with `evaluate --mode live`. Results go to `<workdir>/active-sampling/<app>/active-*/` by default, not to the results folder the history is read from: a session would otherwise be training data of the next session on that machine.
 
 ### Transfer across applications (`--transfer application`)
 
