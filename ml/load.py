@@ -253,12 +253,11 @@ def hardware_features(system):
         "sycl": backend_available("SYCL"),
     }
 
-# extract human readable machine name, only used for printing
+# The platform of a run or live machine: "<CPU>" or "<CPU> + <GPU>". The transfer approaches select their
+# history by it (ml/transfer.py), so a live machine must get the name of its own measurements.
 def platform_name(system):
     cpu = system.get("CPU Info", {}).get("Model Name", "unknown CPU")
-    gpus = [g["gpu"] for g in _accelerators(system).get("nvidia", [])]
-    # Non-NVIDIA GPUs have no accelerator entry: a Vulkan backend still makes it its own platform,
-    # like CPU-only vs. CUDA runs on the same CPU (e.g. Ryzen 5800X CPU-only vs. RX 6600 XT Vulkan).
+    gpus = ["CUDA device" for _ in _accelerators(system).get("nvidia", [])]
     if not gpus and "Vulkan" in (system.get("GPU Backends") or {}):
         gpus = ["Vulkan device"]
     return " + ".join([cpu] + gpus)

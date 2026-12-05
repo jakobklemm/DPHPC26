@@ -142,7 +142,12 @@ The same setup works with `evaluate --mode live`. Results go to `<workdir>/<app>
 
 Approach 2 keeps the machine fixed and tunes a new application. The pretrained model (`--pretrained`) fits on **other applications measured on this machine**. For example, it can learn from llama.cpp, GROMACS and MILC and then guide active sampling of WarpX on the same GPU. Live sampling uses the target application's existing benchmark records only for their flag values. See [transfer.py](transfer.py).
 
-For a prepared sampler that runs on Jakob’s GTX 1660 Ti, see the [fixed-hardware live setup](fixed_hardware/README.md).
+Live, e.g. MILC on Jakob's Threadripper 1950X + GTX 1660 Ti, trained on the other applications measured there. `--pretrain-apps` as in the simulation (`active-sampling/simulations/run.sh`: llama.cpp, GROMACS and MILC without the target, never WarpX), otherwise every other application is used:
+
+```bash
+.venv/bin/python -m ml.main evaluate --mode live --app milc --transfer application --pretrain-apps llama.cpp gromacs \
+    --pretrained hardware --model gaussian-process --workdir "$HOME/dphpc-data"
+```
 
 - **What transfers:** what means the same in every application.
   - The compiler flags: the catalog group `compiler` of each `flags.json` (`-O`, `-march`, `-fvectorize`, …) and the clang GPU flags (`cuda:<group>`).
@@ -168,7 +173,7 @@ For a prepared sampler that runs on Jakob’s GTX 1660 Ti, see the [fixed-hardwa
   - Small replay (2026-12-03, 20 targets, 3 seeds × 3 fits): the concepts raise the pretrained models' rank correlation with the target's builds from 0.33 to 0.40 on average (all models and applications) and the quality of the first pick, for example WarpX 70 → 82 % of the best build. AUC is unchanged on average, with the clearest gain on MILC (best pair 89 → 94).
 - **Application context:** the application properties `properties/GPT_6.2_Medium/<app>.json` (memory access pattern, synchronization, …; `--app-properties` for another folder) become context columns next to the hardware features. Models with hardware inputs (`hardware`, `gaussian-process`, …) learn flag effects per property; the `no-hardware-*` models ignore the context and learn the average flag effect over the applications.
 - **Scale:** performance relative to the best build of each application on the machine, so all applications count alike.
-- **Which machine:** the history must contain other applications on a platform with the same name as this machine (`platform_name` of `system.json`). If the name differs, choose the machines with `--pretrain-on WORD…`; the error message lists the platforms that have other applications.
+- **Which machine:** the history must contain other applications on a platform with the same name as this machine (`platform_name` of `system.json`). Every NVIDIA GPU is named `CUDA device` there, in the measurements and live (live discovery records the GPU model, e.g. `NVIDIA GeForce GTX 1660 Ti`, but the name ignores it), so a live machine matches its own measurements; with `--transfer platform` the same rule keeps them out of the history. If the name still differs, choose the machines with `--pretrain-on WORD…`; the error message lists the platforms that have other applications.
 - **Options** (`active-sampling`, `evaluate --mode live`; `active-sampling/simulate_approaches.py --approach fixed-hardware` instead of `--transfer application`): `--transfer application`, `--pretrain-data` (result folders of the other applications; default: their results folders), `--pretrain-apps` (only these applications), `--app-properties`. The simulation skips targets without another application on their platform.
 - **Output:** the evaluation CSVs get the columns `transfer` (`application`) and `trained_on` (e.g. `llama.cpp+milc`); `session.json` records the options.
 - **Live targets:** llama.cpp, GROMACS, MILC and WarpX.
