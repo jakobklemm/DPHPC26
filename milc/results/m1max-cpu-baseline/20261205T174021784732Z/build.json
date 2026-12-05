@@ -1,0 +1,52 @@
+{
+  "run_timestamp_utc": "2026-12-05T17:40:21.784732+00:00",
+  "run_id": "20261205T174021784732Z",
+  "device": "cpu",
+  "source_git": {
+    "milc": "551dc47950876bda2ff784dde86eff0d861b6997"
+  },
+  "build_system": "makefile (MILC creators' default build, not the CMake campaign harness)",
+  "documented_default": {
+    "how": "cd ks_imp_rhmc && cp ../Makefile . && make su3_rhmd_hisq, every Makefile variable at its default",
+    "makefile_defaults": "COMPILER ?= gnu, MY_CC ?= gcc (Apple clang on macOS), OPT ?= -O3 -g, MPP ?= false, PRECISION ?= 2, OMP ?= (off), KSCGMULTI ?= -DKS_MULTICG=HYBRID, INLINEOPT = -DC_GLOBAL_INLINE, no ARCH"
+  },
+  "cmake": {
+    "WANTQUDA": "OFF",
+    "PRECISION": "2",
+    "OMP": "OFF",
+    "KS_MULTICG": "HYBRID",
+    "INLINE_C": "OFF",
+    "INLINE_C_GLOBAL": "ON",
+    "INLINE_SSE": "OFF",
+    "INLINE_SSE_GLOBAL": "OFF"
+  },
+  "compiler_flags": [
+    "-O3",
+    "-g"
+  ],
+  "stages": {
+    "benchmark": "completed"
+  },
+  "script_sha256": "294cfd10c554b577e2c5ff04de2b8f5d36c3cdd3d2930d6b520f9eee81beacc8",
+  "build_command": [
+    "make",
+    "su3_rhmd_hisq"
+  ],
+  "build_directory": "ks_imp_rhmc",
+  "build_time_seconds": 14.701,
+  "sample_compile_command": "gcc -c -O3 -g -std=c99  -Wall -Wno-unused-variable -Wno-unused-but-set-variable -DGAUSS_SMEAR_KS_TWOLINK -DSINGLE -DNERSC_TIME -DCGTIME -DFFTIME -DFLTIME -DGFTIME -DREMAP -DPRTIME -DIOTIME -DWMTIME  -DCG_OK -DREMAP_STDIO_APPEND     -DDBLSTORE_FN -DFEWSUMS -DD_FN_GATHER13  -DKS_MULTICG=HYBRID    -DKS_MULTIFF=FNMAT         -DMILC_CODE_VERSION=\\\"\"\"\\\" -DC_GLOBAL_INLINE  -DMILC_PRECISION=2     -D_FILE_OFFSET_BITS=64 -D_LARGEFILE64_SOURCE       -I.  -DMAX_MIXED   -DFN -DINT_ALG=INT_3G1F -DHISQ_REUNIT_ALLOW_SVD -DHISQ_REUNIT_SVD_REL_ERROR=1e-8 -DHISQ_REUNIT_SVD_ABS_ERROR=1e-8 -DHISQ_FF_MULTI_WRAPPER -DHISQ_FORCE_FILTER=5.0e-5           control.c",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+  "binary": {
+    "name": "su3_rhmd_hisq",
+    "size_bytes": 546048,
+    "code_sha256": "556b637116c633f5897e319a2dae5ffadf122427b51d68fc6adee470687d4637",
+    "hashed_objects": 192
+  },
+  "benchmark_command": [
+    "/Users/theotimelemagnan/Downloads/HPC/milc-mac/build-makefile/ks_imp_rhmc/su3_rhmd_hisq",
+    "bench.in"
+  ],
+  "threads": 1,
+  "benchmark_wall_seconds": 54.064,
+  "status": "completed"
+}
