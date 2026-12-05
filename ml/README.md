@@ -140,7 +140,9 @@ The same setup works with `evaluate --mode live`. Results go to `<workdir>/<app>
 
 ### Transfer across applications (`--transfer application`)
 
-Approach 1: the machine is fixed, the application is new. The pretrained model (`--pretrained`) is fitted on the **other applications measured on this machine** instead of the same application on other machines, e.g. on llama.cpp, GROMACS and MILC of one GPU machine, and then corrects active sampling of WarpX there. The target application's own measurements are not used for pretraining (live: only for its flag space, as before). Code: `ml/transfer.py`.
+Approach 2 keeps the machine fixed and tunes a new application. The pretrained model (`--pretrained`) fits on **other applications measured on this machine**. For example, it can learn from llama.cpp, GROMACS and MILC and then guide active sampling of WarpX on the same GPU. Live sampling uses the target application's existing benchmark records only for their flag values. See [transfer.py](transfer.py).
+
+For a prepared sampler that runs on Jakob’s GTX 1660 Ti, see the [fixed-hardware live setup](fixed_hardware/README.md).
 
 - **What transfers:** what means the same in every application.
   - The compiler flags: the catalog group `compiler` of each `flags.json` (`-O`, `-march`, `-fvectorize`, …) and the clang GPU flags (`cuda:<group>`).
