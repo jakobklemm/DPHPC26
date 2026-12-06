@@ -185,7 +185,7 @@ SBATCH_CMD=(
     --gpus="${DEVICE}:1"
     --time="$TIME_LIMIT"
     --job-name="active-sampling-${DEVICE}-${PRETRAINED}-${MODEL}"
-    --output="$LOG_DIR/active-sampling-${DEVICE}-${PRETRAINED}-${MODEL}-%j.out"
+    --output="$LOG_DIR/active-sampling-%j.out"
     --export="ALL,REPO_DIR=$REPO_DIR,STEPS=$STEPS,INITIAL=$INITIAL,SEED=$SEED,PRETRAINED=$PRETRAINED,MODEL=$MODEL,OUTPUT_DIR=$OUTPUT_DIR,WEIGHTS_DIR=$WEIGHTS_DIR,GGUF_PATH=$GGUF_PATH"
     "$REPO_DIR/active-sampling/student-cluster/active_sampling.sbatch"
     "$DEVICE"

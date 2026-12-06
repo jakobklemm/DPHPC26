@@ -59,7 +59,7 @@ All three arguments (`--device`, `--pretrained`, `--model`) are required with no
 
 Monitor and inspect outputs:
 - Queue status: `squeue -u $USER`
-- Live log: `tail -f /scratch/users/$USER/active-sampling/logs/active-sampling-<device>-<pretrained>-<model>-<jobid>.out`
+- Live log: `tail -f /scratch/users/$USER/active-sampling/logs/active-sampling-<jobid>.out`
 - Results: `/scratch/users/$USER/active-sampling/results/<device>/<pretrained>__<model>/active-*/` (plus `gp-warnings-<jobid>.log`)
 
 ## Notes & Pitfalls
