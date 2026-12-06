@@ -478,12 +478,13 @@ def figure_near_best(pool, spread, app, zoom=90):
 # ---------------------------------------------------------------------------------------------------------
 # Sessions and ranking of one (approach, application)
 def evaluate(approach, app, *, results=None, cold_results=None, budget=25, mode=None, top_n=10,
-             one_per_historical=False, default_build=None, data=None, verbose=True):
+             one_per_historical=False, default_build=None, data=None, verbose=True, exclude_simulated_targets=()):
     """Load the sessions of one approach and application and rank every historical → local pair by AUC.
 
     results: run folders / ZIPs (default results_paths). cold_results: for approaches 2 and 3, where the cold
     starts are (default: the fixed-application run of the app); they do not depend on the approach, so the
-    simulation runs them only once. Returns a namespace with every table the figures use.
+    simulation runs them only once. exclude_simulated_targets lists target platform names to omit from replay
+    results. Returns a namespace with every table the figures use.
     """
     log = print if verbose else (lambda *a, **k: None)
     results = results if results is not None else results_paths(approach, app)
@@ -514,6 +515,10 @@ def evaluate(approach, app, *, results=None, cold_results=None, budget=25, mode=
     timings["live"] = timings.groupby(KEY).pool_best_performance.transform(lambda s: s.isna().all())
     if mode is not None:
         timings = timings[timings.live == (mode == "live")]
+    excluded_platforms = {short(same_name_as_measured(p)) for p in exclude_simulated_targets}
+    timings = timings[timings.live | ~timings.platform.isin(excluded_platforms)]
+    if timings.empty:
+        raise FileNotFoundError(f"no {approach} sessions of {app} match the evaluation filters")
     timings = timings.sort_values(KEY + ["step"]).reset_index(drop=True)
     timings["model_seconds"] = timings[["next_sample_seconds", "refit_seconds", "prediction_seconds"]].fillna(0).sum(axis=1)
 
@@ -578,7 +583,8 @@ def evaluate(approach, app, *, results=None, cold_results=None, budget=25, mode=
                         ON_PLATFORMS=f"{len(PLATFORMS)} platform" + ("s" if len(PLATFORMS) != 1 else ""))
     E.trained_on = (sessions[sessions.historical != COLD].groupby("platform").trained_on.first()
                     .reindex(PLATFORMS))
-    E.expected = expected_targets(approach, app, budget) if not sessions.live.all() else PLATFORMS
+    E.expected = ([p for p in expected_targets(approach, app, budget) if p not in excluded_platforms]
+                  if not sessions.live.all() else PLATFORMS)
     E.missing = [p for p in E.expected if p not in PLATFORMS]
     if E.missing and not sessions.live.all():
         log(f"{APP_NAME[app]}: {len(E.missing)} of {len(E.expected)} targets have no sessions yet: {', '.join(E.missing)}")
@@ -1076,21 +1082,126 @@ def cross_table(C):
         lambda row: ["font-weight: bold" if row.name in C.TOP else ""] * len(row), axis=1))
 
 
+def cross_auc_breakdowns(C, draws=2000, seed=0):
+    """Recompute cross-application rankings by model, with one platform omitted, and on a normalized scale."""
+    by_app = {}
+    for app, E in C.evals.items():
+        keys = [*PAIR, "platform"]
+        fit0 = E.sessions[(E.sessions.seed == 0) & (E.sessions.historical != COLD)]
+        cells = E.cell.loc[E.cell.index.droplevel("platform").isin(C.table.index), ["auc"]].copy()
+        cells["fit0"] = fit0.groupby(keys).auc.mean()
+        cells["seconds"] = E.sessions.groupby(keys).model_seconds.mean()
+        cells["random"] = cells.index.get_level_values("platform").map(E.random_auc)
+        by_app[app] = cells.reset_index().assign(application=app)
+    cells = pd.concat(by_app.values(), ignore_index=True)
+
+    # Choose a single platform for the whole table so every pair is compared on the same retained targets.
+    median = cells.groupby(["application", *PAIR]).auc.transform("median")
+    deviation = (cells.auc - median).abs().groupby(cells.platform).median()
+    platforms = cells.groupby("application").platform.unique()
+    protected = [values[0] for values in platforms if len(values) == 1]
+    deviation = deviation.drop(index=protected, errors="ignore")
+    omitted = deviation.idxmax() if not deviation.empty else None
+    retained_cells = cells[cells.platform != omitted]
+
+    return SimpleNamespace(
+        pretraining=_cross_auc_summary(cells, C.apps, ["historical"], draws, seed),
+        sampling=_cross_auc_summary(cells, C.apps, ["local"], draws, seed),
+        without_platform=_cross_auc_summary(retained_cells, C.apps, PAIR, draws, seed),
+        normalized=_cross_auc_summary(cells, C.apps, PAIR, draws, seed, normalized=True),
+        pretraining_without_platform=_cross_auc_summary(retained_cells, C.apps, ["historical"], draws, seed),
+        omitted_platform=omitted,
+    )
+
+
+def _cross_auc_summary(cells, apps, groups, draws, seed, *, normalized=False):
+    """Average counterpart models within target, targets within app, and then apps with equal weight."""
+    targets = cells.groupby([*groups, "application", "platform"])[["auc", "fit0", "seconds", "random"]].mean()
+    if normalized:
+        # Random already reaches the ceiling on these targets, so there is no improvement to normalize by.
+        targets = targets[targets.random < 100 - 1e-9]
+    targets["delta"] = targets.auc - targets.random
+    targets["score"] = targets.delta / (100 - targets.random) if normalized else targets.auc
+    targets["above random"] = targets.delta.gt(0)
+    if targets.empty:
+        return pd.DataFrame()
+
+    by_app = targets.groupby([*groups, "application"]).mean()
+    scores = by_app.score.unstack("application").reindex(columns=apps).dropna()
+    if scores.empty:
+        return pd.DataFrame()
+    rows = scores.index
+    ranks = scores.rank(ascending=False, method="min").astype(int)
+    raw_auc = by_app.auc.unstack("application").loc[rows]
+    deltas = by_app.delta.unstack("application").loc[rows]
+    fit0 = by_app.fit0.unstack("application").loc[rows]
+    seconds = by_app.seconds.unstack("application").loc[rows]
+    grouped = targets.groupby(level=groups)
+
+    rng = np.random.default_rng(seed)
+    bootstrap = np.zeros((draws, len(rows)))
+    for app in apps:
+        grid = targets.xs(app, level="application").score.unstack("platform").reindex(rows).to_numpy()
+        bootstrap += _bootstrap_platform_means(grid, draws, rng)
+    low, high = np.nanpercentile(bootstrap / len(apps), [2.5, 97.5], axis=0)
+
+    metric = "average normalized AUC" if normalized else "average AUC"
+    table = pd.DataFrame({
+        metric: scores.mean(axis=1), "95% CI low": low, "95% CI high": high,
+        "target min": grouped.score.min().loc[rows], "target max": grouped.score.max().loc[rows],
+        "average Δ vs random": deltas.mean(axis=1), "average rank": ranks.mean(axis=1),
+        "AUC fit 0": fit0.mean(axis=1, skipna=False), "worst app Δ": deltas.min(axis=1),
+        "targets": grouped.size().loc[rows], "targets > random": grouped["above random"].sum().loc[rows],
+        "model s / session": seconds.mean(axis=1),
+    }, index=rows)
+    if normalized:
+        table.insert(5, "average AUC", raw_auc.mean(axis=1))
+        table = table.join(scores.rename(columns=lambda app: f"normalized AUC {APP_NAME[app]}"))
+    table = table.join(raw_auc.rename(columns=lambda app: f"AUC {APP_NAME[app]}"))
+    table = table.join(ranks.rename(columns=lambda app: f"rank {APP_NAME[app]}"))
+    table = table.sort_values(metric, ascending=False, kind="stable")
+    table.insert(0, "rank", np.arange(1, len(table) + 1))
+    return table
+
+
+def cross_auc_summary_table(table, top_n=10, one_per_historical=False):
+    if table.empty:
+        return Markdown("No rows have usable scores on every application.")
+    candidates = table
+    if isinstance(table.index, pd.MultiIndex):
+        candidates = table.drop(index=[RANDOM_PAIR], errors="ignore")
+        if one_per_historical:
+            candidates = candidates.groupby(level="historical", sort=False).head(1)
+    top = set(candidates.head(top_n).index)
+    integers = ["rank", "targets", "targets > random", *(col for col in table if col.startswith("rank "))]
+    style = table.style.format(precision=2, na_rep="–").format("{:.0f}", subset=integers)
+    if "average normalized AUC" in table:
+        normalized = ["average normalized AUC", "95% CI low", "95% CI high", "target min", "target max",
+                      *(col for col in table if col.startswith("normalized AUC "))]
+        style = style.format("{:.3f}", subset=normalized)
+    return scrollable(style.apply(lambda row: ["font-weight: bold" if row.name in top else ""] * len(row), axis=1))
+
+
+def _bootstrap_platform_means(grid, draws, rng):
+    platforms = grid.shape[-1]
+    samples = rng.integers(0, platforms, size=(draws, platforms))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        return np.stack([np.nanmean(grid[..., sample], axis=-1) for sample in samples])
+
+
 def cross_bootstrap(C, draws=2000, seed=0):
     """Resample the targets within every application (2000×) and average the per-application AUC: the
     uncertainty that comes from which platforms happen to be targets."""
     rng = np.random.default_rng(seed)
     pairs = C.table.index
-    total_auc, total_delta = 0, 0
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)
-        for E in C.evals.values():
-            auc = E.cell.auc.unstack("platform").reindex(index=pairs, columns=E.PLATFORMS).to_numpy()
-            delta = E.cell.delta.unstack("platform").reindex(index=pairs, columns=E.PLATFORMS).to_numpy()
-            d = rng.integers(0, auc.shape[1], size=(draws, auc.shape[1]))
-            total_auc = total_auc + np.stack([np.nanmean(auc[:, x], axis=1) for x in d])
-            total_delta = total_delta + np.stack([np.nanmean(delta[:, x], axis=1) for x in d])
-    return total_auc / len(C.evals), total_delta / len(C.evals)
+    total = 0
+    for E in C.evals.values():
+        grids = [E.cell[col].unstack("platform").reindex(index=pairs, columns=E.PLATFORMS).to_numpy()
+                 for col in ("auc", "delta")]
+        total = total + _bootstrap_platform_means(np.stack(grids), draws, rng)
+    auc, delta = (total / len(C.evals)).transpose(1, 0, 2)
+    return auc, delta
 
 
 def figure_cross_ranking(C, shown=None):
