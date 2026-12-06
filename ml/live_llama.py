@@ -31,15 +31,21 @@ RESULTS = "llama"   # folder name: sessions go to <workdir>/active-sampling/llam
 WORKLOAD = json.dumps([[0, 128], [512, 0]])  # pp512/tg128, as the loader writes it
 
 
-def prepare(work, device, *, source=None):
+def prepare(work, device, *, source=None, threads=None):
     if source is None and device == "cuda":
         source = os.environ.get("LLAMA_CLANG_SRC")
+    if threads is None and (env_threads := os.environ.get("LLAMA_THREADS")):
+        threads = int(env_threads)
+    if threads is not None and threads <= 0:
+        raise ValueError("threads must be positive")
     source = Path(source or work / "llama.cpp").expanduser().resolve()
     model = work / "gguf" / GGUF_NAME
     if not (source / "CMakeLists.txt").is_file() or not model.is_file():
         raise ValueError(f"llama.cpp source at {source} or model at {model} missing; "
                          "run container setup or pass --workdir and --source")
     context = {"source": source, "model": model}
+    if threads is not None:
+        context["threads"] = threads
     if device == "cuda":
         cmake = source / "ggml" / "src" / "ggml-cuda" / "CMakeLists.txt"
         if not cmake.is_file() or 'CMAKE_CUDA_COMPILER_ID STREQUAL "Clang"' not in cmake.read_text():
@@ -112,6 +118,8 @@ def commands(config, context, build, device="cuda"):
     benchmark = [str(build / "bin" / "llama-bench"), "-m", str(context["model"]),
                  "-ngl", "99" if device == "cuda" else "0",
                  "-p", "512", "-n", "128", "-r", "3", "-o", "json"]
+    if context.get("threads") is not None:
+        benchmark.extend(["-t", str(context["threads"])])
     return configure, compile_command, benchmark, cmake, flags, cuda_flags
 
 

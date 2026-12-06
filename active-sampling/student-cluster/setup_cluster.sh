@@ -1,0 +1,247 @@
+#!/usr/bin/env bash
+# One-time setup on the ETH student cluster login node (uses 0 GPU hours).
+# Creates prebuilt Python virtual environments under /scratch/users/$USER/active-sampling/
+# so Slurm jobs never install external dependencies at runtime.
+set -euo pipefail
+
+BASE_DIR="/scratch/users/$USER/active-sampling"
+TARGET_ARCH="all"
+VERSIONS_FROM=""
+WITH_CATBOOST=false
+PYTHON_BIN="${PYTHON_BIN:-/usr/bin/python3.12}"
+
+usage() {
+    cat <<'EOF'
+Usage: setup_cluster.sh [options]
+
+Options:
+  --base-dir DIR           Base directory on scratch (default: /scratch/users/$USER/active-sampling)
+  --arch x86_64|aarch64|all
+                           Target venv architectures to prepare (default: all)
+  --versions-from FILE.tar.gz
+                           Read versions from a weights archive config.json and pin exact
+                           numpy, pandas, scikit-learn, and joblib versions.
+  --with-catboost          Also install catboost (not needed for default gaussian-process/hardware)
+  -h, --help               Show this help
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --base-dir)
+            BASE_DIR=${2:?--base-dir requires a path}
+            shift 2
+            ;;
+        --arch)
+            TARGET_ARCH=${2:?--arch requires x86_64|aarch64|all}
+            shift 2
+            ;;
+        --versions-from)
+            VERSIONS_FROM=${2:?--versions-from requires a .tar.gz path}
+            shift 2
+            ;;
+        --with-catboost)
+            WITH_CATBOOST=true
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "setup_cluster.sh: unknown option: $1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+done
+
+case "$TARGET_ARCH" in
+    x86_64|aarch64|all) ;;
+    *)
+        echo "setup_cluster.sh: invalid --arch '$TARGET_ARCH' (expected x86_64, aarch64, or all)" >&2
+        exit 2
+        ;;
+esac
+
+if [[ ! -x "$PYTHON_BIN" ]]; then
+    echo "setup_cluster.sh: Python interpreter not found or not executable: $PYTHON_BIN" >&2
+    exit 1
+fi
+
+PY_VER="$("$PYTHON_BIN" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+PY_NODOT="${PY_VER//./}"
+
+mkdir -p "$BASE_DIR/logs" "$BASE_DIR/results"
+
+echo "=== Checking shared Clang/CMake/Ninja toolchains ==="
+for path in \
+    /scratch/users/tlemagnan/clang-cuda-test/LLVM-22.1.8-Linux-X64/bin/clang++ \
+    /scratch/users/tlemagnan/clang-cuda-test/LLVM-22.1.8-Linux-ARM64/bin/clang++ \
+    /scratch/users/tlemagnan/milc-campaign/bin/cmake \
+    /scratch/users/tlemagnan/milc-campaign/bin/ninja \
+    /scratch/users/tlemagnan/milc-campaign/arm-bin/cmake \
+    /scratch/users/tlemagnan/milc-campaign/arm-bin/ninja
+do
+    if [[ ! -r "$path" || ! -x "$path" ]]; then
+        echo "setup_cluster.sh: required shared toolchain binary missing or unreadable: $path" >&2
+        exit 1
+    fi
+done
+/scratch/users/tlemagnan/clang-cuda-test/LLVM-22.1.8-Linux-X64/bin/clang++ --version | head -1
+/scratch/users/tlemagnan/milc-campaign/bin/cmake --version | head -1
+/scratch/users/tlemagnan/milc-campaign/bin/ninja --version | head -1
+
+PKGS=()
+if [[ -n "$VERSIONS_FROM" ]]; then
+    if [[ ! -f "$VERSIONS_FROM" ]]; then
+        echo "setup_cluster.sh: weights archive not found: $VERSIONS_FROM" >&2
+        exit 1
+    fi
+    mapfile -t PKGS < <("$PYTHON_BIN" - "$VERSIONS_FROM" <<'PY'
+import json
+import sys
+import tarfile
+
+archive = sys.argv[1]
+with tarfile.open(archive, "r:gz") as tar:
+    member = tar.getmember("config.json")
+    cfg = json.load(tar.extractfile(member))
+versions = cfg.get("versions") or {}
+defaults = {
+    "numpy": "numpy",
+    "pandas": "pandas>=2.1",
+    "scikit-learn": "scikit-learn>=1.7",
+    "joblib": "joblib",
+}
+for pkg, fallback in defaults.items():
+    ver = versions.get(pkg)
+    print(f"{pkg}=={ver}" if ver else fallback)
+PY
+)
+else
+    PKGS=("numpy" "pandas>=2.1" "scikit-learn>=1.7" "joblib")
+fi
+
+if "$WITH_CATBOOST"; then
+    PKGS+=("catboost")
+fi
+
+echo "Python interpreter: $PYTHON_BIN (Python $PY_VER)"
+echo "ML packages:        ${PKGS[*]}"
+
+TMP_SETUP="$(mktemp -d "/tmp/${USER}-active-sampling-setup-XXXXXX")"
+trap 'rm -rf -- "$TMP_SETUP"' EXIT
+
+PIP_BIN=""
+
+if [[ "$TARGET_ARCH" == "x86_64" || "$TARGET_ARCH" == "all" ]]; then
+    VENV_X86="$BASE_DIR/venv-x86_64"
+    echo "=== Creating x86_64 venv at $VENV_X86 ==="
+    rm -rf "$VENV_X86"
+    "$PYTHON_BIN" -m venv "$VENV_X86"
+    "$VENV_X86/bin/python" -m pip install --upgrade pip
+    "$VENV_X86/bin/python" -m pip install --no-cache-dir "${PKGS[@]}"
+    "$VENV_X86/bin/python" -m pip check
+    "$VENV_X86/bin/python" -c "
+import importlib.metadata as m
+import joblib, numpy, pandas, sklearn
+print('x86_64 ok:', {p: m.version(p) for p in ('numpy', 'pandas', 'scikit-learn', 'joblib')})
+"
+    PIP_BIN="$VENV_X86/bin/pip"
+fi
+
+if [[ "$TARGET_ARCH" == "aarch64" || "$TARGET_ARCH" == "all" ]]; then
+    VENV_ARM="$BASE_DIR/venv-aarch64"
+    echo "=== Creating aarch64 (GB10) venv at $VENV_ARM ==="
+    if [[ -z "$PIP_BIN" ]]; then
+        PIP_VENV="$TMP_SETUP/pip-venv"
+        "$PYTHON_BIN" -m venv "$PIP_VENV"
+        "$PIP_VENV/bin/python" -m pip install --upgrade pip
+        PIP_BIN="$PIP_VENV/bin/pip"
+    fi
+
+    WHEEL_DIR="$TMP_SETUP/wheels-aarch64"
+    mkdir -p "$WHEEL_DIR"
+    "$PIP_BIN" download \
+        --dest "$WHEEL_DIR" \
+        --only-binary=:all: \
+        --python-version "$PY_NODOT" \
+        --implementation cp \
+        --abi "cp${PY_NODOT}" \
+        --platform manylinux_2_28_aarch64 \
+        --platform manylinux_2_17_aarch64 \
+        --platform manylinux2014_aarch64 \
+        "${PKGS[@]}"
+
+    rm -rf "$VENV_ARM"
+    "$PYTHON_BIN" -m venv --without-pip "$VENV_ARM"
+    SITE_DIR="$VENV_ARM/lib/python${PY_VER}/site-packages"
+    mkdir -p "$SITE_DIR"
+
+    "$PYTHON_BIN" - "$WHEEL_DIR" "$SITE_DIR" "$VENV_ARM" <<'PY'
+import os
+import shutil
+import sys
+import zipfile
+from pathlib import Path
+
+wheel_dir = Path(sys.argv[1])
+site_dir = Path(sys.argv[2])
+venv_dir = Path(sys.argv[3])
+bin_dir = venv_dir / "bin"
+include_dir = venv_dir / "include"
+
+wheels = sorted(wheel_dir.glob("*.whl"))
+if not wheels:
+    raise SystemExit("No aarch64 wheels downloaded")
+
+for wheel in wheels:
+    print(f"  unpacking {wheel.name}")
+    with zipfile.ZipFile(wheel) as zf:
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            parts = Path(info.filename).parts
+            if len(parts) >= 3 and parts[0].endswith(".data"):
+                section = parts[1]
+                rel = Path(*parts[2:])
+                if section in ("purelib", "platlib"):
+                    dest = site_dir / rel
+                elif section == "scripts":
+                    dest = bin_dir / rel
+                elif section == "headers":
+                    dest = include_dir / rel
+                elif section == "data":
+                    dest = venv_dir / rel
+                else:
+                    dest = site_dir / info.filename
+            else:
+                dest = site_dir / info.filename
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with zf.open(info) as src, dest.open("wb") as dst:
+                shutil.copyfileobj(src, dst)
+            mode = (info.external_attr >> 16) & 0o777
+            if mode:
+                os.chmod(dest, mode)
+PY
+
+    for pkg in numpy pandas sklearn joblib; do
+        if [[ ! -d "$SITE_DIR/$pkg" ]]; then
+            echo "setup_cluster.sh: missing $pkg in $SITE_DIR" >&2
+            exit 1
+        fi
+    done
+
+    SAMPLE_SO="$(find "$SITE_DIR/numpy" -name '*.so' | head -1)"
+    if [[ -n "$SAMPLE_SO" ]] && command -v file >/dev/null 2>&1; then
+        echo "Sample aarch64 binary: $(file "$SAMPLE_SO")"
+        if ! file "$SAMPLE_SO" | grep -qi "aarch64"; then
+            echo "setup_cluster.sh: expected ARM aarch64 shared library, got: $(file "$SAMPLE_SO")" >&2
+            exit 1
+        fi
+    fi
+fi
+
+echo
+echo "Cluster setup complete under $BASE_DIR"

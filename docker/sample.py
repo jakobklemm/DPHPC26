@@ -9,7 +9,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, "/workspace")
+for candidate in (Path(__file__).resolve().parent.parent, Path("/workspace")):
+    if (candidate / "ml").is_dir() and str(candidate) not in sys.path:
+        sys.path.insert(0, str(candidate))
 
 from ml import live_llama
 from ml.active_sampling import DEFAULT_INITIAL, seeded
