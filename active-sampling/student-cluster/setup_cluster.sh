@@ -1,27 +1,35 @@
 #!/usr/bin/env bash
-# One-time setup on the ETH student cluster login node (uses 0 GPU hours).
-# Creates prebuilt Python virtual environments under /scratch/users/$USER/active-sampling/
-# so Slurm jobs never install external dependencies at runtime.
+# One-time setup on the ETH student cluster headnode (uses 0 GPU hours):
+# 1. Creates prebuilt Python virtual environments under /scratch/users/$USER/active-sampling/
+# 2. Trains the pretrained active-sampling weights on the headnode for each target GPU
+#    and writes them to /scratch/users/$USER/active-sampling/weights/<device>/
 set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 BASE_DIR="/scratch/users/$USER/active-sampling"
 TARGET_ARCH="all"
-VERSIONS_FROM=""
 WITH_CATBOOST=false
+FORCE_VENV=false
+PRETRAINED=""
+SEED=0
+GGUF_PATH="${GGUF_PATH:-/scratch/users/jklemm/qwen2.5-3b-instruct-q4_k_m.gguf}"
 PYTHON_BIN="${PYTHON_BIN:-/usr/bin/python3.12}"
 
 usage() {
     cat <<'EOF'
-Usage: setup_cluster.sh [options]
+Usage: setup_cluster.sh --pretrained <arch|none> [options]
+
+Required:
+  --pretrained ARCH        Pretrained model architecture to train (none, or any ml.models.MODEL_TYPES except random)
 
 Options:
   --base-dir DIR           Base directory on scratch (default: /scratch/users/$USER/active-sampling)
   --arch x86_64|aarch64|all
-                           Target venv architectures to prepare (default: all)
-  --versions-from FILE.tar.gz
-                           Read versions from a weights archive config.json and pin exact
-                           numpy, pandas, scikit-learn, and joblib versions.
-  --with-catboost          Also install catboost (not needed for default gaussian-process/hardware)
+                           Target architectures to prepare & train (default: all)
+  --with-catboost          Also install catboost (required when --pretrained is catboost/no-hardware-catboost)
+  --force-venv             Recreate Python venvs even if they already exist
+  --seed N                 Training seed (default: 0)
   -h, --help               Show this help
 EOF
 }
@@ -36,13 +44,21 @@ while [[ $# -gt 0 ]]; do
             TARGET_ARCH=${2:?--arch requires x86_64|aarch64|all}
             shift 2
             ;;
-        --versions-from)
-            VERSIONS_FROM=${2:?--versions-from requires a .tar.gz path}
-            shift 2
-            ;;
         --with-catboost)
             WITH_CATBOOST=true
             shift
+            ;;
+        --force-venv)
+            FORCE_VENV=true
+            shift
+            ;;
+        --pretrained)
+            PRETRAINED=${2:?--pretrained requires an architecture}
+            shift 2
+            ;;
+        --seed)
+            SEED=${2:?--seed requires an integer}
+            shift 2
             ;;
         -h|--help)
             usage
@@ -55,6 +71,24 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
+
+if [[ -z "$PRETRAINED" ]]; then
+    echo "setup_cluster.sh: missing required --pretrained <arch|none>" >&2
+    usage >&2
+    exit 2
+fi
+
+case "$PRETRAINED" in
+    none|hardware|hardware-interactions|no-hardware|no-hardware-interactions|hardware-three-way|random-forest|catboost|gaussian-process|kernel-ridge|support-vector|small-mlp|smac-forest|bayes-pairs|sparse-bayes|no-hardware-random-forest|no-hardware-catboost|no-hardware-gaussian-process|no-hardware-kernel-ridge|no-hardware-support-vector|no-hardware-small-mlp) ;;
+    *)
+        echo "setup_cluster.sh: invalid --pretrained '$PRETRAINED' (must be 'none' or one of ml.models.MODEL_TYPES except 'random')" >&2
+        exit 2
+        ;;
+esac
+
+if [[ "$PRETRAINED" == *catboost* ]]; then
+    WITH_CATBOOST=true
+fi
 
 case "$TARGET_ARCH" in
     x86_64|aarch64|all) ;;
@@ -72,7 +106,7 @@ fi
 PY_VER="$("$PYTHON_BIN" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
 PY_NODOT="${PY_VER//./}"
 
-mkdir -p "$BASE_DIR/logs" "$BASE_DIR/results"
+mkdir -p "$BASE_DIR/logs" "$BASE_DIR/results" "$BASE_DIR/weights"
 
 echo "=== Checking shared Clang/CMake/Ninja toolchains ==="
 for path in \
@@ -92,37 +126,7 @@ done
 /scratch/users/tlemagnan/milc-campaign/bin/cmake --version | head -1
 /scratch/users/tlemagnan/milc-campaign/bin/ninja --version | head -1
 
-PKGS=()
-if [[ -n "$VERSIONS_FROM" ]]; then
-    if [[ ! -f "$VERSIONS_FROM" ]]; then
-        echo "setup_cluster.sh: weights archive not found: $VERSIONS_FROM" >&2
-        exit 1
-    fi
-    mapfile -t PKGS < <("$PYTHON_BIN" - "$VERSIONS_FROM" <<'PY'
-import json
-import sys
-import tarfile
-
-archive = sys.argv[1]
-with tarfile.open(archive, "r:gz") as tar:
-    member = tar.getmember("config.json")
-    cfg = json.load(tar.extractfile(member))
-versions = cfg.get("versions") or {}
-defaults = {
-    "numpy": "numpy",
-    "pandas": "pandas>=2.1",
-    "scikit-learn": "scikit-learn>=1.7",
-    "joblib": "joblib",
-}
-for pkg, fallback in defaults.items():
-    ver = versions.get(pkg)
-    print(f"{pkg}=={ver}" if ver else fallback)
-PY
-)
-else
-    PKGS=("numpy" "pandas>=2.1" "scikit-learn>=1.7" "joblib")
-fi
-
+PKGS=("numpy" "pandas>=2.1" "scikit-learn>=1.7" "joblib")
 if "$WITH_CATBOOST"; then
     PKGS+=("catboost")
 fi
@@ -134,32 +138,66 @@ TMP_SETUP="$(mktemp -d "/tmp/${USER}-active-sampling-setup-XXXXXX")"
 trap 'rm -rf -- "$TMP_SETUP"' EXIT
 
 PIP_BIN=""
+TRAIN_PYTHON=""
 
 if [[ "$TARGET_ARCH" == "x86_64" || "$TARGET_ARCH" == "all" ]]; then
     VENV_X86="$BASE_DIR/venv-x86_64"
-    echo "=== Creating x86_64 venv at $VENV_X86 ==="
-    rm -rf "$VENV_X86"
-    "$PYTHON_BIN" -m venv "$VENV_X86"
-    "$VENV_X86/bin/python" -m pip install --upgrade pip
-    "$VENV_X86/bin/python" -m pip install --no-cache-dir "${PKGS[@]}"
-    "$VENV_X86/bin/python" -m pip check
+    if "$FORCE_VENV" || [[ ! -x "$VENV_X86/bin/python" ]]; then
+        echo "=== Creating x86_64 venv at $VENV_X86 ==="
+        rm -rf "$VENV_X86"
+        "$PYTHON_BIN" -m venv "$VENV_X86"
+        "$VENV_X86/bin/python" -m pip install --upgrade pip
+        "$VENV_X86/bin/python" -m pip install --no-cache-dir "${PKGS[@]}"
+        "$VENV_X86/bin/python" -m pip check
+    else
+        echo "=== Reusing existing x86_64 venv at $VENV_X86 ==="
+        if "$WITH_CATBOOST" && ! "$VENV_X86/bin/python" -c "import catboost" 2>/dev/null; then
+            "$VENV_X86/bin/python" -m pip install --no-cache-dir catboost
+        fi
+    fi
     "$VENV_X86/bin/python" -c "
 import importlib.metadata as m
 import joblib, numpy, pandas, sklearn
 print('x86_64 ok:', {p: m.version(p) for p in ('numpy', 'pandas', 'scikit-learn', 'joblib')})
 "
     PIP_BIN="$VENV_X86/bin/pip"
+    TRAIN_PYTHON="$VENV_X86/bin/python"
 fi
 
 if [[ "$TARGET_ARCH" == "aarch64" || "$TARGET_ARCH" == "all" ]]; then
     VENV_ARM="$BASE_DIR/venv-aarch64"
+    if ! "$FORCE_VENV" && [[ -d "$VENV_ARM/lib/python${PY_VER}/site-packages/numpy" ]] && { ! "$WITH_CATBOOST" || [[ -d "$VENV_ARM/lib/python${PY_VER}/site-packages/catboost" ]]; }; then
+        echo "=== Reusing existing aarch64 venv at $VENV_ARM ==="
+        if [[ -z "$TRAIN_PYTHON" ]]; then
+            PIP_VENV="$TMP_SETUP/pip-venv"
+            "$PYTHON_BIN" -m venv "$PIP_VENV"
+            "$PIP_VENV/bin/python" -m pip install --upgrade pip
+            "$PIP_VENV/bin/python" -m pip install --no-cache-dir "${PKGS[@]}"
+            TRAIN_PYTHON="$PIP_VENV/bin/python"
+        fi
+    else
     echo "=== Creating aarch64 (GB10) venv at $VENV_ARM ==="
     if [[ -z "$PIP_BIN" ]]; then
         PIP_VENV="$TMP_SETUP/pip-venv"
         "$PYTHON_BIN" -m venv "$PIP_VENV"
         "$PIP_VENV/bin/python" -m pip install --upgrade pip
+        "$PIP_VENV/bin/python" -m pip install --no-cache-dir "${PKGS[@]}"
         PIP_BIN="$PIP_VENV/bin/pip"
+        TRAIN_PYTHON="$PIP_VENV/bin/python"
     fi
+
+    # Pin exact versions from the headnode training Python so joblib.load matches on GB10
+    mapfile -t PINNED_PKGS < <("$TRAIN_PYTHON" - "$WITH_CATBOOST" <<'PY'
+import importlib.metadata as m
+import sys
+
+pkgs = ["numpy", "pandas", "scikit-learn", "joblib"]
+if sys.argv[1].lower() == "true":
+    pkgs.append("catboost")
+for pkg in pkgs:
+    print(f"{pkg}=={m.version(pkg)}")
+PY
+)
 
     WHEEL_DIR="$TMP_SETUP/wheels-aarch64"
     mkdir -p "$WHEEL_DIR"
@@ -172,7 +210,7 @@ if [[ "$TARGET_ARCH" == "aarch64" || "$TARGET_ARCH" == "all" ]]; then
         --platform manylinux_2_28_aarch64 \
         --platform manylinux_2_17_aarch64 \
         --platform manylinux2014_aarch64 \
-        "${PKGS[@]}"
+        "${PINNED_PKGS[@]}"
 
     rm -rf "$VENV_ARM"
     "$PYTHON_BIN" -m venv --without-pip "$VENV_ARM"
@@ -241,7 +279,29 @@ PY
             exit 1
         fi
     fi
+    fi
 fi
+
+DEVICES=()
+if [[ "$TARGET_ARCH" == "x86_64" || "$TARGET_ARCH" == "all" ]]; then
+    DEVICES+=(1080ti 2080ti 5060ti)
+fi
+if [[ "$TARGET_ARCH" == "aarch64" || "$TARGET_ARCH" == "all" ]]; then
+    DEVICES+=(gb10)
+fi
+
+echo "=== Training pretrained='$PRETRAINED' on headnode for devices: ${DEVICES[*]} ==="
+for dev in "${DEVICES[@]}"; do
+    echo "--- Training $dev / pretrained=$PRETRAINED ---"
+    "$TRAIN_PYTHON" "$SCRIPT_DIR/train_local.py" \
+        --device "$dev" \
+        --pretrained "$PRETRAINED" \
+        --seed "$SEED" \
+        --output-dir "$BASE_DIR/weights/$dev/$PRETRAINED"
+done
 
 echo
 echo "Cluster setup complete under $BASE_DIR"
+echo "  weights: $BASE_DIR/weights/<device>/$PRETRAINED/pretrained-$PRETRAINED.joblib"
+echo "  gguf:    $GGUF_PATH"
+echo "  submit:  ./active-sampling/student-cluster/submit.sh --device <dev> --pretrained $PRETRAINED --model <arch>"

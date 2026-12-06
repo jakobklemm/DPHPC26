@@ -117,6 +117,11 @@ def parse_args(argv=None):
         type=Path,
         help="Output .tar.gz path (default: active-sampling/student-cluster/dist/llama-weights-<slug>.tar.gz).",
     )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Write unpacked sampler files (config.json, space.json, pretrained.joblib) to this directory instead of a .tar.gz archive.",
+    )
     args = parser.parse_args(argv)
 
     if args.device:
@@ -137,18 +142,22 @@ def parse_args(argv=None):
     if args.model == "random" and args.pretrained != "none":
         parser.error("random sampling cannot correct a historical model")
 
-    if args.output is None:
+    if args.output is not None and args.output_dir is not None:
+        parser.error("--output and --output-dir are mutually exclusive")
+
+    if args.output is None and args.output_dir is None:
         slug_source = args.device or args.exclude
         slug = sanitize_slug(slug_source)
         args.output = (
-            REPO_ROOT / "active-sampling" / "student-cluster" / "dist" / f"llama-weights-{slug}.tar.gz"
+            REPO_ROOT / "active-sampling" / "student-cluster" / "dist" / f"llama-weights-{slug}-{args.pretrained}.tar.gz"
         )
     return args
 
 
 def main(argv=None):
     args = parse_args(argv)
-    output_path = args.output.expanduser().resolve()
+    output_dir = args.output_dir.expanduser().resolve() if args.output_dir else None
+    output_path = args.output.expanduser().resolve() if args.output else None
 
     all_runs = app_options(load_table(args.data, live_llama.APPLICATION, skip_invalid_json=True))
     all_platforms = set(all_runs["platform"].unique())
@@ -198,6 +207,11 @@ def main(argv=None):
 
         config_path = sampler_dir / "config.json"
         config = json.loads(config_path.read_text())
+        if config.get("pretrained_file"):
+            old_pretrained = sampler_dir / config["pretrained_file"]
+            named_pretrained = f"pretrained-{args.pretrained}.joblib"
+            old_pretrained.replace(sampler_dir / named_pretrained)
+            config["pretrained_file"] = named_pretrained
         config["versions"] = installed_versions()
         if args.arch:
             config["arch"] = args.arch
@@ -205,34 +219,37 @@ def main(argv=None):
             config["device_profile"] = args.device
         config_path.write_text(json.dumps(config, indent=2) + "\n")
 
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_archive = output_path.with_name(output_path.name + ".tmp")
-        try:
-            with tarfile.open(tmp_archive, "w:gz") as tar:
-                for item in sorted(sampler_dir.iterdir()):
-                    tar.add(item, arcname=item.name)
-            tmp_archive.replace(output_path)
-        finally:
-            tmp_archive.unlink(missing_ok=True)
+        if output_dir is not None:
+            import shutil
 
-    size_bytes = output_path.stat().st_size
-    digest = sha256_file(output_path)
-    device_hint = args.device or "<1080ti|2080ti|5060ti|gb10>"
-    print("\n=== Weights Bundle Ready ===")
-    print(f"archive:  {output_path}")
-    print(f"size:     {size_bytes:,} bytes")
-    print(f"sha256:   {digest}")
-    print(f"versions: {json.dumps(config['versions'])}")
-    print("\nNext steps:")
-    print(f"  1. Upload {output_path.name} (and qwen2.5-3b-instruct-q4_k_m.gguf) to your public no-auth S3 bucket.")
-    print("  2. On the cluster, ensure the Python venv matches these versions (one-time):")
-    print(f"     ./active-sampling/student-cluster/setup_cluster.sh --versions-from <path-to-{output_path.name}>")
-    print("  3. Submit the Slurm job:")
-    model_flag = f" --model {args.model}" if args.model != "gaussian-process" else ""
-    print(f"     ./active-sampling/student-cluster/submit.sh --device {device_hint}{model_flag} \\")
-    print(f"       --weights-url https://<s3-bucket>/{output_path.name} \\")
-    print("       --gguf-url https://<s3-bucket>/qwen2.5-3b-instruct-q4_k_m.gguf")
-    print("     (pass --model <name> to override the local online active-sampling model at submit time)")
+            output_dir.mkdir(parents=True, exist_ok=True)
+            for item in sorted(sampler_dir.iterdir()):
+                dest = output_dir / item.name
+                tmp_dest = output_dir / f".{item.name}.tmp"
+                shutil.copy2(item, tmp_dest)
+                tmp_dest.replace(dest)
+        else:
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp_archive = output_path.with_name(output_path.name + ".tmp")
+            try:
+                with tarfile.open(tmp_archive, "w:gz") as tar:
+                    for item in sorted(sampler_dir.iterdir()):
+                        tar.add(item, arcname=item.name)
+                tmp_archive.replace(output_path)
+            finally:
+                tmp_archive.unlink(missing_ok=True)
+
+    print("\n=== Weights Ready ===")
+    if output_dir is not None:
+        print(f"directory: {output_dir}")
+        print(f"versions:  {json.dumps(config['versions'])}")
+    else:
+        size_bytes = output_path.stat().st_size
+        digest = sha256_file(output_path)
+        print(f"archive:   {output_path}")
+        print(f"size:      {size_bytes:,} bytes")
+        print(f"sha256:    {digest}")
+        print(f"versions:  {json.dumps(config['versions'])}")
 
 
 if __name__ == "__main__":

@@ -5,8 +5,9 @@
 #SBATCH --output=active-sampling-%j.out
 #
 # Slurm job for llama.cpp CUDA active sampling (25 steps by default) on the ETH student cluster.
-# Pass the target CUDA device via `sbatch --gpus=<device>:1 ... active_sampling.sbatch <device> <weights_url> <gguf_url> [model]`
-# or use submit.sh (MODEL can also be passed via env). Installs no external dependencies at runtime.
+# Use submit.sh --device <dev> --pretrained <arch|none> --model <arch>
+# (or sbatch --gpus=<device>:1 ... active_sampling.sbatch <device> <pretrained> <model>).
+# Installs no external dependencies at runtime.
 set -euo pipefail
 
 die() {
@@ -15,24 +16,23 @@ die() {
 }
 
 DEVICE="${1:-${CUDA_DEVICE:-}}"
-WEIGHTS_URL="${2:-${WEIGHTS_URL:-}}"
-GGUF_URL="${3:-${GGUF_URL:-}}"
-MODEL="${4:-${MODEL:-}}"
+PRETRAINED="${2:-${PRETRAINED:-}}"
+MODEL="${3:-${MODEL:-}}"
 
+BASE_SCRATCH="${ACTIVE_SAMPLING_BASE:-/scratch/users/$USER/active-sampling}"
 STEPS="${STEPS:-25}"
 INITIAL="${INITIAL:-2}"
 SEED="${SEED:-0}"
 LLAMA_COMMIT="${LLAMA_COMMIT:-922f53ed33365630999867c218fefef9a3d9fd22}"
 LLAMA_REPO="${LLAMA_REPO:-https://github.com/ggml-org/llama.cpp.git}"
 GGUF_NAME="${GGUF_NAME:-qwen2.5-3b-instruct-q4_k_m.gguf}"
-
-if [[ -z "$GGUF_URL" && -n "${S3_BASE_URL:-}" ]]; then
-    GGUF_URL="${S3_BASE_URL%/}/${GGUF_NAME}"
-fi
+GGUF_PATH="${GGUF_PATH:-/scratch/users/jklemm/qwen2.5-3b-instruct-q4_k_m.gguf}"
+GGUF_URL="${GGUF_URL:-https://dphpc.cdn.jeykey.net/qwen2.5-3b-instruct-q4_k_m.gguf}"
 
 [[ -n "$DEVICE" ]] || die "missing CUDA device parameter (1080ti | 2080ti | 5060ti | gb10)"
-[[ -n "$WEIGHTS_URL" ]] || die "missing WEIGHTS_URL (public S3 URL to weights .tar.gz)"
-[[ -n "$GGUF_URL" ]] || die "missing GGUF_URL (public S3 URL to $GGUF_NAME)"
+[[ -n "$PRETRAINED" ]] || die "missing PRETRAINED parameter (explicit pretrained architecture or 'none')"
+[[ -n "$MODEL" ]] || die "missing MODEL parameter (explicit online model architecture)"
+WEIGHTS_DIR="${WEIGHTS_DIR:-$BASE_SCRATCH/weights/$DEVICE/$PRETRAINED}"
 
 case "$DEVICE" in
     1080ti)
@@ -56,7 +56,7 @@ case "$DEVICE" in
         ;;
 esac
 
-OUTPUT_DIR="${OUTPUT_DIR:-/scratch/users/$USER/active-sampling/results/$DEVICE}"
+OUTPUT_DIR="${OUTPUT_DIR:-$BASE_SCRATCH/results/$DEVICE/${PRETRAINED}__${MODEL}}"
 
 REPO_DIR="${REPO_DIR:-}"
 for candidate in \
@@ -79,7 +79,7 @@ ACTUAL_ARCH="$(uname -m)"
 
 echo "=== Job Info ==="
 echo "job_id=${SLURM_JOB_ID:-local} node=$(hostname) arch=$ACTUAL_ARCH cpus=$(nproc) device=$DEVICE start=$(date -Is)"
-echo "repo=$REPO_DIR output=$OUTPUT_DIR steps=$STEPS initial=$INITIAL seed=$SEED model=${MODEL:-from-weights}"
+echo "repo=$REPO_DIR weights=$WEIGHTS_DIR output=$OUTPUT_DIR steps=$STEPS initial=$INITIAL seed=$SEED pretrained=$PRETRAINED model=$MODEL"
 lscpu | grep -E "Model name|Architecture" || true
 nvidia-smi --query-gpu=name,compute_cap,driver_version,memory.total --format=csv,noheader
 clang++ --version | head -1
@@ -93,13 +93,11 @@ nvidia-smi --query-gpu=name --format=csv,noheader | grep -q "$EXPECTED_GPU" \
 python3 -c "import joblib, numpy, pandas, sklearn" \
     || die "missing Python ML dependencies in $VIRTUAL_ENV"
 
-if [[ -n "$MODEL" ]]; then
-    python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from ml.models import MODEL_TYPES; sys.exit(0 if sys.argv[2] in MODEL_TYPES else 1)' "$REPO_DIR" "$MODEL" \
-        || die "invalid MODEL '$MODEL' (must be one of ml.models.MODEL_TYPES)"
-    if [[ "$MODEL" == *catboost* ]]; then
-        python3 -c "import catboost" \
-            || die "model '$MODEL' requires catboost; re-run setup_cluster.sh with --with-catboost"
-    fi
+python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from ml.models import MODEL_TYPES; sys.exit(0 if sys.argv[2] in MODEL_TYPES else 1)' "$REPO_DIR" "$MODEL" \
+    || die "invalid MODEL '$MODEL' (must be one of ml.models.MODEL_TYPES)"
+if [[ "$PRETRAINED" == *catboost* || "$MODEL" == *catboost* ]]; then
+    python3 -c "import catboost" \
+        || die "pretrained='$PRETRAINED' or model='$MODEL' requires catboost; re-run setup_cluster.sh with --with-catboost"
 fi
 
 if [[ "$DEVICE" == "gb10" ]]; then
@@ -110,18 +108,24 @@ JOB_TMP="/tmp/${USER}-active-sampling-${SLURM_JOB_ID:-$$}"
 mkdir -p "$JOB_TMP/sampler" "$JOB_TMP/gguf" "$JOB_TMP/work" "$OUTPUT_DIR"
 trap 'rm -rf -- "$JOB_TMP"' EXIT
 
-echo "=== Downloading pretrained weights bundle ==="
-curl --fail --silent --show-error --location --retry 5 --retry-delay 5 \
-    --output "$JOB_TMP/weights.tar.gz" "$WEIGHTS_URL"
-test -s "$JOB_TMP/weights.tar.gz" || die "downloaded weights archive is empty"
-tar -xzf "$JOB_TMP/weights.tar.gz" -C "$JOB_TMP/sampler"
-test -f "$JOB_TMP/sampler/config.json" || die "weights archive missing config.json"
-test -f "$JOB_TMP/sampler/space.json" || die "weights archive missing space.json"
+echo "=== Loading pretrained weights from $WEIGHTS_DIR ==="
+test -f "$WEIGHTS_DIR/config.json" || die "weights directory missing config.json: $WEIGHTS_DIR (run setup_cluster.sh first)"
+test -f "$WEIGHTS_DIR/space.json" || die "weights directory missing space.json: $WEIGHTS_DIR (run setup_cluster.sh first)"
+if [[ "$PRETRAINED" != "none" ]]; then
+    test -f "$WEIGHTS_DIR/pretrained-${PRETRAINED}.joblib" \
+        || die "weights directory missing pretrained-${PRETRAINED}.joblib: $WEIGHTS_DIR (run setup_cluster.sh first)"
+fi
+cp -r "$WEIGHTS_DIR/." "$JOB_TMP/sampler/"
 
-echo "=== Downloading GGUF model ($GGUF_NAME) ==="
-curl --fail --silent --show-error --location --retry 5 --retry-delay 5 \
-    --output "$JOB_TMP/gguf/$GGUF_NAME" "$GGUF_URL"
-test -s "$JOB_TMP/gguf/$GGUF_NAME" || die "downloaded GGUF file is empty"
+if [[ -s "$GGUF_PATH" && -r "$GGUF_PATH" ]]; then
+    echo "=== Using shared GGUF model at $GGUF_PATH ==="
+    ln -s "$GGUF_PATH" "$JOB_TMP/gguf/$GGUF_NAME"
+else
+    echo "=== Shared GGUF not found at $GGUF_PATH; downloading from $GGUF_URL ==="
+    curl --fail --silent --show-error --location --retry 5 --retry-delay 5 \
+        --output "$JOB_TMP/gguf/$GGUF_NAME" "$GGUF_URL"
+fi
+test -s "$JOB_TMP/gguf/$GGUF_NAME" || die "GGUF file is empty: $JOB_TMP/gguf/$GGUF_NAME"
 
 echo "=== Cloning llama.cpp ($LLAMA_COMMIT) and applying clang-cuda.patch ==="
 LLAMA_SOURCE="$JOB_TMP/llama.cpp"
