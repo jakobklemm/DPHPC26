@@ -89,13 +89,15 @@ def run(argv):
         description=(
             f"Active sampling container for llama.cpp\n"
             f"  device:     {DEVICE}\n"
-            f"  model:      {cfg['model']}\n"
+            f"  model:      {cfg['model']} (default from config.json; override with --model)\n"
             f"  pretrained: {cfg['pretrained']}\n"
             f"{exclude_line}\n"
             f"Usage:\n"
             f"  docker run --rm {gpu_flag}-v ./out:/data <image> [options]"
         ),
     )
+    parser.add_argument("--model", choices=MODEL_TYPES, default=cfg["model"],
+                        help=f"Local active-sampling model (default: {cfg['model']})")
     parser.add_argument("--steps", type=int, default=DEFAULT_STEPS,
                         help=f"Number of builds to benchmark (2-25, default: {DEFAULT_STEPS})")
     parser.add_argument("--initial", type=int, default=DEFAULT_INITIAL,
@@ -105,6 +107,9 @@ def run(argv):
     parser.add_argument("--output", default=DEFAULT_OUTPUT,
                         help=f"Directory for session results (default: {DEFAULT_OUTPUT})")
     args = parser.parse_args(argv)
+
+    if args.model == "random" and (cfg.get("pretrained_file") or cfg.get("pretrained") not in (None, "none")):
+        parser.error("random sampling cannot correct a historical model")
 
     if DEVICE == "cuda":
         if not shutil.which("nvidia-smi") or subprocess.run(
@@ -119,7 +124,7 @@ def run(argv):
 
     values = json.loads((SAMPLER_DIR / cfg["space_file"]).read_text())
     pretrained = BaseModel.load(SAMPLER_DIR / cfg["pretrained_file"]) if cfg["pretrained_file"] else None
-    model_type = None if cfg["model"] == "random" else seeded(cfg["model"], args.seed)   # as ml.main active-sampling
+    model_type = None if args.model == "random" else seeded(args.model, args.seed)   # as ml.main active-sampling
 
     reset_warning_log()
     run_session(
@@ -136,7 +141,7 @@ def run(argv):
         output=args.output,
         values=values,
         settings={
-            "model": cfg["model"],
+            "model": args.model,
             "pretrained": cfg["pretrained"],
             **({"exclude": cfg["exclude"]} if cfg.get("exclude") else {}),
             "steps": args.steps,

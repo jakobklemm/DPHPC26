@@ -59,12 +59,13 @@ curl -fsSL -o /tmp/weights.tar.gz "https://<s3-bucket>/llama-weights-5060ti.tar.
 
 ## 4. Submit the 25-Step Slurm Job
 
-Use `submit.sh` (or `sbatch` directly) with the target CUDA device parameter:
+Use `submit.sh` (or `sbatch` directly) with the target CUDA device parameter. Pass `--model <name>` to override the local online active-sampling model from `config.json` (default: `gaussian-process`; `catboost` / `no-hardware-catboost` require `setup_cluster.sh --with-catboost`):
 
 ```bash
 # Preview the sbatch command without submitting:
 ./active-sampling/student-cluster/submit.sh \
   --device 5060ti \
+  --model sparse-bayes \
   --weights-url "https://dphpc.cdn.jeykey.net/llama-weights-5060ti.tar.gz" \
   --gguf-url "https://dphpc.cdn.jeykey.net/qwen2.5-3b-instruct-q4_k_m.gguf" \
   --dry-run
@@ -72,11 +73,12 @@ Use `submit.sh` (or `sbatch` directly) with the target CUDA device parameter:
 # Submit the job:
 ./active-sampling/student-cluster/submit.sh \
   --device 5060ti \
+  --model sparse-bayes \
   --weights-url "https://dphpc.cdn.jeykey.net/llama-weights-5060ti.tar.gz" \
   --gguf-url "https://dphpc.cdn.jeykey.net/qwen2.5-3b-instruct-q4_k_m.gguf"
 ```
 
-Equivalent direct `sbatch` invocation:
+Equivalent direct `sbatch` invocation (optional 4th argument or `MODEL=...` env var overrides the local online model):
 
 ```bash
 sbatch --account=dphpc --gpus=5060ti:1 --time=24:00:00 \
@@ -84,7 +86,8 @@ sbatch --account=dphpc --gpus=5060ti:1 --time=24:00:00 \
   active-sampling/student-cluster/active_sampling.sbatch \
   5060ti \
   "https://<s3-bucket>/llama-weights-5060ti.tar.gz" \
-  "https://<s3-bucket>/qwen2.5-3b-instruct-q4_k_m.gguf"
+  "https://<s3-bucket>/qwen2.5-3b-instruct-q4_k_m.gguf" \
+  sparse-bayes
 ```
 
 Monitor and inspect outputs:

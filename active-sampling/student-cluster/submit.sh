@@ -13,6 +13,7 @@ GGUF_NAME="${GGUF_NAME:-qwen2.5-3b-instruct-q4_k_m.gguf}"
 STEPS=25
 INITIAL=2
 SEED=0
+MODEL="${MODEL:-}"
 ACCOUNT="${ACCOUNT:-dphpc}"
 TIME_LIMIT=""
 OUTPUT_DIR=""
@@ -35,6 +36,7 @@ Options:
   --steps N            Active-sampling steps (default: 25)
   --initial N          Initial builds before local model takes over (default: 2)
   --seed N             Random seed (default: 0)
+  --model NAME         Local active-sampling model (default: from weights config.json, typically gaussian-process)
   --account NAME       Slurm account (default: $ACCOUNT or dphpc)
   --time HH:MM:SS      Slurm time limit (default: 06:00:00 for gb10, 24:00:00 otherwise)
   --output-dir DIR     Results folder (default: /scratch/users/$USER/active-sampling/results/<device>)
@@ -77,6 +79,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --seed)
             SEED=${2:?--seed requires an integer}
+            shift 2
+            ;;
+        --model)
+            MODEL=${2:?--model requires a value}
             shift 2
             ;;
         --account)
@@ -145,6 +151,15 @@ esac
 [[ "$INITIAL" =~ ^[1-9][0-9]*$ ]] || die "--initial must be a positive integer: $INITIAL"
 [[ "$SEED" =~ ^-?[0-9]+$ ]] || die "--seed must be an integer: $SEED"
 
+if [[ -n "$MODEL" ]]; then
+    case "$MODEL" in
+        hardware|hardware-interactions|no-hardware|no-hardware-interactions|hardware-three-way|random|random-forest|catboost|gaussian-process|kernel-ridge|support-vector|small-mlp|smac-forest|bayes-pairs|sparse-bayes|no-hardware-random-forest|no-hardware-catboost|no-hardware-gaussian-process|no-hardware-kernel-ridge|no-hardware-support-vector|no-hardware-small-mlp) ;;
+        *)
+            die "invalid --model '$MODEL' (must be one of ml.models.MODEL_TYPES)"
+            ;;
+    esac
+fi
+
 if [[ -z "$TIME_LIMIT" ]]; then
     if [[ "$DEVICE" == "gb10" ]]; then
         TIME_LIMIT="06:00:00"
@@ -166,7 +181,7 @@ SBATCH_CMD=(
     --time="$TIME_LIMIT"
     --job-name="active-sampling-${DEVICE}"
     --output="$LOG_DIR/active-sampling-${DEVICE}-%j.out"
-    --export="ALL,REPO_DIR=$REPO_DIR,STEPS=$STEPS,INITIAL=$INITIAL,SEED=$SEED,OUTPUT_DIR=$OUTPUT_DIR"
+    --export="ALL,REPO_DIR=$REPO_DIR,STEPS=$STEPS,INITIAL=$INITIAL,SEED=$SEED,MODEL=$MODEL,OUTPUT_DIR=$OUTPUT_DIR"
     "$REPO_DIR/active-sampling/student-cluster/active_sampling.sbatch"
     "$DEVICE"
     "$WEIGHTS_URL"

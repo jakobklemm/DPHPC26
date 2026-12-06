@@ -5,8 +5,8 @@
 #SBATCH --output=active-sampling-%j.out
 #
 # Slurm job for llama.cpp CUDA active sampling (25 steps by default) on the ETH student cluster.
-# Pass the target CUDA device via `sbatch --gpus=<device>:1 ... active_sampling.sbatch <device> <weights_url> <gguf_url>`
-# or use submit.sh. Installs no external dependencies at runtime.
+# Pass the target CUDA device via `sbatch --gpus=<device>:1 ... active_sampling.sbatch <device> <weights_url> <gguf_url> [model]`
+# or use submit.sh (MODEL can also be passed via env). Installs no external dependencies at runtime.
 set -euo pipefail
 
 die() {
@@ -17,6 +17,7 @@ die() {
 DEVICE="${1:-${CUDA_DEVICE:-}}"
 WEIGHTS_URL="${2:-${WEIGHTS_URL:-}}"
 GGUF_URL="${3:-${GGUF_URL:-}}"
+MODEL="${4:-${MODEL:-}}"
 
 STEPS="${STEPS:-25}"
 INITIAL="${INITIAL:-2}"
@@ -78,7 +79,7 @@ ACTUAL_ARCH="$(uname -m)"
 
 echo "=== Job Info ==="
 echo "job_id=${SLURM_JOB_ID:-local} node=$(hostname) arch=$ACTUAL_ARCH cpus=$(nproc) device=$DEVICE start=$(date -Is)"
-echo "repo=$REPO_DIR output=$OUTPUT_DIR steps=$STEPS initial=$INITIAL seed=$SEED"
+echo "repo=$REPO_DIR output=$OUTPUT_DIR steps=$STEPS initial=$INITIAL seed=$SEED model=${MODEL:-from-weights}"
 lscpu | grep -E "Model name|Architecture" || true
 nvidia-smi --query-gpu=name,compute_cap,driver_version,memory.total --format=csv,noheader
 clang++ --version | head -1
@@ -91,6 +92,15 @@ nvidia-smi --query-gpu=name --format=csv,noheader | grep -q "$EXPECTED_GPU" \
 
 python3 -c "import joblib, numpy, pandas, sklearn" \
     || die "missing Python ML dependencies in $VIRTUAL_ENV"
+
+if [[ -n "$MODEL" ]]; then
+    python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from ml.models import MODEL_TYPES; sys.exit(0 if sys.argv[2] in MODEL_TYPES else 1)' "$REPO_DIR" "$MODEL" \
+        || die "invalid MODEL '$MODEL' (must be one of ml.models.MODEL_TYPES)"
+    if [[ "$MODEL" == *catboost* ]]; then
+        python3 -c "import catboost" \
+            || die "model '$MODEL' requires catboost; re-run setup_cluster.sh with --with-catboost"
+    fi
+fi
 
 if [[ "$DEVICE" == "gb10" ]]; then
     /usr/bin/drop-caches 2>/dev/null || true
@@ -135,10 +145,15 @@ export LLAMA_THREADS="$(nproc)"
 export GP_WARNINGS_LOG="$OUTPUT_DIR/gp-warnings-${SLURM_JOB_ID:-local}.log"
 
 echo "=== Running active sampling ($STEPS steps) ==="
-python3 "$REPO_DIR/docker/sample.py" \
-    --steps "$STEPS" \
-    --initial "$INITIAL" \
-    --seed "$SEED" \
+SAMPLE_ARGS=(
+    --steps "$STEPS"
+    --initial "$INITIAL"
+    --seed "$SEED"
     --output "$OUTPUT_DIR"
+)
+if [[ -n "$MODEL" ]]; then
+    SAMPLE_ARGS+=(--model "$MODEL")
+fi
+python3 "$REPO_DIR/docker/sample.py" "${SAMPLE_ARGS[@]}"
 
 echo "=== Active sampling finished ($(date -Is)) ==="

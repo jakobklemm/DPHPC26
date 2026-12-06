@@ -228,9 +228,11 @@ def main(argv=None):
     print("  2. On the cluster, ensure the Python venv matches these versions (one-time):")
     print(f"     ./active-sampling/student-cluster/setup_cluster.sh --versions-from <path-to-{output_path.name}>")
     print("  3. Submit the Slurm job:")
-    print(f"     ./active-sampling/student-cluster/submit.sh --device {device_hint} \\")
+    model_flag = f" --model {args.model}" if args.model != "gaussian-process" else ""
+    print(f"     ./active-sampling/student-cluster/submit.sh --device {device_hint}{model_flag} \\")
     print(f"       --weights-url https://<s3-bucket>/{output_path.name} \\")
     print("       --gguf-url https://<s3-bucket>/qwen2.5-3b-instruct-q4_k_m.gguf")
+    print("     (pass --model <name> to override the local online active-sampling model at submit time)")
 
 
 if __name__ == "__main__":
