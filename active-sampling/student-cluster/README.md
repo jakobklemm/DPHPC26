@@ -65,15 +65,15 @@ Use `submit.sh` (or `sbatch` directly) with the target CUDA device parameter:
 # Preview the sbatch command without submitting:
 ./active-sampling/student-cluster/submit.sh \
   --device 5060ti \
-  --weights-url "https://<s3-bucket>/llama-weights-5060ti.tar.gz" \
-  --gguf-url "https://<s3-bucket>/qwen2.5-3b-instruct-q4_k_m.gguf" \
+  --weights-url "https://dphpc.cdn.jeykey.net/llama-weights-5060ti.tar.gz" \
+  --gguf-url "https://dphpc.cdn.jeykey.net/qwen2.5-3b-instruct-q4_k_m.gguf" \
   --dry-run
 
 # Submit the job:
 ./active-sampling/student-cluster/submit.sh \
   --device 5060ti \
-  --weights-url "https://<s3-bucket>/llama-weights-5060ti.tar.gz" \
-  --gguf-url "https://<s3-bucket>/qwen2.5-3b-instruct-q4_k_m.gguf"
+  --weights-url "https://dphpc.cdn.jeykey.net/llama-weights-5060ti.tar.gz" \
+  --gguf-url "https://dphpc.cdn.jeykey.net/qwen2.5-3b-instruct-q4_k_m.gguf"
 ```
 
 Equivalent direct `sbatch` invocation:
