@@ -1111,7 +1111,25 @@ def cross_auc_breakdowns(C, draws=2000, seed=0):
         normalized=_cross_auc_summary(cells, C.apps, PAIR, draws, seed, normalized=True),
         pretraining_without_platform=_cross_auc_summary(retained_cells, C.apps, ["historical"], draws, seed),
         omitted_platform=omitted,
+        pretraining_by_omitted_platform={
+            platform: _cross_auc_summary(cells[cells.platform != platform], C.apps, ["historical"], draws, seed)
+            for platform in sorted(deviation.index)},
     )
+
+
+def omitted_platform_matrix(tables):
+    """Average AUC (and rank) per row with each platform omitted in turn, plus the mean over the omissions."""
+    tables = {p: t for p, t in tables.items() if not t.empty}
+    if not tables:
+        return pd.DataFrame()
+    auc = pd.DataFrame({f"without {p}": t["average AUC"] for p, t in tables.items()})
+    ranks = pd.DataFrame({f"rank without {p}": t["rank"] for p, t in tables.items()})
+    table = pd.DataFrame({"mean AUC over omissions": auc.mean(axis=1), "min": auc.min(axis=1),
+                          "max": auc.max(axis=1), "mean rank": ranks.mean(axis=1),
+                          "worst rank": ranks.max(axis=1)})
+    table = table.join(auc).join(ranks).sort_values("mean AUC over omissions", ascending=False, kind="stable")
+    table.insert(0, "rank", np.arange(1, len(table) + 1))
+    return table
 
 
 def _cross_auc_summary(cells, apps, groups, draws, seed, *, normalized=False):
@@ -1173,7 +1191,8 @@ def cross_auc_summary_table(table, top_n=10, one_per_historical=False):
         if one_per_historical:
             candidates = candidates.groupby(level="historical", sort=False).head(1)
     top = set(candidates.head(top_n).index)
-    integers = ["rank", "targets", "targets > random", *(col for col in table if col.startswith("rank "))]
+    integers = [col for col in table if col in ("rank", "worst rank", "targets", "targets > random")
+                or col.startswith("rank ")]
     style = table.style.format(precision=2, na_rep="–").format("{:.0f}", subset=integers)
     if "average normalized AUC" in table:
         normalized = ["average normalized AUC", "95% CI low", "95% CI high", "target min", "target max",
