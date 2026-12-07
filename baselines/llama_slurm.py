@@ -1,7 +1,4 @@
 #!/usr/bin/env python3
-"""Submit and run llama.cpp baseline benchmarks via Slurm on the ETH student cluster."""
-
-from __future__ import annotations
 
 import argparse
 import json
@@ -18,7 +15,7 @@ _baselines_dir = (
 )
 sys.path.insert(0, str(_baselines_dir))
 
-from llama_common import build_and_bench, die, locate_repo_dir, validate_mode_args
+from llama_common import build_and_bench, locate_repo_dir, validate_mode_args
 
 SLURM_DEVICES = {
     "1080ti": ("1080 Ti", "x86_64", "cuda/12.8", "/cluster/data/cuda/x86_64/12.8", "LLVM-22.1.8-Linux-X64", "bin", "x86_64-unknown-linux-gnu"),
@@ -32,7 +29,7 @@ def setup_cluster_env(device: str) -> None:
     expected_gpu, expected_arch, cuda_mod, cuda_home, llvm_name, tools_sub, libomp_arch = SLURM_DEVICES[device]
     actual_arch = os.uname().machine
     if actual_arch != expected_arch:
-        die(f"device '{device}' expects arch '{expected_arch}', got '{actual_arch}'")
+        raise SystemExit(f"device '{device}' expects arch '{expected_arch}', got '{actual_arch}'")
 
     if Path("/etc/profile.d/modules.sh").is_file():
         res = subprocess.run(
@@ -57,7 +54,7 @@ def setup_cluster_env(device: str) -> None:
 
     gpu_out = subprocess.check_output(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], text=True)
     if expected_gpu not in gpu_out:
-        die(f"allocated GPU does not match '{expected_gpu}' (got: {gpu_out.strip()})")
+        raise SystemExit(f"allocated GPU does not match '{expected_gpu}' (got: {gpu_out.strip()})")
 
     if device == "gb10" and Path("/usr/bin/drop-caches").is_file():
         subprocess.run(["/usr/bin/drop-caches"], check=False, stderr=subprocess.DEVNULL)
@@ -103,7 +100,7 @@ def main() -> int:
             f"--job-name=baseline-llama-{args.device}",
             f"--output={args.log_dir}/baseline-llama-{args.device}-%j.out",
             f"--export=ALL,REPO_DIR={repo_dir}",
-            str(repo_dir / "baselines" / "baselines_llama_slurm.py"),
+            str(repo_dir / "baselines" / "llama_slurm.py"),
             *forward,
         ]
         if args.dry_run:
