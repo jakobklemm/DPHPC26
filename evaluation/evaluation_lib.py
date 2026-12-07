@@ -1378,11 +1378,13 @@ def held_out_selection(C):
         for p in grid.columns:
             others = [per_app[a] if a != app else grid.drop(columns=p) for a in per_app]
             score = pd.concat([g.mean(axis=1) for g in others], axis=1).mean(axis=1)
+            if score.isna().all():   # the only target: nothing left to choose a pair on
+                continue
             chosen = score.idxmax()
             rows.append({"application": APP_NAME[app], "platform": p, "chosen pair": label(chosen),
                          "AUC": grid.loc[chosen, p],
                          "random AUC": C.evals[app].random_auc.get(p, np.nan)})
-    held = pd.DataFrame(rows)
+    held = pd.DataFrame(rows, columns=["application", "platform", "chosen pair", "AUC", "random AUC"])
     held["Δ vs random"] = held.AUC - held["random AUC"]
     return held
 
