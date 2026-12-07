@@ -1083,7 +1083,7 @@ def cross_table(C):
 
 
 def cross_auc_breakdowns(C, draws=2000, seed=0):
-    """Recompute cross-application rankings by model, with one platform omitted, and on a normalized scale."""
+    """Compare cross-application AUC by model, platform omission, normalization, and cold start."""
     by_app = {}
     for app, E in C.evals.items():
         keys = [*PAIR, "platform"]
@@ -1095,14 +1095,14 @@ def cross_auc_breakdowns(C, draws=2000, seed=0):
         by_app[app] = cells.reset_index().assign(application=app)
     cells = pd.concat(by_app.values(), ignore_index=True)
 
-    # Choose a single platform for the whole table so every pair is compared on the same retained targets.
-    median = cells.groupby(["application", *PAIR]).auc.transform("median")
-    deviation = (cells.auc - median).abs().groupby(cells.platform).median()
-    platforms = cells.groupby("application").platform.unique()
-    protected = [values[0] for values in platforms if len(values) == 1]
-    deviation = deviation.drop(index=protected, errors="ignore")
+    deviation = _omittable_platform_deviations(cells)
     omitted = deviation.idxmax() if not deviation.empty else None
     retained_cells = cells[cells.platform != omitted]
+
+    cold_cells = cells[cells.historical == COLD]
+    cold_deviation = _omittable_platform_deviations(cold_cells)
+    cold_omitted = cold_deviation.idxmax() if not cold_deviation.empty else None
+    cold_retained_cells = cold_cells[cold_cells.platform != cold_omitted]
 
     return SimpleNamespace(
         pretraining=_cross_auc_summary(cells, C.apps, ["historical"], draws, seed),
@@ -1114,7 +1114,21 @@ def cross_auc_breakdowns(C, draws=2000, seed=0):
         pretraining_by_omitted_platform={
             platform: _cross_auc_summary(cells[cells.platform != platform], C.apps, ["historical"], draws, seed)
             for platform in sorted(deviation.index)},
+        cold_start=_cross_auc_summary(cold_cells, C.apps, PAIR, draws, seed).drop(
+            columns="AUC fit 0", errors="ignore"),
+        cold_start_without_platform=_cross_auc_summary(cold_retained_cells, C.apps, PAIR, draws, seed).drop(
+            columns="AUC fit 0", errors="ignore"),
+        cold_start_omitted_platform=cold_omitted,
     )
+
+
+def _omittable_platform_deviations(cells):
+    """Score each platform by its median absolute deviation from pair/app medians."""
+    median = cells.groupby(["application", *PAIR]).auc.transform("median")
+    deviation = (cells.auc - median).abs().groupby(cells.platform).median()
+    platforms = cells.groupby("application").platform.unique()
+    protected = [values[0] for values in platforms if len(values) == 1]
+    return deviation.drop(index=protected, errors="ignore")
 
 
 def omitted_platform_matrix(tables):
