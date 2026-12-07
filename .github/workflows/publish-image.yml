@@ -8,6 +8,22 @@ on:
         description: "Image tag suffix gaussian = llama-cpu-gaussian"
         required: false
         default: ""
+      variant:
+        description: "Image variant"
+        required: false
+        type: choice
+        options:
+          - cpu
+          - cuda
+        default: cuda
+      architecture:
+        description: "Target architecture"
+        required: false
+        type: choice
+        options:
+          - amd64
+          - arm64
+        default: amd64
       local_model:
         description: "Local active-sampling model"
         required: false
@@ -26,58 +42,79 @@ permissions:
   packages: write
 
 env:
-  #   tag:        short image tag suffix gaussian = llama-cpu-gaussian
-  #   model:      local active-sampling model
-  #   pretrained: historical model fitted on llama/results/ in CI
-  #   exclude:    optional regex of training runs to exclude
-  MODELS: >-
+  #   variant:      cpu or cuda
+  #   architecture: amd64 or arm64
+  #   tag:          image tag suffix (published as llama-<variant>-<tag>)
+  #   model:        local active-sampling model
+  #   pretrained:   historical model fitted on llama/results/ in CI
+  #   exclude:      optional regex of training runs to exclude
+  IMAGES: >-
     [
-      {"tag": "gaussian", "model": "gaussian-process", "pretrained": "hardware"},
-      {"tag": "1660-nh-rf", "model": "smac-forest", "pretrained": "no-hardware-random-forest", "exclude": "1660"},
-      {"tag": "1660-none-gp", "model": "gaussian-process", "pretrained": "none", "exclude": "1660"}
+      {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-none-gaussian-process",                    "model": "gaussian-process", "pretrained": "none",                      "exclude": "1660"},
+      {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-no-hardware-random-forest-smac-forest", "model": "smac-forest",      "pretrained": "no-hardware-random-forest", "exclude": "1660"},
+
+      {"variant": "cuda", "architecture": "amd64", "tag": "5060ti-none-gaussian-process",                    "model": "gaussian-process", "pretrained": "none",                      "exclude": "5060"},
+      {"variant": "cuda", "architecture": "amd64", "tag": "5060ti-no-hardware-random-forest-smac-forest", "model": "smac-forest",      "pretrained": "no-hardware-random-forest", "exclude": "5060"},
+
+      {"variant": "cuda", "architecture": "arm64", "tag": "gb10-none-gaussian-process",                      "model": "gaussian-process", "pretrained": "none",                      "exclude": "gb10"},
+      {"variant": "cuda", "architecture": "arm64", "tag": "gb10-no-hardware-random-forest-smac-forest",   "model": "smac-forest",      "pretrained": "no-hardware-random-forest", "exclude": "gb10"},
+
+      {"variant": "cpu",  "architecture": "amd64", "tag": "8845hs-none-gaussian-process",                    "model": "gaussian-process", "pretrained": "none",                      "exclude": "8845"},
+      {"variant": "cpu",  "architecture": "amd64", "tag": "8845hs-no-hardware-random-forest-smac-forest", "model": "smac-forest",      "pretrained": "no-hardware-random-forest", "exclude": "8845"}
     ]
 
 jobs:
   configure:
     runs-on: ubuntu-24.04
     outputs:
-      models: ${{ steps.resolve.outputs.models }}
+      targets: ${{ steps.resolve.outputs.targets }}
     steps:
-      - name: Resolve model matrix
+      - name: Resolve image matrix
         id: resolve
         env:
           INPUT_TAG: ${{ inputs.model_tag }}
+          INPUT_VARIANT: ${{ inputs.variant }}
+          INPUT_ARCH: ${{ inputs.architecture }}
           INPUT_MODEL: ${{ inputs.local_model }}
           INPUT_PRETRAINED: ${{ inputs.pretrained_model }}
           INPUT_EXCLUDE: ${{ inputs.exclude }}
         run: |
           if [[ -n "$INPUT_TAG" ]]; then
-            models=$(jq -cn \
+            targets=$(jq -cn \
               --arg tag "$INPUT_TAG" \
+              --arg variant "${INPUT_VARIANT:-cuda}" \
+              --arg arch "${INPUT_ARCH:-amd64}" \
               --arg model "$INPUT_MODEL" \
               --arg pretrained "$INPUT_PRETRAINED" \
               --arg exclude "$INPUT_EXCLUDE" \
-              '[{tag: $tag, model: $model, pretrained: $pretrained, exclude: $exclude}]')
+              '[{
+                variant: $variant,
+                architecture: $arch,
+                runner: (if $arch == "amd64" then "ubuntu-24.04" else "ubuntu-24.04-arm" end),
+                tag: $tag,
+                model: $model,
+                pretrained: $pretrained,
+                exclude: $exclude
+              }]')
           else
-            models=$(jq -c '[.[] | {exclude: ""} + .]' <<< "$MODELS")
+            targets=$(jq -c '
+              [
+                .[] |
+                {exclude: ""} + . + {
+                  runner: (if .architecture == "amd64" then "ubuntu-24.04" else "ubuntu-24.04-arm" end)
+                }
+              ]' <<< "$IMAGES")
           fi
-          echo "Resolved models: $models"
-          echo "models=$models" >> "$GITHUB_OUTPUT"
+          echo "Resolved targets: $targets"
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
 
   build:
     needs: configure
     strategy:
       fail-fast: false
       matrix:
-        variant: [cpu, cuda]
-        model: ${{ fromJSON(needs.configure.outputs.models) }}
-        architecture: [amd64, arm64]
-        include:
-          - architecture: amd64
-            runner: ubuntu-24.04
-          - architecture: arm64
-            runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
+        target: ${{ fromJSON(needs.configure.outputs.targets) }}
+    runs-on: ${{ matrix.target.runner }}
     steps:
       - uses: actions/checkout@v4
 
@@ -86,7 +123,7 @@ jobs:
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
       - name: Free disk space for CUDA image
-        if: matrix.variant == 'cuda'
+        if: matrix.target.variant == 'cuda'
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache \
             /usr/local/.ghcup /usr/local/share/powershell
@@ -103,83 +140,17 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push image by digest
-        id: build
+      - name: Build and push image
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: docker/llama.cpp.${{ matrix.variant }}.Dockerfile
-          platforms: linux/${{ matrix.architecture }}
+          file: docker/llama.cpp.${{ matrix.target.variant }}.Dockerfile
+          platforms: linux/${{ matrix.target.architecture }}
+          push: true
           build-args: |
-            LOCAL_MODEL=${{ matrix.model.model }}
-            PRETRAINED_MODEL=${{ matrix.model.pretrained }}
-            EXCLUDE=${{ matrix.model.exclude }}
-          tags: ${{ steps.image.outputs.name }}
-          outputs: type=image,push-by-digest=true,name-canonical=true,push=true
-
-      - name: Export image digest
-        env:
-          DIGEST: ${{ steps.build.outputs.digest }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/digests"
-          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: digests-llama-${{ matrix.variant }}-${{ matrix.model.tag }}-${{ matrix.architecture }}
-          path: ${{ runner.temp }}/digests/*
-          if-no-files-found: error
-          retention-days: 1
-
-  publish:
-    needs: [configure, build]
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: [cpu, cuda]
-        model: ${{ fromJSON(needs.configure.outputs.models) }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: digests-llama-${{ matrix.variant }}-${{ matrix.model.tag }}-amd64
-          path: ${{ runner.temp }}/digests
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: digests-llama-${{ matrix.variant }}-${{ matrix.model.tag }}-arm64
-          path: ${{ runner.temp }}/digests
-
-      - uses: docker/setup-buildx-action@v3
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Publish multi-platform tags
-        env:
-          VARIANT: ${{ matrix.variant }}
-          MODEL_TAG: ${{ matrix.model.tag }}
-        run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          tags=(
-            --tag "$image:llama-$VARIANT-$MODEL_TAG"
-            --tag "$image:llama-$VARIANT-$MODEL_TAG-sha-$GITHUB_SHA"
-          )
-          sources=()
-          for digest in "$RUNNER_TEMP"/digests/*; do
-            sources+=("$image@sha256:$(basename "$digest")")
-          done
-          docker buildx imagetools create "${tags[@]}" "${sources[@]}"
-
-      - name: Verify published architectures
-        env:
-          VARIANT: ${{ matrix.variant }}
-          MODEL_TAG: ${{ matrix.model.tag }}
-        run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          docker buildx imagetools inspect "$image:llama-$VARIANT-$MODEL_TAG-sha-$GITHUB_SHA" --raw |
-            jq --exit-status '[.manifests[].platform | select(.os == "linux") | .architecture] | sort == ["amd64", "arm64"]'
+            LOCAL_MODEL=${{ matrix.target.model }}
+            PRETRAINED_MODEL=${{ matrix.target.pretrained }}
+            EXCLUDE=${{ matrix.target.exclude }}
+          tags: |
+            ${{ steps.image.outputs.name }}:llama-${{ matrix.target.variant }}-${{ matrix.target.tag }}
+            ${{ steps.image.outputs.name }}:llama-${{ matrix.target.variant }}-${{ matrix.target.tag }}-sha-${{ github.sha }}
