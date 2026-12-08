@@ -130,3 +130,19 @@ with `MILC_THREADS` / `MILC_WORKERS`): 4 on a 2080 Ti job, 10 on GB10 — the sa
 
 A session is not resumable: a job that hits its time limit keeps the finished steps, but the session ends there.
 
+**Many sessions:** the `dphpc` QOS runs 1 job per user and accepts at most 3 submitted jobs, so a list of sessions
+is fed by `queue_sessions.sh` on the login node (works for llama too; restart it after the Sunday-midnight reboot):
+
+```bash
+cat > ~/milc-queue.txt <<'EOF'
+# app device pretrained model seed
+milc 2080ti no-hardware-random-forest smac-forest 0
+milc gb10 none gaussian-process 1
+EOF
+nohup setsid ./active-sampling/student-cluster/queue_sessions.sh ~/milc-queue.txt > ~/milc-queue.log 2>&1 < /dev/null &
+```
+
+Submitted lines move to `~/milc-queue.txt.submitted` (with job ids). The runner stops if a session fails within
+15 minutes. `python3 active-sampling/student-cluster/session_rows.py <results dir>` prints one tab-separated row
+per finished session for the Active Sampling Runs sheet.
+
