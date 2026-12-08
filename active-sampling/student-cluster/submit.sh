@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Submit a 25-step llama.cpp CUDA active-sampling Slurm job on the ETH student cluster.
+# Submit a 25-step CUDA active-sampling Slurm job (llama.cpp or MILC) on the ETH student cluster.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 BASE_DIR="${ACTIVE_SAMPLING_BASE:-/scratch/users/$USER/active-sampling}"
+APP="llama"
 DEVICE=""
 PRETRAINED=""
 MODEL=""
@@ -22,8 +23,8 @@ DRY_RUN=false
 usage() {
     cat <<'EOF'
 Usage:
-  submit.sh --device <1080ti|2080ti|5060ti|gb10> --pretrained <arch|none> --model <arch> [options]
-  submit.sh <device> <pretrained> <model> [options]
+  submit.sh [--app llama|milc] --device <1080ti|2080ti|5060ti|gb10> --pretrained <arch|none> --model <arch> [options]
+  submit.sh [--app llama|milc] <device> <pretrained> <model> [options]
 
 Required (no defaults):
   --device DEV         CUDA device type: 1080ti, 2080ti, 5060ti, or gb10
@@ -31,14 +32,15 @@ Required (no defaults):
   --model ARCH         Online active-sampling model architecture (any ml.models.MODEL_TYPES)
 
 Options:
+  --app llama|milc     Application (default: llama); milc uses <base>/milc/{weights,results}
   --steps N            Active-sampling steps (default: 25)
   --initial N          Initial builds before local model takes over (default: 2)
   --seed N             Random seed (default: 0)
-  --weights-dir DIR    Pretrained weights directory (default: /scratch/users/$USER/active-sampling/weights/<device>/<pretrained>)
-  --gguf-path PATH     Path to GGUF model (default: /scratch/users/jklemm/qwen2.5-3b-instruct-q4_k_m.gguf)
+  --weights-dir DIR    Pretrained weights directory (default: <base>[/milc]/weights/<device>/<pretrained>)
+  --gguf-path PATH     llama only: path to GGUF model (default: /scratch/users/jklemm/qwen2.5-3b-instruct-q4_k_m.gguf)
   --account NAME       Slurm account (default: $ACCOUNT or dphpc)
-  --time HH:MM:SS      Slurm time limit (default: 06:00:00 for gb10, 24:00:00 otherwise)
-  --output-dir DIR     Results folder (default: /scratch/users/$USER/active-sampling/results/<device>/<pretrained>__<model>)
+  --time HH:MM:SS      Slurm time limit (default: 06:00:00 for gb10 (milc: 10:00:00), 24:00:00 otherwise)
+  --output-dir DIR     Results folder (default: <base>[/milc]/results/<device>/<pretrained>__<model>)
   --dry-run            Print the sbatch command without submitting
   -h, --help           Show this help
 EOF
@@ -52,6 +54,10 @@ die() {
 POSITIONAL=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --app)
+            APP=${2:?--app requires llama or milc}
+            shift 2
+            ;;
         --device)
             DEVICE=${2:?--device requires a value}
             shift 2
@@ -127,6 +133,14 @@ if [[ ${#POSITIONAL[@]} -gt 3 ]]; then
     die "unexpected extra positional arguments: ${POSITIONAL[*]:3}"
 fi
 
+case "$APP" in
+    llama) APP_DIR="$BASE_DIR"; JOB_PREFIX="active-sampling" ;;
+    milc) APP_DIR="$BASE_DIR/milc"; JOB_PREFIX="active-sampling-milc" ;;
+    *)
+        die "invalid --app '$APP' (expected llama or milc)"
+        ;;
+esac
+
 case "$DEVICE" in
     1080ti|2080ti|5060ti|gb10) ;;
     "")
@@ -158,7 +172,7 @@ if [[ "$MODEL" == "random" && "$PRETRAINED" != "none" ]]; then
 fi
 
 if [[ -z "$WEIGHTS_DIR" ]]; then
-    WEIGHTS_DIR="$BASE_DIR/weights/$DEVICE/$PRETRAINED"
+    WEIGHTS_DIR="$APP_DIR/weights/$DEVICE/$PRETRAINED"
 fi
 
 [[ "$STEPS" =~ ^[1-9][0-9]*$ ]] || die "--steps must be a positive integer: $STEPS"
@@ -166,7 +180,10 @@ fi
 [[ "$SEED" =~ ^-?[0-9]+$ ]] || die "--seed must be an integer: $SEED"
 
 if [[ -z "$TIME_LIMIT" ]]; then
-    if [[ "$DEVICE" == "gb10" ]]; then
+    if [[ "$DEVICE" == "gb10" && "$APP" == "milc" ]]; then
+        # ~5 min per QUDA + MILC build on GB10, ~35-45 builds per 25-step session
+        TIME_LIMIT="10:00:00"
+    elif [[ "$DEVICE" == "gb10" ]]; then
         TIME_LIMIT="06:00:00"
     else
         TIME_LIMIT="24:00:00"
@@ -174,7 +191,7 @@ if [[ -z "$TIME_LIMIT" ]]; then
 fi
 
 if [[ -z "$OUTPUT_DIR" ]]; then
-    OUTPUT_DIR="$BASE_DIR/results/$DEVICE/${PRETRAINED}__${MODEL}"
+    OUTPUT_DIR="$APP_DIR/results/$DEVICE/${PRETRAINED}__${MODEL}"
 fi
 
 LOG_DIR="$BASE_DIR/logs"
@@ -184,9 +201,9 @@ SBATCH_CMD=(
     --account="$ACCOUNT"
     --gpus="${DEVICE}:1"
     --time="$TIME_LIMIT"
-    --job-name="active-sampling-${DEVICE}-${PRETRAINED}-${MODEL}"
-    --output="$LOG_DIR/active-sampling-%j.out"
-    --export="ALL,REPO_DIR=$REPO_DIR,STEPS=$STEPS,INITIAL=$INITIAL,SEED=$SEED,PRETRAINED=$PRETRAINED,MODEL=$MODEL,OUTPUT_DIR=$OUTPUT_DIR,WEIGHTS_DIR=$WEIGHTS_DIR,GGUF_PATH=$GGUF_PATH"
+    --job-name="${JOB_PREFIX}-${DEVICE}-${PRETRAINED}-${MODEL}"
+    --output="$LOG_DIR/${JOB_PREFIX}-%j.out"
+    --export="ALL,SAMPLING_APP=$APP,REPO_DIR=$REPO_DIR,STEPS=$STEPS,INITIAL=$INITIAL,SEED=$SEED,PRETRAINED=$PRETRAINED,MODEL=$MODEL,OUTPUT_DIR=$OUTPUT_DIR,WEIGHTS_DIR=$WEIGHTS_DIR,GGUF_PATH=$GGUF_PATH"
     "$REPO_DIR/active-sampling/student-cluster/active_sampling.sbatch"
     "$DEVICE"
     "$PRETRAINED"
@@ -200,10 +217,10 @@ if "$DRY_RUN"; then
 fi
 
 if [[ ! -f "$WEIGHTS_DIR/config.json" || ! -f "$WEIGHTS_DIR/space.json" ]]; then
-    die "pretrained weights not found in $WEIGHTS_DIR; run ./active-sampling/student-cluster/setup_cluster.sh on the headnode first"
+    die "pretrained weights not found in $WEIGHTS_DIR; run ./active-sampling/student-cluster/setup_cluster.sh --app $APP on the headnode first"
 fi
 if [[ "$PRETRAINED" != "none" && ! -f "$WEIGHTS_DIR/pretrained-${PRETRAINED}.joblib" ]]; then
-    die "missing $WEIGHTS_DIR/pretrained-${PRETRAINED}.joblib; run ./active-sampling/student-cluster/setup_cluster.sh on the headnode first"
+    die "missing $WEIGHTS_DIR/pretrained-${PRETRAINED}.joblib; run ./active-sampling/student-cluster/setup_cluster.sh --app $APP on the headnode first"
 fi
 
 mkdir -p "$LOG_DIR" "$OUTPUT_DIR"

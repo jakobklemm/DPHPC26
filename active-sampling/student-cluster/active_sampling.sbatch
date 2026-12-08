@@ -4,9 +4,10 @@
 #SBATCH --time=24:00:00
 #SBATCH --output=active-sampling-%j.out
 #
-# Slurm job for llama.cpp CUDA active sampling (25 steps by default) on the ETH student cluster.
-# Use submit.sh --device <dev> --pretrained <arch|none> --model <arch>
-# (or sbatch --gpus=<device>:1 ... active_sampling.sbatch <device> <pretrained> <model>).
+# Slurm job for CUDA active sampling (25 steps by default) on the ETH student cluster:
+# llama.cpp (default) or MILC + QUDA (SAMPLING_APP=milc).
+# Use submit.sh [--app milc] --device <dev> --pretrained <arch|none> --model <arch>
+# (or sbatch --gpus=<device>:1 --export=ALL,SAMPLING_APP=milc ... active_sampling.sbatch <device> <pretrained> <model>).
 # Installs no external dependencies at runtime.
 set -euo pipefail
 
@@ -20,6 +21,14 @@ PRETRAINED="${2:-${PRETRAINED:-}}"
 MODEL="${3:-${MODEL:-}}"
 
 BASE_SCRATCH="${ACTIVE_SAMPLING_BASE:-/scratch/users/$USER/active-sampling}"
+SAMPLING_APP="${SAMPLING_APP:-llama}"
+case "$SAMPLING_APP" in
+    llama) APP_NAME="llama.cpp"; APP_SCRATCH="$BASE_SCRATCH" ;;
+    milc) APP_NAME="milc"; APP_SCRATCH="$BASE_SCRATCH/milc" ;;
+    *) die "unsupported SAMPLING_APP '$SAMPLING_APP' (expected llama or milc)" ;;
+esac
+# MILC: sources (git checkouts), thermalized lattices and QUDA's CPM downloads, read-only from the campaign folder
+MILC_SHARED="${MILC_SHARED:-/scratch/users/tlemagnan/milc-campaign}"
 STEPS="${STEPS:-25}"
 INITIAL="${INITIAL:-2}"
 SEED="${SEED:-0}"
@@ -32,7 +41,7 @@ GGUF_URL="${GGUF_URL:-https://dphpc.cdn.jeykey.net/qwen2.5-3b-instruct-q4_k_m.gg
 [[ -n "$DEVICE" ]] || die "missing CUDA device parameter (1080ti | 2080ti | 5060ti | gb10)"
 [[ -n "$PRETRAINED" ]] || die "missing PRETRAINED parameter (explicit pretrained architecture or 'none')"
 [[ -n "$MODEL" ]] || die "missing MODEL parameter (explicit online model architecture)"
-WEIGHTS_DIR="${WEIGHTS_DIR:-$BASE_SCRATCH/weights/$DEVICE/$PRETRAINED}"
+WEIGHTS_DIR="${WEIGHTS_DIR:-$APP_SCRATCH/weights/$DEVICE/$PRETRAINED}"
 
 case "$DEVICE" in
     1080ti)
@@ -56,7 +65,7 @@ case "$DEVICE" in
         ;;
 esac
 
-OUTPUT_DIR="${OUTPUT_DIR:-$BASE_SCRATCH/results/$DEVICE/${PRETRAINED}__${MODEL}}"
+OUTPUT_DIR="${OUTPUT_DIR:-$APP_SCRATCH/results/$DEVICE/${PRETRAINED}__${MODEL}}"
 
 REPO_DIR="${REPO_DIR:-}"
 for candidate in \
@@ -79,7 +88,7 @@ ACTUAL_ARCH="$(uname -m)"
 
 echo "=== Job Info ==="
 echo "job_id=${SLURM_JOB_ID:-local} node=$(hostname) arch=$ACTUAL_ARCH cpus=$(nproc) device=$DEVICE start=$(date -Is)"
-echo "repo=$REPO_DIR weights=$WEIGHTS_DIR output=$OUTPUT_DIR steps=$STEPS initial=$INITIAL seed=$SEED pretrained=$PRETRAINED model=$MODEL"
+echo "app=$APP_NAME repo=$REPO_DIR weights=$WEIGHTS_DIR output=$OUTPUT_DIR steps=$STEPS initial=$INITIAL seed=$SEED pretrained=$PRETRAINED model=$MODEL"
 lscpu | grep -E "Model name|Architecture" || true
 nvidia-smi --query-gpu=name,compute_cap,driver_version,memory.total --format=csv,noheader
 clang++ --version | head -1
@@ -117,6 +126,41 @@ if [[ "$PRETRAINED" != "none" ]]; then
 fi
 cp -r "$WEIGHTS_DIR/." "$JOB_TMP/sampler/"
 
+export ACTIVE_SAMPLING_APP="$APP_NAME"
+export ACTIVE_SAMPLING_DEVICE=cuda
+export ACTIVE_SAMPLING_STEPS="$STEPS"
+export SAMPLER_DIR="$JOB_TMP/sampler"
+export WORKDIR="$JOB_TMP/work"
+export OUTPUT_DIR="$OUTPUT_DIR"
+export GP_WARNINGS_LOG="$OUTPUT_DIR/gp-warnings-${SLURM_JOB_ID:-local}.log"
+
+if [[ "$SAMPLING_APP" == "milc" ]]; then
+    echo "=== Using shared MILC + QUDA sources and lattices from $MILC_SHARED ==="
+    export MILC_SRC="$MILC_SHARED/src/milc_qcd"
+    export QUDA_SRC="$MILC_SHARED/src/quda"
+    export MILC_DATA="$MILC_SHARED/data"
+    export LLVM_BIN="$LLVM_DIR/bin"
+    for required in "$MILC_SRC/CMakeLists.txt" "$QUDA_SRC/CMakeLists.txt" \
+        "$MILC_DATA/lattice.l16161616" "$MILC_SHARED/cpm-cache"; do
+        [[ -r "$required" ]] || die "missing shared MILC input: $required"
+    done
+    echo "milc=$(git -C "$MILC_SRC" rev-parse --short HEAD) quda=$(git -C "$QUDA_SRC" rev-parse --short HEAD)"
+    # CPM wants a writable cache: copy the downloads (Eigen, CCCL) into the job, no network needed.
+    cp -r "$MILC_SHARED/cpm-cache" "$JOB_TMP/cpm-cache"
+    export CPM_SOURCE_CACHE="$JOB_TMP/cpm-cache"
+    # Every configuration builds QUDA fresh; the install is deleted after each run (scratch file quota).
+    export QUDA_CACHE="$JOB_TMP/quda"
+    # Parallel compile jobs = all CPUs of the job; OpenMP threads = its physical cores (docker/sample.py),
+    # as in the measurement campaigns (4 on a 2080 Ti job, 10 on GB10).
+    export MILC_WORKERS="$(nproc)"
+
+    echo "=== Running MILC active sampling ($STEPS steps) ==="
+    python3 "$REPO_DIR/docker/sample.py" --steps "$STEPS" --initial "$INITIAL" --seed "$SEED" \
+        --output "$OUTPUT_DIR" --model "$MODEL"
+    echo "=== Active sampling finished ($(date -Is)) ==="
+    exit 0
+fi
+
 if [[ -s "$GGUF_PATH" && -r "$GGUF_PATH" ]]; then
     echo "=== Using shared GGUF model at $GGUF_PATH ==="
     ln -s "$GGUF_PATH" "$JOB_TMP/gguf/$GGUF_NAME"
@@ -137,16 +181,10 @@ git -C "$LLAMA_SOURCE" apply "$REPO_DIR/llama/clang-cuda.patch"
 grep -q 'CMAKE_CUDA_COMPILER_ID STREQUAL "Clang"' "$LLAMA_SOURCE/ggml/src/ggml-cuda/CMakeLists.txt" \
     || die "clang-cuda.patch verification failed"
 
-export ACTIVE_SAMPLING_DEVICE=cuda
-export ACTIVE_SAMPLING_STEPS="$STEPS"
-export SAMPLER_DIR="$JOB_TMP/sampler"
 export LLAMA_SOURCE="$LLAMA_SOURCE"
 export LLAMA_CLANG_SRC="$LLAMA_SOURCE"
 export LLAMA_GGUF_DIR="$JOB_TMP/gguf"
-export WORKDIR="$JOB_TMP/work"
-export OUTPUT_DIR="$OUTPUT_DIR"
 export LLAMA_THREADS="$(nproc)"
-export GP_WARNINGS_LOG="$OUTPUT_DIR/gp-warnings-${SLURM_JOB_ID:-local}.log"
 
 echo "=== Running active sampling ($STEPS steps) ==="
 SAMPLE_ARGS=(

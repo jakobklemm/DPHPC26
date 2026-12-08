@@ -1,0 +1,102 @@
+# Active-sampling Docker images
+
+One image = one application, one backend and one pretrained model. Started on a machine, it measures a sequence of
+builds of the application on that machine and learns which build options make it fast (active sampling,
+`ml/active_sampling.py`). Every image runs offline: sources, inputs, toolchain, Python packages and the pretrained model
+are inside; the training data is not.
+
+| Dockerfile | Application | Backend | Workload |
+|---|---|---|---|
+| `llama.cpp.cpu.Dockerfile` | llama.cpp | CPU | Qwen2.5-3B Q4_K_M, pp512 + tg128 |
+| `llama.cpp.cuda.Dockerfile` | llama.cpp | CUDA (clang 22) | same, all layers on the GPU |
+| `milc.cpu.Dockerfile` | MILC `su3_rhmd_hisq` | CPU | 8^4 lattice, 1 trajectory of 10 MD steps, 5 measured runs |
+| `milc.cuda.Dockerfile` | MILC + QUDA | CUDA (clang 22) | 16^4 lattice, 1 trajectory of 10 MD steps, 1 warmup + 3 measured runs |
+
+All four use the same entry point, `sample.py`, which the student-cluster jobs call as well
+(`active-sampling/student-cluster/`), so a container session and a cluster session run identical code.
+CI publishes them to `ghcr.io/jakobklemm/dphpc26` (`.github/workflows/publish-image.yml`,
+`publish-milc-active-image.yml`).
+
+## MILC images
+
+### Run
+
+```bash
+# CUDA (x86-64 host, NVIDIA driver >= 570 for CUDA 12.8, NVIDIA Container Toolkit)
+docker run --rm --gpus all -v "$PWD/milc-out:/data" \
+  ghcr.io/jakobklemm/dphpc26:milc-cuda-1660ti-none-gaussian-process --steps 25 --seed 0
+
+# CPU only (x86-64 host)
+docker run --rm -v "$PWD/milc-out:/data" \
+  ghcr.io/jakobklemm/dphpc26:milc-cpu-davide-none-gaussian-process --steps 25 --seed 0
+
+# options of an image (model, pretrained model, defaults)
+docker run --rm ghcr.io/jakobklemm/dphpc26:milc-cpu-davide-none-gaussian-process --help
+```
+
+Options: `--steps N` (builds to measure, default 25), `--seed N` (default 0; repeat a session with another seed),
+`--initial N` (start builds before the model takes over, default 2), `--model NAME` (local model, default from the image),
+`--output DIR` (default `/data`). Environment: `MILC_THREADS` (OpenMP threads, default: physical cores),
+`MILC_WORKERS` (parallel compile jobs, default: all CPUs).
+
+Published tags (Active Sampling Runs sheet):
+
+| Tag | Variant | Pretrained model | Local model | Trained without |
+|---|---|---|---|---|
+| `milc-cpu-davide-none-gaussian-process` | CPU | none | gaussian-process | – |
+| `milc-cpu-davide-no-hardware-random-forest-smac-forest` | CPU | no-hardware-random-forest | smac-forest | – |
+| `milc-cuda-1660ti-none-gaussian-process` | CUDA | none | gaussian-process | `1660ti` runs |
+| `milc-cuda-1660ti-no-hardware-random-forest-smac-forest` | CUDA | no-hardware-random-forest | smac-forest | `1660ti` runs |
+
+### Output
+
+`/data/active-<UTC time>/` per session:
+
+- `session.json`: settings, machine (platform), workload, flag space
+- `0001/`, `0002/`, …: one folder per step = one build + benchmark, in the layout of `milc/results/`
+  (`build.json` with all options and the exact configure/compile commands, `benchmark.json`, `system.json`,
+  `source.yml`, `build.log`, `benchmark.log`; CUDA: QUDA `tunecache.tsv`). Copy them to `milc/results/` to use
+  them as training data.
+- `<step>-prediction/`: re-measurement of the model's current best prediction (`evaluation-only`; `reused.json` when
+  that build had already been measured)
+- `evaluation/`: per-step tables (attempted build, best so far, prediction quality, timings)
+- `best.json`: best build of the session and its performance (trajectories/s)
+
+### What is inside
+
+| | CPU image | CUDA image |
+|---|---|---|
+| Base | `ubuntu:24.04` | `nvidia/cuda:12.8.1-devel-ubuntu24.04` |
+| Compilers | clang 22 + lld + libomp (apt.llvm.org), CMake 3.31.6, Ninja | same; clang also compiles QUDA's CUDA code |
+| MILC | `551dc479` (git checkout in `/opt/src/milc`) | same |
+| QUDA | – | `af7e1508` (develop, `/opt/src/quda`) + its CMake downloads (CPM.cmake, Eigen, CCCL) in `/opt/cpm-cache` |
+| Lattice | `/opt/milc-data/lattice.l8888` (sha256 `c708abef…`) | `/opt/milc-data/lattice.l16161616` (sha256 `5a262b00…`) |
+| Sampler | `/opt/sampler`: `config.json`, `space.json` (flag space), `pretrained-*.joblib` | same |
+
+The lattices are the files of the measurement campaigns (`milc/data/`), so the solver does the same work as in the
+training data. The image build checks their sha256, configures QUDA once more with networking disabled
+(`RUN --network=none`) and fails if anything would need a download at run time.
+
+Each step builds QUDA (CUDA image) and MILC from source with the proposed options and checks that every flag reached
+the compile commands (`ml/live_milc.py`). Time per step on an x86 machine: CPU image ~1–2 min; CUDA image ~10–30 min
+(the QUDA build dominates; it scales with the number of cores).
+
+### Build locally
+
+```bash
+docker build -f docker/milc.cuda.Dockerfile -t milc-cuda \
+  --build-arg PRETRAINED_MODEL=no-hardware-random-forest --build-arg LOCAL_MODEL=smac-forest \
+  --build-arg EXCLUDE=1660ti .
+docker build -f docker/milc.cpu.Dockerfile -t milc-cpu \
+  --build-arg PRETRAINED_MODEL=none --build-arg LOCAL_MODEL=gaussian-process .
+```
+
+Build arguments: `PRETRAINED_MODEL` (`none` or any `ml.models.MODEL_TYPES` except `random`), `LOCAL_MODEL`,
+`EXCLUDE` (case-insensitive regex of runs left out of the training data, normally the target machine; check that it
+matches only that machine: the build prints the excluded platforms), `PRETRAIN_SEED`, `MILC_COMMIT`, `QUDA_COMMIT`.
+The build trains on `milc/results/` (only `source.yml`, `system.json`, `build.json` and `benchmark.json` of each run
+enter the build context, see `.dockerignore`) and writes the flag space for the target architecture, minus the session
+rules in `milc/active-sampling-space.json`.
+
+The Dockerfiles also build for `linux/arm64` (`TARGETARCH`), but only x86-64 images are published: the GB10 (ARM)
+runs use the student-cluster scripts with CUDA 13.1.

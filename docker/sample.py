@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+"""Active-sampling entry point of the Docker images and the student-cluster jobs.
+
+One script for every application with a live backend (ml/live_<app>.py):
+    ACTIVE_SAMPLING_APP=llama.cpp (default) or milc, or `sample prepare --app <app>`.
+
+    sample prepare --app APP ...   train the pretrained model and write the flag space (image build / cluster setup)
+    sample [options]               run one live session on this machine with the prepared sampler
+"""
 
 import argparse
 import json
@@ -13,16 +21,19 @@ for candidate in (Path(__file__).resolve().parent.parent, Path("/workspace")):
     if (candidate / "ml").is_dir() and str(candidate) not in sys.path:
         sys.path.insert(0, str(candidate))
 
-from ml import live_llama
+from ml import live_llama, live_milc
 from ml.active_sampling import DEFAULT_INITIAL, seeded
 from ml.live import run_session
-from ml.load import app_options, load_table, sampling_values
+from ml.load import REPOSITORY_ROOT, app_options, load_table, sampling_values
 from ml.models import MODEL_TYPES
 from ml.models.common import BaseModel
 from ml.models.gaussian_process import reset_warning_log
 from ml.search import SEARCH_SEED
 from ml.system import discover
 
+# Applications with a live backend: name -> (module, folder in the repository)
+LIVE_APPS = {live_llama.APPLICATION: (live_llama, "llama"), live_milc.APPLICATION: (live_milc, "milc")}
+APP = os.environ.get("ACTIVE_SAMPLING_APP", live_llama.APPLICATION)
 SAMPLER_DIR = Path(os.environ.get("SAMPLER_DIR", "/opt/sampler"))
 LLAMA_SOURCE = Path(os.environ.get("LLAMA_SOURCE", "/opt/llama.cpp"))
 GGUF_DIR = Path(os.environ.get("LLAMA_GGUF_DIR", "/opt/gguf"))
@@ -30,13 +41,55 @@ WORKDIR = Path(os.environ.get("WORKDIR", "/var/tmp/dphpc-work"))
 DEVICE = os.environ.get("ACTIVE_SAMPLING_DEVICE", "cpu")
 DEFAULT_STEPS = int(os.environ.get("ACTIVE_SAMPLING_STEPS", "25"))
 DEFAULT_OUTPUT = os.environ.get("OUTPUT_DIR", "/data")
+# Per-application rules for live sessions only (never applied to the training data): <app>/active-sampling-space.json
+SPACE_POLICY = "active-sampling-space.json"
+
+
+def usable_cpus():
+    """Logical CPUs this process may use (nproc), not the whole machine."""
+    try:
+        return len(os.sched_getaffinity(0))
+    except AttributeError:  # macOS
+        return os.cpu_count() or 1
+
+
+def physical_cores():
+    """Physical cores among the usable CPUs: MILC's OpenMP thread count, the same rule as the measurement
+    campaigns (milc/student-cluster/campaign_node.sbatch: 4 on a 2080 Ti job, 10 on GB10, whose lscpu
+    numbers the cores of its two clusters alike). Falls back to the CPU count without lscpu."""
+    try:
+        text = subprocess.check_output(["lscpu", "-p=CPU,CORE"], text=True)
+        core = dict(line.split(",") for line in text.splitlines() if not line.startswith("#"))
+        return len({core[str(cpu)] for cpu in os.sched_getaffinity(0)}) or usable_cpus()
+    except (OSError, subprocess.SubprocessError, KeyError, ValueError, AttributeError):
+        return usable_cpus()
+
+
+def apply_policy(space, policy, device):
+    """Remove values from the session's flag space (e.g. builds known to fail or to take hours).
+    policy: {"<device>": {"remove": {option: [values]}, "pin": {option: value}}}"""
+    rules = policy.get(device, {})
+    for option, values in rules.get("remove", {}).items():
+        if option in space:
+            space[option] = [choice for choice in space[option] if choice not in values]
+            if not space[option]:
+                raise ValueError(f"{SPACE_POLICY} removes every value of {option}")
+    for option, setting in rules.get("pin", {}).items():
+        if option in space:
+            space[option] = [setting]
+    return space
 
 
 def prepare(argv):
     parser = argparse.ArgumentParser(description="Generate pretrained weights and flag space for the image.")
+    parser.add_argument("--app", choices=sorted(LIVE_APPS), default=APP,
+                        help=f"Application (default: $ACTIVE_SAMPLING_APP or {live_llama.APPLICATION})")
     parser.add_argument("--model", choices=MODEL_TYPES, required=True)
     parser.add_argument("--pretrained", choices=["none"] + [n for n in MODEL_TYPES if n != "random"], required=True)
     parser.add_argument("--arch", help="Target CPU architecture (e.g. amd64, arm64)")
+    parser.add_argument("--device", choices=("cpu", "cuda"), default=DEVICE,
+                        help="Backend of the sessions; selects the rules of <app>/active-sampling-space.json "
+                             "(default: $ACTIVE_SAMPLING_DEVICE or cpu)")
     parser.add_argument("--seed", type=int, default=SEARCH_SEED)
     parser.add_argument("--exclude", metavar="REGEX",
                         help="Exclude runs whose path, platform, or GPU matches REGEX (case-insensitive)")
@@ -54,10 +107,14 @@ def prepare(argv):
             parser.error(f"invalid --exclude regex: {error}")
 
     reset_warning_log()
-    runs = app_options(load_table(args.data, live_llama.APPLICATION, skip_invalid_json=True, exclude=exclude))
+    module, folder = LIVE_APPS[args.app]
+    runs = app_options(load_table(args.data, module.APPLICATION, skip_invalid_json=True, exclude=exclude))
     args.output.mkdir(parents=True, exist_ok=True)
 
     space = sampling_values(runs, {"cpu_arch": args.arch} if args.arch else None)
+    policy_file = REPOSITORY_ROOT / folder / SPACE_POLICY
+    policy = json.loads(policy_file.read_text()) if policy_file.is_file() else {}
+    space = apply_policy(space, policy, args.device)
     (args.output / "space.json").write_text(json.dumps(space, indent=2, sort_keys=True) + "\n")
 
     pretrained_file = None
@@ -67,27 +124,44 @@ def prepare(argv):
         model.save(args.output / pretrained_file)
 
     config = {
+        "application": module.APPLICATION,
         "model": args.model,
         "pretrained": args.pretrained,
         "pretrained_file": pretrained_file,
         "space_file": "space.json",
         "exclude": exclude,
     }
+    if policy.get(args.device):
+        config["space_policy"] = {"device": args.device, **policy[args.device]}
     (args.output / "config.json").write_text(json.dumps(config, indent=2) + "\n")
-    print(f"Prepared llama.cpp sampler: model={args.model}, pretrained={args.pretrained}, "
+    print(f"Prepared {module.APPLICATION} sampler: model={args.model}, pretrained={args.pretrained}, "
           f"arch={args.arch or 'all'}, exclude={exclude or 'none'}, "
           f"{len(runs)} builds across {runs['platform'].nunique()} platforms")
 
 
+def live_options(application):
+    """Settings for ml/live_<app>.py prepare(): sources and parallelism of this machine or job."""
+    if application == live_milc.APPLICATION:
+        # Sources, lattices and toolchain come from MILC_SRC, QUDA_SRC, MILC_DATA, LLVM_BIN (see live_milc.prepare).
+        return {"workers": int(os.environ.get("MILC_WORKERS") or usable_cpus()),
+                "threads": int(os.environ.get("MILC_THREADS") or physical_cores())}
+    return {"source": str(LLAMA_SOURCE)}
+
+
 def run(argv):
     cfg = json.loads((SAMPLER_DIR / "config.json").read_text())
+    application = cfg.get("application", live_llama.APPLICATION)   # older samplers: llama.cpp only
+    if application != APP:
+        sys.exit(f"error: sampler in {SAMPLER_DIR} was prepared for {application}, "
+                 f"but ACTIVE_SAMPLING_APP is {APP}")
+    module, _ = LIVE_APPS[application]
     gpu_flag = "--gpus all " if DEVICE == "cuda" else ""
     exclude_line = f"  exclude:    {cfg['exclude']}\n" if cfg.get("exclude") else ""
     parser = argparse.ArgumentParser(
         prog="sample",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description=(
-            f"Active sampling container for llama.cpp\n"
+            f"Active sampling container for {application}\n"
             f"  device:     {DEVICE}\n"
             f"  model:      {cfg['model']} (default from config.json; override with --model)\n"
             f"  pretrained: {cfg['pretrained']}\n"
@@ -118,17 +192,20 @@ def run(argv):
             sys.exit("error: no NVIDIA GPU detected in container; run with --gpus all")
 
     WORKDIR.mkdir(parents=True, exist_ok=True)
-    gguf_link = WORKDIR / "gguf"
-    if not gguf_link.exists():
-        gguf_link.symlink_to(GGUF_DIR)
+    if application == live_llama.APPLICATION:
+        gguf_link = WORKDIR / "gguf"
+        if not gguf_link.exists():
+            gguf_link.symlink_to(GGUF_DIR)
 
     values = json.loads((SAMPLER_DIR / cfg["space_file"]).read_text())
     pretrained = BaseModel.load(SAMPLER_DIR / cfg["pretrained_file"]) if cfg["pretrained_file"] else None
     model_type = None if args.model == "random" else seeded(args.model, args.seed)   # as ml.main active-sampling
 
+    options = live_options(application)
+    print(f"{application} live options: {options}", flush=True)
     reset_warning_log()
     run_session(
-        live_llama,
+        module,
         model_type,
         discover(),
         table=None,
@@ -149,7 +226,7 @@ def run(argv):
             "seed": args.seed,
             "device": DEVICE,
         },
-        options={"source": str(LLAMA_SOURCE)},
+        options=options,
     )
 
 
