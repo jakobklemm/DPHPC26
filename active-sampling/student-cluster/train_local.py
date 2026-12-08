@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Train the llama.cpp pretrained active-sampling model locally with one hardware excluded
-and package weights + flag space into a single .tar.gz archive for S3 distribution."""
+"""Train the pretrained active-sampling model (llama.cpp or MILC) locally with one hardware excluded
+and package weights + flag space into a single .tar.gz archive or an unpacked directory."""
 
 import argparse
 import hashlib
@@ -31,10 +31,12 @@ def _load_sample_module():
 
 
 docker_sample = _load_sample_module()
-from ml import live_llama  # noqa: E402
 from ml.load import app_options, load_table  # noqa: E402
 from ml.models import MODEL_TYPES  # noqa: E402
 from ml.search import SEARCH_SEED  # noqa: E402
+
+# Application -> folder in the repository (training data <folder>/results, archive <folder>-weights-*.tar.gz)
+APP_FOLDERS = {name: folder for name, (_, folder) in docker_sample.LIVE_APPS.items()}
 
 DEVICE_DEFAULTS = {
     "1080ti": {"arch": "amd64", "exclude": "1080ti"},
@@ -73,6 +75,12 @@ def parse_args(argv=None):
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
+        "--app",
+        choices=sorted(APP_FOLDERS),
+        default="llama.cpp",
+        help="Application (default: llama.cpp).",
+    )
+    parser.add_argument(
         "--device",
         choices=sorted(DEVICE_DEFAULTS),
         help="Target cluster CUDA device; sets default --arch and --exclude if omitted.",
@@ -109,13 +117,12 @@ def parse_args(argv=None):
     parser.add_argument(
         "--data",
         nargs="+",
-        default=[str(REPO_ROOT / "llama" / "results")],
-        help="Benchmark results folders/ZIPs (default: llama/results).",
+        help="Benchmark results folders/ZIPs (default: <app folder>/results, e.g. llama/results).",
     )
     parser.add_argument(
         "--output",
         type=Path,
-        help="Output .tar.gz path (default: active-sampling/student-cluster/dist/llama-weights-<slug>.tar.gz).",
+        help="Output .tar.gz path (default: active-sampling/student-cluster/dist/<app folder>-weights-<slug>.tar.gz).",
     )
     parser.add_argument(
         "--output-dir",
@@ -123,6 +130,10 @@ def parse_args(argv=None):
         help="Write unpacked sampler files (config.json, space.json, pretrained.joblib) to this directory instead of a .tar.gz archive.",
     )
     args = parser.parse_args(argv)
+
+    folder = APP_FOLDERS[args.app]
+    if args.data is None:
+        args.data = [str(REPO_ROOT / folder / "results")]
 
     if args.device:
         defaults = DEVICE_DEFAULTS[args.device]
@@ -149,7 +160,7 @@ def parse_args(argv=None):
         slug_source = args.device or args.exclude
         slug = sanitize_slug(slug_source)
         args.output = (
-            REPO_ROOT / "active-sampling" / "student-cluster" / "dist" / f"llama-weights-{slug}-{args.pretrained}.tar.gz"
+            REPO_ROOT / "active-sampling" / "student-cluster" / "dist" / f"{folder}-weights-{slug}-{args.pretrained}.tar.gz"
         )
     return args
 
@@ -159,16 +170,17 @@ def main(argv=None):
     output_dir = args.output_dir.expanduser().resolve() if args.output_dir else None
     output_path = args.output.expanduser().resolve() if args.output else None
 
-    all_runs = app_options(load_table(args.data, live_llama.APPLICATION, skip_invalid_json=True))
+    all_runs = app_options(load_table(args.data, args.app, skip_invalid_json=True))
     all_platforms = set(all_runs["platform"].unique())
 
     filtered_runs = app_options(
-        load_table(args.data, live_llama.APPLICATION, skip_invalid_json=True, exclude=args.exclude)
+        load_table(args.data, args.app, skip_invalid_json=True, exclude=args.exclude)
     )
     included_platforms = sorted(filtered_runs["platform"].unique())
     excluded_platforms = sorted(all_platforms - set(included_platforms))
 
     print("\n=== Training Split Summary ===")
+    print(f"application:         {args.app}")
     print(f"exclude regex:       {args.exclude!r}")
     print(f"target arch:         {args.arch or 'all'}")
     print(f"included builds:     {len(filtered_runs)} across {len(included_platforms)} platform(s):")
@@ -189,6 +201,8 @@ def main(argv=None):
         os.environ["GP_WARNINGS_LOG"] = str(tmp_path / "gp-warnings.log")
         try:
             prepare_argv = [
+                "--app", args.app,
+                "--device", "cpu" if args.device is None else "cuda",
                 "--model", args.model,
                 "--pretrained", args.pretrained,
                 "--seed", str(args.seed),

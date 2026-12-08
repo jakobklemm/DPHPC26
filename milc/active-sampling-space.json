@@ -1,0 +1,15 @@
+{
+  "_comment": [
+    "Rules for live active-sampling sessions only (docker/sample.py prepare); the training data is not filtered.",
+    "cuda remove cuda:-fno-inline-functions: GPU code without inlining builds for 135 min on a 2080 Ti (148.9 s per",
+    "trajectory, 11.5x slower) and fails at run time on GB10 (hisq unitarization failures), 47 min build there.",
+    "One such pick would cost a session hours; the 5060 Ti/2080 Ti campaigns skipped it in random sampling as well.",
+    "cuda pin QUDA_VECTORIZE_SINGLE OFF: left at its default, QUDA compares the clang version (22) with CUDA 13.2 and",
+    "turns it ON for sm_100+, which does not compile with clang; every campaign build on GB10/5060 Ti pinned OFF, and on",
+    "sm_75/sm_61 QUDA forces OFF anyway."
+  ],
+  "cuda": {
+    "remove": {"cuda:-finline-functions": ["-fno-inline-functions"]},
+    "pin": {"QUDA_VECTORIZE_SINGLE": "OFF"}
+  }
+}

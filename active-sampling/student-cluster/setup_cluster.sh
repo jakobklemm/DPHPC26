@@ -2,12 +2,14 @@
 # One-time setup on the ETH student cluster headnode (uses 0 GPU hours):
 # 1. Creates prebuilt Python virtual environments under /scratch/users/$USER/active-sampling/
 # 2. Trains the pretrained active-sampling weights on the headnode for each target GPU
-#    and writes them to /scratch/users/$USER/active-sampling/weights/<device>/
+#    and writes them to /scratch/users/$USER/active-sampling/weights/<device>/ (llama.cpp)
+#    or /scratch/users/$USER/active-sampling/milc/weights/<device>/ (--app milc)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 BASE_DIR="/scratch/users/$USER/active-sampling"
+APP="llama"
 TARGET_ARCH="all"
 WITH_CATBOOST=false
 FORCE_VENV=false
@@ -24,6 +26,7 @@ Required:
   --pretrained ARCH        Pretrained model architecture to train (none, or any ml.models.MODEL_TYPES except random)
 
 Options:
+  --app llama|milc         Application (default: llama); milc weights go to <base-dir>/milc/weights
   --base-dir DIR           Base directory on scratch (default: /scratch/users/$USER/active-sampling)
   --arch x86_64|aarch64|all
                            Target architectures to prepare & train (default: all)
@@ -36,6 +39,10 @@ EOF
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --app)
+            APP=${2:?--app requires llama or milc}
+            shift 2
+            ;;
         --base-dir)
             BASE_DIR=${2:?--base-dir requires a path}
             shift 2
@@ -90,6 +97,15 @@ if [[ "$PRETRAINED" == *catboost* ]]; then
     WITH_CATBOOST=true
 fi
 
+case "$APP" in
+    llama) APP_NAME="llama.cpp"; APP_DIR="$BASE_DIR" ;;
+    milc) APP_NAME="milc"; APP_DIR="$BASE_DIR/milc" ;;
+    *)
+        echo "setup_cluster.sh: invalid --app '$APP' (expected llama or milc)" >&2
+        exit 2
+        ;;
+esac
+
 case "$TARGET_ARCH" in
     x86_64|aarch64|all) ;;
     *)
@@ -106,7 +122,7 @@ fi
 PY_VER="$("$PYTHON_BIN" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
 PY_NODOT="${PY_VER//./}"
 
-mkdir -p "$BASE_DIR/logs" "$BASE_DIR/results" "$BASE_DIR/weights"
+mkdir -p "$BASE_DIR/logs" "$APP_DIR/results" "$APP_DIR/weights"
 
 echo "=== Checking shared Clang/CMake/Ninja toolchains ==="
 for path in \
@@ -125,6 +141,27 @@ done
 /scratch/users/tlemagnan/clang-cuda-test/LLVM-22.1.8-Linux-X64/bin/clang++ --version | head -1
 /scratch/users/tlemagnan/milc-campaign/bin/cmake --version | head -1
 /scratch/users/tlemagnan/milc-campaign/bin/ninja --version | head -1
+
+if [[ "$APP" == "milc" ]]; then
+    # MILC + QUDA sources (git checkouts), thermalized lattices and QUDA's CPM downloads (Eigen, CCCL),
+    # shared read-only from tlemagnan's campaign folder: jobs build from them without network access.
+    echo "=== Checking shared MILC sources, lattices and QUDA dependencies ==="
+    MILC_SHARED=/scratch/users/tlemagnan/milc-campaign
+    for path in \
+        "$MILC_SHARED/src/milc_qcd/CMakeLists.txt" \
+        "$MILC_SHARED/src/quda/CMakeLists.txt" \
+        "$MILC_SHARED/data/lattice.l8888" \
+        "$MILC_SHARED/data/lattice.l16161616" \
+        "$MILC_SHARED/cpm-cache"
+    do
+        if [[ ! -r "$path" ]]; then
+            echo "setup_cluster.sh: shared MILC input missing or unreadable: $path" >&2
+            exit 1
+        fi
+    done
+    git -c safe.directory='*' -C "$MILC_SHARED/src/milc_qcd" rev-parse --short HEAD
+    git -c safe.directory='*' -C "$MILC_SHARED/src/quda" rev-parse --short HEAD
+fi
 
 PKGS=("numpy" "pandas>=2.1" "scikit-learn>=1.7" "joblib")
 if "$WITH_CATBOOST"; then
@@ -290,18 +327,21 @@ if [[ "$TARGET_ARCH" == "aarch64" || "$TARGET_ARCH" == "all" ]]; then
     DEVICES+=(gb10)
 fi
 
-echo "=== Training pretrained='$PRETRAINED' on headnode for devices: ${DEVICES[*]} ==="
+echo "=== Training $APP_NAME pretrained='$PRETRAINED' on headnode for devices: ${DEVICES[*]} ==="
 for dev in "${DEVICES[@]}"; do
-    echo "--- Training $dev / pretrained=$PRETRAINED ---"
+    echo "--- Training $APP_NAME $dev / pretrained=$PRETRAINED ---"
     "$TRAIN_PYTHON" "$SCRIPT_DIR/train_local.py" \
+        --app "$APP_NAME" \
         --device "$dev" \
         --pretrained "$PRETRAINED" \
         --seed "$SEED" \
-        --output-dir "$BASE_DIR/weights/$dev/$PRETRAINED"
+        --output-dir "$APP_DIR/weights/$dev/$PRETRAINED"
 done
 
 echo
 echo "Cluster setup complete under $BASE_DIR"
-echo "  weights: $BASE_DIR/weights/<device>/$PRETRAINED/pretrained-$PRETRAINED.joblib"
-echo "  gguf:    $GGUF_PATH"
-echo "  submit:  ./active-sampling/student-cluster/submit.sh --device <dev> --pretrained $PRETRAINED --model <arch>"
+echo "  weights: $APP_DIR/weights/<device>/$PRETRAINED/pretrained-$PRETRAINED.joblib"
+if [[ "$APP" == "llama" ]]; then
+    echo "  gguf:    $GGUF_PATH"
+fi
+echo "  submit:  ./active-sampling/student-cluster/submit.sh --app $APP --device <dev> --pretrained $PRETRAINED --model <arch>"
