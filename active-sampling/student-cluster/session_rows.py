@@ -29,6 +29,7 @@ def row(session):
     settings = read(session)
     steps = sorted(p for p in folder.iterdir() if p.is_dir() and re.fullmatch(r"\d{4}", p.name))
     system = read(steps[0] / "system.json") if steps else {}
+    system = system.get("Discovered", system)  # real GPU names (the top level may only say "CUDA device")
     cpu = system.get("CPU Info", {})
     gpus = [f"{gpu.get('gpu', '?')} (cc {gpu.get('compute_cap', '?')})"
             for gpus in system.get("Accelerators", {}).get("Accelerators", {}).values() for gpu in gpus]

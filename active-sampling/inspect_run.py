@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Inspect an active-sampling run directory: hardware, model configs, and best results."""
+"""Inspect an active-sampling run directory: hardware, model configs, and best results.
+
+Works for llama.cpp and MILC sessions (chosen by "application" in session.json)."""
 
 import argparse
 import csv
@@ -74,6 +76,178 @@ def collect_step_benchmarks(run_dir: Path) -> list[dict[str, Any]]:
     return results
 
 
+MILC = "milc"
+MILC_KEY_FLAGS = [
+    "-O",
+    "-march",
+    "-flto",
+    "-ffp-contract",
+    "cuda:-O",
+    "cuda:-ffp-contract",
+    "cuda:-funroll-loops",
+    "PRECISION",
+    "MIXED_PRECISION_GPU",
+    "KS_MULTICG",
+    "OMP",
+    "QUDA_OPENMP",
+    "QUDA_DSLASH_DOUBLE_STORE",
+    "QUDA_DSLASH_PREFETCH_TYPE",
+    "QUDA_MAX_MULTI_BLAS_N",
+    "QUDA_GPU_ARCH",
+]
+
+
+def is_milc(session: dict[str, Any] | None) -> bool:
+    return bool(session) and session.get("application") == MILC
+
+
+def collect_milc_steps(run_dir: Path) -> list[dict[str, Any]]:
+    """Collect every measured MILC build (steps and prediction checks); performance = trajectories per second."""
+    results: list[dict[str, Any]] = []
+    for entry in sorted(run_dir.iterdir()):
+        if not entry.is_dir():
+            continue
+        data = load_json(entry / "benchmark.json")
+        if not isinstance(data, list) or not data or data[0].get("avg_trajectories_per_second") is None:
+            continue
+        build_data = load_json(entry / "build.json") or {}
+        results.append(
+            {
+                "step": entry.name,
+                "bench": data[0],
+                "tps": data[0]["avg_trajectories_per_second"],
+                "config": build_data.get("config"),
+                "build": build_data,
+                "raw": data,
+            }
+        )
+    return results
+
+
+def session_steps(run_dir: Path) -> list[Path]:
+    """Numbered step directories (0001, 0002, ...), without the NNNN-prediction checks."""
+    return [entry for entry in sorted(run_dir.iterdir()) if entry.is_dir() and entry.name.isdigit()]
+
+
+def count_failed_builds(run_dir: Path) -> int:
+    return sum((load_json(step / "build.json") or {}).get("status") == "failed" for step in session_steps(run_dir))
+
+
+def hardware_names(run_dir: Path) -> tuple[str, str, str]:
+    """CPU model, architecture and first GPU name from the first system.json (its "Discovered" part has real names)."""
+    sys_path = find_first_step_file(run_dir, "system.json")
+    sys_data = load_json(sys_path) if sys_path else None
+    disc = sys_data.get("Discovered", sys_data) if sys_data else {}
+    cpu = disc.get("CPU Info", {})
+    gpu_name = "none"
+    for devices in disc.get("Accelerators", {}).get("Accelerators", {}).values():
+        if devices:
+            gpu_name = devices[0].get("gpu", "unknown")
+            break
+    return cpu.get("Model Name", "unknown"), cpu.get("Architecture", "unknown"), gpu_name
+
+
+def format_milc_flags(config: dict[str, Any] | None) -> str:
+    if not config:
+        return "unavailable"
+    return ", ".join(f"{k}={config[k]}" for k in MILC_KEY_FLAGS if k in config)
+
+
+def print_milc_configs(steps: list[dict[str, Any]]) -> None:
+    if not steps:
+        return
+    bench = steps[0]["bench"]
+    build = steps[0]["build"]
+    git = build.get("source_git") or {}
+    toolchain = build.get("toolchain") or {}
+    print(
+        f"Benchmark        : su3_rhmd_hisq, {bench.get('lattice', '?')} lattice, {bench.get('steps', '?')} MD steps, "
+        f"{len(bench.get('warmup_trajectory_seconds', []))} warmup + "
+        f"{len(bench.get('samples_trajectory_seconds', []))} measured trajectories"
+    )
+    print(f"MILC / QUDA      : {str(git.get('milc', 'unknown'))[:9]} / {str(git.get('quda', 'unknown'))[:9]}")
+    print(f"GPU code         : {build.get('gpu_arch', 'none')} via {build.get('cuda_compiler', 'none')}")
+    if toolchain.get("clang"):
+        print(f"Clang            : {toolchain['clang']}")
+    print(f"OpenMP Threads   : {bench.get('n_threads', 'unknown')} (compile jobs: {build.get('threads', '?')})")
+
+
+def print_milc_results(run_dir: Path, steps: list[dict[str, Any]]) -> None:
+    best_json = load_json(run_dir / "best.json")
+    final_csv = read_csv_first_row(run_dir / "evaluation.final.csv")
+    unit = (best_json or {}).get("unit", "trajectories/s")
+
+    print_section("Summary (Overall Best)")
+    if best_json:
+        print(
+            f"best.json        : {best_json.get('performance', 0):.4f} {unit} "
+            f"(source: {best_json.get('output_source', '?')}, steps: {best_json.get('steps', '?')})"
+        )
+        print(f"best.json flags  : {format_milc_flags(best_json.get('config'))}")
+
+    if final_csv and final_csv.get("final_actual_performance"):
+        print(
+            f"final_actual_perf: {float(final_csv['final_actual_performance']):.4f} {unit} "
+            f"(final_step={final_csv.get('final_step')}, pred_count={final_csv.get('prediction_count')})"
+        )
+
+    if steps:
+        best = max(steps, key=lambda s: s["tps"])
+        bench = best["bench"]
+        cg = bench.get("cg_iterations") or ["?"]
+        print(
+            f"Best Measured    : {best['tps']:.4f} trajectories/s at step {best['step']} "
+            f"({bench.get('avg_trajectory_seconds', 0):.2f} ± {bench.get('stddev_trajectory_seconds', 0):.2f} s "
+            f"per trajectory, {cg[0]} CG iterations)"
+        )
+        if best["config"]:
+            print(f"  -> flags       : {format_milc_flags(best['config'])}")
+        build_seconds = best["build"].get("build_time_seconds")
+        if build_seconds:
+            print(f"  -> build time  : {build_seconds / 60:.1f} min")
+
+        worst = min(steps, key=lambda s: s["tps"])
+        print(f"Slowest Measured : {worst['tps']:.4f} trajectories/s at step {worst['step']}")
+
+    print(
+        f"\nSteps            : {len(session_steps(run_dir))} step directories, "
+        f"{count_failed_builds(run_dir)} failed builds, {len(steps)} measured builds (incl. prediction checks)"
+    )
+
+
+def print_milc_summary_csv(run_dir: Path, session: dict[str, Any] | None, steps: list[dict[str, Any]]) -> None:
+    cpu_name, arch, gpu_name = hardware_names(run_dir)
+    session = session or {}
+    best_json = load_json(run_dir / "best.json")
+    if best_json and best_json.get("performance") is not None:
+        best_tps = f"{best_json['performance']:.4f}"
+    elif steps:
+        best_tps = f"{max(s['tps'] for s in steps):.4f}"
+    else:
+        best_tps = ""
+
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="")
+    writer.writerow(
+        [
+            run_dir.name,
+            cpu_name,
+            arch,
+            gpu_name,
+            session.get("model", "unknown"),
+            session.get("pretrained", "none"),
+            session.get("seed", ""),
+            f"{len(session_steps(run_dir))}/{session.get('steps', '?')}",
+            count_failed_builds(run_dir),
+            best_tps,
+        ]
+    )
+
+    print_section("Summary CSV")
+    print("Columns: run_id,cpu,arch,gpu,surrogate_model,pretrained,seed,steps,failed_builds,trajectories_per_s")
+    print(buf.getvalue())
+
+
 def print_section(title: str) -> None:
     print(f"\n=== {title} ===")
 
@@ -114,7 +288,8 @@ def print_hardware(run_dir: Path, first_bench: list[dict[str, Any]] | None) -> N
 
     if first_bench:
         b0 = first_bench[0]
-        print(f"llama-bench GPU  : {b0.get('gpu_info', 'unknown')} (backends: {b0.get('backends', 'unknown')})")
+        if "gpu_info" in b0:
+            print(f"llama-bench GPU  : {b0.get('gpu_info', 'unknown')} (backends: {b0.get('backends', 'unknown')})")
         print(f"CPU Threads      : {b0.get('n_threads', 'unknown')}")
 
 
@@ -326,6 +501,15 @@ def main() -> int:
         raise SystemExit(f"Error: {run_dir} is not a directory")
 
     session = load_json(run_dir / "session.json")
+    if is_milc(session):
+        steps = collect_milc_steps(run_dir)
+        print_hardware(run_dir, steps[0]["raw"] if steps else None)
+        print_configs(run_dir, session, None)
+        print_milc_configs(steps)
+        print_milc_results(run_dir, steps)
+        print_milc_summary_csv(run_dir, session, steps)
+        return 0
+
     steps = collect_step_benchmarks(run_dir)
     first_bench = steps[0]["raw"] if steps else None
 
