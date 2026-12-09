@@ -8,7 +8,7 @@
 - [NVIDIA GB10](hardwares/nvidia-gb10.json)
 - [NVIDIA GeForce RTX 2080 Ti](hardwares/nvidia-rtx-2080-ti.json)
 - [NVIDIA GeForce GTX 1660 Ti](hardwares/nvidia-gtx-1660-ti.json)
-- Intel CPU (hardware JSON pending)
+- [Intel Core i5-1038NG7](hardwares/intel-i5-1038ng7.json)
 
 Copy the prompt under your application and hardware headings.
 
@@ -53,7 +53,7 @@ Recommend the fastest build for the supplied system and workload using clang or 
 {"config": {option: value}}
 ```
 
-### Intel CPU
+### Intel Core i5-1038NG7
 
 ```text
 Use the llama.cpp source tree at commit 922f53ed33365630999867c218fefef9a3d9fd22.
@@ -109,7 +109,7 @@ Recommend the fastest build for the supplied system and workload using clang or 
 {"config": {option: value}}
 ```
 
-### Intel CPU
+### Intel Core i5-1038NG7
 
 ```text
 Use the GROMACS 2026.4 source tree at commit 6c69f720aa7378fddfee67f99d51aff21ccfb0a2.
@@ -165,7 +165,7 @@ Recommend the fastest build for the supplied system and workload using clang or 
 {"config": {option: value}}
 ```
 
-### Intel CPU
+### Intel Core i5-1038NG7
 
 ```text
 Use the MILC source tree at commit 551dc47950876bda2ff784dde86eff0d861b6997.
@@ -221,7 +221,7 @@ Recommend the fastest build for the supplied system and workload using clang or 
 {"config": {option: value}}
 ```
 
-### Intel CPU
+### Intel Core i5-1038NG7
 
 ```text
 Use the WarpX source tree at commit 2bb8b5011038e16901afd7383e67a2ea1184ccb6.
