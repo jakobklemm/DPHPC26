@@ -85,7 +85,7 @@ def sve_bits():
         return None
 
 
-def prepare(work, device, *, source=None, fftw=None, tpr=None, threads=None, cccl=None):
+def prepare(work, device, *, source=None, fftw=None, tpr=None, threads=None, workers=None, cccl=None):
     """Check the work folder and toolchain once; return the benchmark context."""
     input_name, nsteps = BENCHMARKS[device]
     folder = work / "gromacs"
@@ -108,11 +108,12 @@ def prepare(work, device, *, source=None, fftw=None, tpr=None, threads=None, ccc
     if problems:
         raise ValueError("cannot run GROMACS live sampling:\n  " + "\n  ".join(problems))
     threads = threads or available_cores()
-    if threads <= 0:
-        raise ValueError("threads must be positive")
+    workers = workers or threads   # parallel compile jobs (the campaigns: every CPU of the job)
+    if threads <= 0 or workers <= 0:
+        raise ValueError("threads and workers must be positive")
     context = {"source": source, "fftw": fftw, "fftw_md5": hashlib.md5(fftw.read_bytes()).hexdigest(),
                "tpr": tpr, "tpr_sha256": sha256_file(tpr), "nsteps": nsteps, "threads": threads,
-               "workers": threads, "device": device}
+               "workers": workers, "device": device}
     if device == "cuda":
         toolchain = cuda_toolchain()
         libomp = subprocess.run([toolchain[0], "-print-file-name=libomp.so"], capture_output=True,

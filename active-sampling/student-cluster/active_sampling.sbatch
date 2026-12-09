@@ -5,8 +5,8 @@
 #SBATCH --output=active-sampling-%j.out
 #
 # Slurm job for CUDA active sampling (25 steps by default) on the ETH student cluster:
-# llama.cpp (default) or MILC + QUDA (SAMPLING_APP=milc).
-# Use submit.sh [--app milc] --device <dev> --pretrained <arch|none> --model <arch>
+# llama.cpp (default), MILC + QUDA (SAMPLING_APP=milc) or GROMACS (SAMPLING_APP=gromacs).
+# Use submit.sh [--app milc|gromacs] --device <dev> --pretrained <arch|none> --model <arch>
 # (or sbatch --gpus=<device>:1 --export=ALL,SAMPLING_APP=milc ... active_sampling.sbatch <device> <pretrained> <model>).
 # Installs no external dependencies at runtime.
 set -euo pipefail
@@ -25,10 +25,14 @@ SAMPLING_APP="${SAMPLING_APP:-llama}"
 case "$SAMPLING_APP" in
     llama) APP_NAME="llama.cpp"; APP_SCRATCH="$BASE_SCRATCH" ;;
     milc) APP_NAME="milc"; APP_SCRATCH="$BASE_SCRATCH/milc" ;;
-    *) die "unsupported SAMPLING_APP '$SAMPLING_APP' (expected llama or milc)" ;;
+    gromacs) APP_NAME="gromacs"; APP_SCRATCH="$BASE_SCRATCH/gromacs" ;;
+    *) die "unsupported SAMPLING_APP '$SAMPLING_APP' (expected llama, milc or gromacs)" ;;
 esac
 # MILC: sources (git checkouts), thermalized lattices and QUDA's CPM downloads, read-only from the campaign folder
 MILC_SHARED="${MILC_SHARED:-/scratch/users/tlemagnan/milc-campaign}"
+# GROMACS: release source tree (2026.4), FFTW tarball and benchmark inputs of the GPU campaigns, read-only
+GROMACS_SHARED="${GROMACS_SHARED:-/scratch/users/tlemagnan/gromacs-campaign/gromacs}"
+GROMACS_CCCL="${GROMACS_CCCL:-/scratch/users/tlemagnan/clang-cuda-test/cccl-3.4.3}"
 STEPS="${STEPS:-25}"
 INITIAL="${INITIAL:-2}"
 SEED="${SEED:-0}"
@@ -155,6 +159,36 @@ if [[ "$SAMPLING_APP" == "milc" ]]; then
     export MILC_WORKERS="$(nproc)"
 
     echo "=== Running MILC active sampling ($STEPS steps) ==="
+    python3 "$REPO_DIR/docker/sample.py" --steps "$STEPS" --initial "$INITIAL" --seed "$SEED" \
+        --output "$OUTPUT_DIR" --model "$MODEL"
+    echo "=== Active sampling finished ($(date -Is)) ==="
+    exit 0
+fi
+
+if [[ "$SAMPLING_APP" == "gromacs" ]]; then
+    echo "=== Using shared GROMACS source, FFTW and inputs from $GROMACS_SHARED ==="
+    export GROMACS_SRC="$GROMACS_SHARED/gromacs-src"
+    export GROMACS_FFTW="$GROMACS_SHARED/fftw-3.3.10.tar.gz"
+    export GROMACS_INPUTS="$GROMACS_SHARED/inputs"
+    # CUDA's own cub does not compile with clang 22: the GPU campaigns used CCCL 3.4.3
+    export CCCL_DIR="$GROMACS_CCCL"
+    for required in "$GROMACS_SRC/CMakeLists.txt" "$GROMACS_FFTW" "$GROMACS_INPUTS/water_0096.tpr" \
+        "$CCCL_DIR/cub/cub"; do
+        [[ -r "$required" ]] || die "missing shared GROMACS input: $required"
+    done
+    # Same input as every GPU campaign run in gromacs/results (water_0096, 96k atoms)
+    echo "ffaeb36ad0f1772b5a3ec3610639705724e3f4dbd5d05fbd22dd3f05bbda2203  $GROMACS_INPUTS/water_0096.tpr" \
+        | sha256sum -c - || die "water_0096.tpr differs from the campaign input"
+    # Parallel compile jobs = all CPUs of the job; OpenMP threads = its physical cores (docker/sample.py),
+    # as in the GPU campaigns (4 on a 2080 Ti job, 3 on a 5060 Ti job). The GB10 campaign ran mdrun on all
+    # 20 CPUs (gromacs/jobs/campaign_gb10.sbatch: --threads $(nproc)), but lscpu numbers its cores so that the
+    # physical-core count would be 10: use every CPU there.
+    export GROMACS_WORKERS="$(nproc)"
+    if [[ "$DEVICE" == "gb10" ]]; then
+        export GROMACS_THREADS="$(nproc)"
+    fi
+
+    echo "=== Running GROMACS active sampling ($STEPS steps) ==="
     python3 "$REPO_DIR/docker/sample.py" --steps "$STEPS" --initial "$INITIAL" --seed "$SEED" \
         --output "$OUTPUT_DIR" --model "$MODEL"
     echo "=== Active sampling finished ($(date -Is)) ==="

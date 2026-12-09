@@ -2,7 +2,7 @@
 """Active-sampling entry point of the Docker images and the student-cluster jobs.
 
 One script for every application with a live backend (ml/live_<app>.py):
-    ACTIVE_SAMPLING_APP=llama.cpp (default) or milc, or `sample prepare --app <app>`.
+    ACTIVE_SAMPLING_APP=llama.cpp (default), milc or gromacs, or `sample prepare --app <app>`.
 
     sample prepare --app APP ...   train the pretrained model and write the flag space (image build / cluster setup)
     sample [options]               run one live session on this machine with the prepared sampler
@@ -21,7 +21,7 @@ for candidate in (Path(__file__).resolve().parent.parent, Path("/workspace")):
     if (candidate / "ml").is_dir() and str(candidate) not in sys.path:
         sys.path.insert(0, str(candidate))
 
-from ml import live_llama, live_milc
+from ml import live_gromacs, live_llama, live_milc
 from ml.active_sampling import DEFAULT_INITIAL, seeded
 from ml.live import run_session
 from ml.load import REPOSITORY_ROOT, app_options, load_table, sampling_values
@@ -32,7 +32,8 @@ from ml.search import SEARCH_SEED
 from ml.system import discover
 
 # Applications with a live backend: name -> (module, folder in the repository)
-LIVE_APPS = {live_llama.APPLICATION: (live_llama, "llama"), live_milc.APPLICATION: (live_milc, "milc")}
+LIVE_APPS = {live_llama.APPLICATION: (live_llama, "llama"), live_milc.APPLICATION: (live_milc, "milc"),
+             live_gromacs.APPLICATION: (live_gromacs, "gromacs")}
 APP = os.environ.get("ACTIVE_SAMPLING_APP", live_llama.APPLICATION)
 SAMPLER_DIR = Path(os.environ.get("SAMPLER_DIR", "/opt/sampler"))
 LLAMA_SOURCE = Path(os.environ.get("LLAMA_SOURCE", "/opt/llama.cpp"))
@@ -54,9 +55,11 @@ def usable_cpus():
 
 
 def physical_cores():
-    """Physical cores among the usable CPUs: MILC's OpenMP thread count, the same rule as the measurement
-    campaigns (milc/student-cluster/campaign_node.sbatch: 4 on a 2080 Ti job, 10 on GB10, whose lscpu
-    numbers the cores of its two clusters alike). Falls back to the CPU count without lscpu."""
+    """Physical cores among the usable CPUs: the OpenMP thread count of MILC and GROMACS, the same rule as the
+    measurement campaigns (milc/student-cluster/campaign_node.sbatch, gromacs/student-cluster/
+    campaign_gromacs_node.sbatch: 4 on a 2080 Ti job, 3 on a 5060 Ti job, 8 on a Ryzen 7 5800X; 10 on GB10,
+    whose lscpu numbers the cores of its two clusters alike, so the GROMACS GB10 job sets GROMACS_THREADS).
+    Falls back to the CPU count without lscpu."""
     try:
         text = subprocess.check_output(["lscpu", "-p=CPU,CORE"], text=True)
         core = dict(line.split(",") for line in text.splitlines() if not line.startswith("#"))
@@ -141,6 +144,17 @@ def prepare(argv):
 
 def live_options(application):
     """Settings for ml/live_<app>.py prepare(): sources and parallelism of this machine or job."""
+    if application == live_gromacs.APPLICATION:
+        # Source tree, FFTW tarball and the benchmark inputs (water_0048.tpr for CPU, water_0096.tpr for CUDA)
+        # come from GROMACS_SRC, GROMACS_FFTW, GROMACS_INPUTS; CCCL (CUDA only) from CCCL_DIR (live_gromacs.prepare).
+        options = {"workers": int(os.environ.get("GROMACS_WORKERS") or usable_cpus()),
+                   "threads": int(os.environ.get("GROMACS_THREADS") or physical_cores())}
+        for key, variable in (("source", "GROMACS_SRC"), ("fftw", "GROMACS_FFTW")):
+            if os.environ.get(variable):
+                options[key] = os.environ[variable]
+        if os.environ.get("GROMACS_INPUTS"):
+            options["tpr"] = str(Path(os.environ["GROMACS_INPUTS"]) / live_gromacs.BENCHMARKS[DEVICE][0])
+        return options
     if application == live_milc.APPLICATION:
         # Sources, lattices and toolchain come from MILC_SRC, QUDA_SRC, MILC_DATA, LLVM_BIN (see live_milc.prepare).
         return {"workers": int(os.environ.get("MILC_WORKERS") or usable_cpus()),
