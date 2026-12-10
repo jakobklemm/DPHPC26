@@ -1,0 +1,34 @@
+{
+  "config": {
+    "COMPILER": "gnu",
+    "MY_CC": "clang",
+    "MY_CXX": "clang++",
+    "ARCH_FLAG": "-mcpu=native",
+    "OPT": "-O3 -funroll-loops",
+    "PRECISION": 2,
+    "MPP": false,
+    "OMP": false,
+    "OFFLOAD": "cuda",
+    "WANTQUDA": true,
+    "WANT_FN_CG_GPU": true,
+    "WANT_FL_GPU": true,
+    "WANT_FF_GPU": true,
+    "WANT_GF_GPU": true,
+    "WANT_GA_GPU": true,
+    "WANT_MIXED_PRECISION_GPU": 2,
+    "WANT_MULTIGRID": false,
+    "WANTQPHIX": false,
+    "WANTGRID": false,
+    "QUDA_VERBOSITY": "SILENT",
+    "INLINEOPT": "-DC_GLOBAL_INLINE",
+    "CTIME": "",
+    "CDEBUG": ""
+  },
+  "fix": {
+    "from": "llm_baseline/GPT_6.2_Medium/milc/nvidia-gb10.json",
+    "removed": {
+      "ARCH": "arm64"
+    },
+    "why": "ARCH=arm64 means Apple Silicon in MILC's Makefile: with COMPILER=gnu, libraries/Make_vanilla adds the macOS-only flag '-arch arm64', which gcc on Linux rejects ('unrecognized command-line option -arch'); the config's ARCH_FLAG=-mcpu=native does not reach the libraries. Everything else unchanged."
+  }
+}
