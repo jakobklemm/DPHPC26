@@ -5,7 +5,9 @@ the campaign and active-sampling runs.
     python3 baselines/milc_baseline.py --name gb10 --output-root <dir> \
         official llm_baseline/GPT_6.2_Medium/milc/nvidia-gb10.json
 
-Each VARIANT is `official` or an llm_baseline JSON ({"config": {<MILC Makefile variable>: value}}).
+Each VARIANT is `official`, `official-single` (the official build with PRECISION=1, single precision: the precision
+the fastest tuned builds use, for a same-precision comparison) or an llm_baseline JSON
+({"config": {<MILC Makefile variable>: value}}).
 
 Build: MILC's own Makefile, as its docs and the LLM configs describe it: a fresh copy of the MILC source,
 `cd ks_imp_rhmc && cp ../Makefile . && make -j 1 su3_rhmd_hisq VAR=value ...` (the official
@@ -91,6 +93,8 @@ def load_variant(spec):
     """(label, Makefile variables, GPU architecture or None, source description)"""
     if spec == "official":
         return "official-clang", None, None, "baselines/milc.json (documented build, clang toolchain)"
+    if spec == "official-single":   # same build in single precision: the precision of the fastest tuned builds
+        return "official-single-clang", {"PRECISION": "1"}, None, "official build with PRECISION=1 (single)"
     path = Path(spec)
     data = json.loads(path.read_text())
     config = data.get("config", data)
@@ -368,8 +372,8 @@ def main():
     variants = []
     for spec in args.variants:
         label, make, arch, source = load_variant(spec)
-        if make is None:
-            make = official_variables(args.device)
+        if make is None or spec == "official-single":
+            make = official_variables(args.device) | (make or {})
         device = "cuda" if make.get("WANTQUDA", "false").lower() == "true" else "cpu"
         variants.append((label, make, arch, source, device))
     args.work.mkdir(parents=True, exist_ok=True)
