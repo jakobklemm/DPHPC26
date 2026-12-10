@@ -1,0 +1,119 @@
+{
+  "model": "bayes-pairs",
+  "pretrained": "support-vector",
+  "transfer": "nothing-fixed",
+  "pretrain_apps": [
+    "llama.cpp",
+    "gromacs",
+    "milc"
+  ],
+  "exclude": "3900x",
+  "steps": 10,
+  "initial": 2,
+  "seed": 0,
+  "workers": 24,
+  "threads": 24,
+  "device": "cpu",
+  "application": "warpx",
+  "platform": "AMD Ryzen 9 3900X 12-Core Processor",
+  "workload": "",
+  "space": {
+    "-O": [
+      "-O1",
+      "-O2",
+      "-O3",
+      "-Os",
+      "-Oz"
+    ],
+    "-ffp-contract": [
+      "-ffp-contract=fast",
+      "-ffp-contract=off",
+      "-ffp-contract=on"
+    ],
+    "-finline-functions": [
+      "-finline-functions",
+      "-fno-inline-functions"
+    ],
+    "-fslp-vectorize": [
+      "-fno-slp-vectorize",
+      "-fslp-vectorize"
+    ],
+    "-fstrict-aliasing": [
+      "-fno-strict-aliasing",
+      "-fstrict-aliasing"
+    ],
+    "-funroll-loops": [
+      "-fno-unroll-loops",
+      "-funroll-loops"
+    ],
+    "-fvectorize": [
+      "-fno-vectorize",
+      "-fvectorize"
+    ],
+    "-march": [
+      "-march=native",
+      "-march=x86-64",
+      "-march=x86-64-v2",
+      "-march=x86-64-v3"
+    ],
+    "-mprefer-vector-width": [
+      "-mprefer-vector-width=128",
+      "-mprefer-vector-width=256",
+      "default"
+    ],
+    "ABLASTR_POSITION_INDEPENDENT_CODE": [
+      "OFF",
+      "ON"
+    ],
+    "AMReX_ARRAY4_64BIT_INDEX": [
+      "OFF"
+    ],
+    "AMReX_FLATTEN_FOR": [
+      "OFF",
+      "ON"
+    ],
+    "AMReX_MATH_ERRNO": [
+      "OFF",
+      "ON"
+    ],
+    "BUILD_SHARED_LIBS": [
+      "OFF",
+      "ON"
+    ],
+    "WarpX_EB": [
+      "OFF",
+      "ON"
+    ],
+    "WarpX_FASTMATH": [
+      "OFF",
+      "ON"
+    ],
+    "WarpX_IPO": [
+      "OFF",
+      "ON"
+    ],
+    "WarpX_PARTICLE_PRECISION": [
+      "DOUBLE",
+      "SINGLE"
+    ],
+    "WarpX_PRECISION": [
+      "DOUBLE",
+      "SINGLE"
+    ],
+    "WarpX_QED": [
+      "OFF",
+      "ON"
+    ],
+    "WarpX_SIMD": [
+      "OFF"
+    ],
+    "WarpX_UNITY_BUILD": [
+      "OFF",
+      "ON"
+    ],
+    "WarpX_COMPUTE": [
+      "NOACC",
+      "OMP"
+    ]
+  }
+}
