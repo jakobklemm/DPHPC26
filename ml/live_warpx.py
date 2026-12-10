@@ -1,5 +1,6 @@
 """Live WarpX active sampling with the same CPU and CUDA workload."""
 
+import hashlib
 import json
 import math
 import os
@@ -120,11 +121,17 @@ def commands(config, context, build, device="cpu"):
             raise ValueError("WarpX Clang CUDA builds require a numeric GPU architecture")
         cuda = [f"--cuda-path={toolkit}", f"--cuda-gpu-arch=sm_{arch}", "--no-offload-new-driver",
                 "-Wno-unknown-cuda-version", f"-I{toolkit / 'include' / 'cccl'}"]
+        cuda_release = "-DNDEBUG -ffast-math" if cmake.get("WarpX_FASTMATH") == "ON" else "-DNDEBUG"
         targeted = [part for flag in flags for part in ("-Xarch_host", flag)]
         targeted.extend(part for flag in gpu_flags for part in ("-Xarch_device", flag))
+        targeted_str = shlex.join(targeted)
         configure.extend([f"-DCMAKE_CUDA_COMPILER={clang}", f"-DCUDAToolkit_ROOT={toolkit}",
                           f"-DCMAKE_CUDA_FLAGS={shlex.join(cuda)}",
-                          f"-DCMAKE_CUDA_FLAGS_RELEASE=-DNDEBUG {shlex.join(targeted)}"])
+                          f"-DCMAKE_CUDA_FLAGS_RELEASE={cuda_release} {targeted_str}",
+                          "-DCMAKE_CUDA_COMPILE_OBJECT=<CMAKE_CUDA_COMPILER> <DEFINES> <INCLUDES> <FLAGS> "
+                          f"{targeted_str} -x cuda -c <SOURCE> -o <OBJECT>",
+                          "-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld",
+                          "-DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld"])
     else:
         link = ["-fuse-ld=lld"]
         if cmake["WarpX_IPO"] == "ON":

@@ -2,6 +2,21 @@ name: Publish llama.cpp active-sampling images
 
 on:
   push:
+    paths:
+      - docker/llama.cpp.cpu.Dockerfile
+      - docker/llama.cpp.cuda.Dockerfile
+      - docker/sample.py
+      - ml/**
+      - properties/**
+      - llama/clang-cuda.patch
+      - llama/flags.json
+      - llama/results/**
+      - llama/llama_gpu_bench-random.py
+      - llama/llama_gpu_bench-profile.py
+      - llama/filter_llama_performance_flags.py
+      - runner.sh
+      - .dockerignore
+      - .github/workflows/publish-image.yml
   workflow_dispatch:
     inputs:
       model_tag:

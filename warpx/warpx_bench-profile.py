@@ -121,6 +121,14 @@ def verify_cuda_build(build, cmake, host_flags, gpu_flags, record):
     commands = [c["command"] for c in commands if "clang++" in c["command"] and "-x cuda" in c["command"]]
     if not commands or any(flag not in command for command in commands for flag in host_flags + gpu_flags):
         raise RuntimeError("CUDA compiler flags missing from compile commands")
+    targeted = " ".join(f"-Xarch_host {f}" for f in host_flags) + " " + " ".join(f"-Xarch_device {f}" for f in gpu_flags)
+    if any(not command.split(" -x cuda ")[0].endswith(targeted) for command in commands):
+        raise RuntimeError("CUDA catalog flags are not last in compile commands")
+    warpx = [c for c in commands if "/opt/src/warpx/Source" in c or "unity_0" in c]
+    for switch, wanted in {"-ffast-math": cmake["WarpX_FASTMATH"] == "ON",
+                           "-fno-math-errno": cmake["AMReX_MATH_ERRNO"] == "OFF"}.items():
+        if not warpx or not all((switch in c) == wanted for c in warpx):
+            raise RuntimeError(f"{switch} on all WarpX CUDA sources should be {wanted}")
     record["compile_commands_checked"] = len(commands)
     record["sample_compile_command"] = commands[0]
 
@@ -199,12 +207,16 @@ def main():
                 raise ValueError("Clang CUDA requires a numeric --cuda-arch")
             cuda_root = Path(nvcc).resolve().parent.parent
             cuda_base = f"--cuda-path={cuda_root} --cuda-gpu-arch=sm_{arch} --no-offload-new-driver -Wno-unknown-cuda-version -I{cuda_root / 'include/cccl'}"
+            cuda_release = "-DNDEBUG -ffast-math" if cmake.get("WarpX_FASTMATH") == "ON" else "-DNDEBUG"
             targeted = " ".join(f"-Xarch_host {f}" for f in flags) + " " + " ".join(f"-Xarch_device {f}" for f in gpu_flags)
             configure += [f"-DCMAKE_CUDA_COMPILER={shutil.which('clang++')}", f"-DCUDAToolkit_ROOT={cuda_root}",
-                          f"-DCMAKE_CUDA_FLAGS={cuda_base}", f"-DCMAKE_CUDA_FLAGS_RELEASE=-DNDEBUG {targeted}",
+                          f"-DCMAKE_CUDA_FLAGS={cuda_base}", f"-DCMAKE_CUDA_FLAGS_RELEASE={cuda_release} {targeted}",
                           f"-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG {tail}", f"-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG {tail}",
                           "-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> "
-                          f"{tail} -o <OBJECT> -c <SOURCE>"]
+                          f"{tail} -o <OBJECT> -c <SOURCE>",
+                          "-DCMAKE_CUDA_COMPILE_OBJECT=<CMAKE_CUDA_COMPILER> <DEFINES> <INCLUDES> <FLAGS> "
+                          f"{targeted} -x cuda -c <SOURCE> -o <OBJECT>",
+                          f"-DCMAKE_EXE_LINKER_FLAGS={link}", f"-DCMAKE_SHARED_LINKER_FLAGS={link}"]
         else:
             configure += [
             # In the release flags so the link step sees them, and again LAST on every compile so

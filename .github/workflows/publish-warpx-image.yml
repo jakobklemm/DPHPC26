@@ -1,22 +1,176 @@
-name: Publish WarpX CPU image
+name: Publish WarpX active-sampling images
 
 on:
   push:
     paths:
+      - docker/warpx.cpu.Dockerfile
+      - docker/warpx.cuda.Dockerfile
+      - docker/warpx_sample.py
       - warpx/**
-      - "!warpx/results/**"
       - "!warpx/README.md"
+      - ml/**
+      - properties/**
+      - llama/flags.json
+      - llama/results/**
+      - gromacs/flags.json
+      - gromacs/results/**
+      - milc/flags.json
+      - milc/results/**
+      - baselines/warpx_local.py
+      - llm_baseline/GPT_6.2_Medium/warpx/**
+      - .dockerignore
       - .github/workflows/publish-warpx-image.yml
   workflow_dispatch:
+    inputs:
+      model_tag:
+        description: "Image tag suffix (e.g. transfer-gp -> warpx-cuda-transfer-gp)"
+        required: false
+        default: ""
+      variant:
+        description: "Image variant"
+        required: false
+        type: choice
+        options:
+          - cpu
+          - cuda
+        default: cuda
+      architecture:
+        description: "Target architecture"
+        required: false
+        type: choice
+        options:
+          - amd64
+          - arm64
+        default: amd64
+      local_model:
+        description: "Local active-sampling model (also overridable at runtime with --model)"
+        required: false
+        default: "bayes-pairs"
+      pretrained_model:
+        description: "Pretrained transfer-learning model trained in CI (or 'none' for cold start)"
+        required: false
+        default: "support-vector"
+      transfer:
+        description: "Transfer-learning regime for the pretrained model"
+        required: false
+        type: choice
+        options:
+          - nothing-fixed
+          - application
+          - platform
+        default: nothing-fixed
+      pretrain_apps:
+        description: "Space-separated training applications for cross-application transfer"
+        required: false
+        default: "llama.cpp gromacs milc"
+      pretrain_on:
+        description: "Optional space-separated platform substrings to train on (e.g. for 'application' transfer)"
+        required: false
+        default: ""
+      exclude:
+        description: "Regex of hardware runs to exclude from training data"
+        required: false
+        default: ""
+      abstract_flags:
+        description: "Optional abstract-flags folder (empty = generic ml/concepts.py rules)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
   packages: write
 
+env:
+  #   variant:        cpu or cuda
+  #   architecture:   amd64 or arm64
+  #   tag:            image tag suffix (published as warpx-<variant>-<tag>)
+  #   model:          default local active-sampling model (overridable at runtime via --model)
+  #   pretrained:     transfer model fitted in CI (or "none" for cold start)
+  #   transfer:       nothing-fixed (default), application, or platform
+  #   pretrain_apps:  space-separated training apps (default: "llama.cpp gromacs milc")
+  #   pretrain_on:    optional space-separated platform substrings to select for pretraining
+  #   exclude:        optional regex of hardware runs to exclude from training data
+  #
+  # TODO: is this needed?
+  #   abstract_flags: optional folder of LLM abstract flag files
+  IMAGES: >-
+    [
+      {"variant": "cpu",  "architecture": "amd64", "tag": "ryzen-8845hs-a2", "model": "bayes-pairs",  "pretrained": "support-vector", "transfer": "application",   "pretrain_on": "8845HS"},
+      {"variant": "cpu",  "architecture": "amd64", "tag": "ryzen-8845hs-a3", "model": "sparse-bayes", "pretrained": "no-hardware",    "transfer": "nothing-fixed", "exclude": "8845hs"},
+      {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-a2",       "model": "bayes-pairs",  "pretrained": "support-vector", "transfer": "application",   "pretrain_on": "1950X"},
+      {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-a3",       "model": "sparse-bayes", "pretrained": "no-hardware",    "transfer": "nothing-fixed", "exclude": "1660ti"}
+    ]
+
 jobs:
-  publish:
-    # x86-64 only: the flag catalog uses x86 -march levels.
+  configure:
     runs-on: ubuntu-24.04
+    outputs:
+      targets: ${{ steps.resolve.outputs.targets }}
+    steps:
+      - name: Resolve image matrix
+        id: resolve
+        env:
+          INPUT_TAG: ${{ inputs.model_tag }}
+          INPUT_VARIANT: ${{ inputs.variant }}
+          INPUT_ARCH: ${{ inputs.architecture }}
+          INPUT_MODEL: ${{ inputs.local_model }}
+          INPUT_PRETRAINED: ${{ inputs.pretrained_model }}
+          INPUT_TRANSFER: ${{ inputs.transfer }}
+          INPUT_PRETRAIN_APPS: ${{ inputs.pretrain_apps }}
+          INPUT_PRETRAIN_ON: ${{ inputs.pretrain_on }}
+          INPUT_EXCLUDE: ${{ inputs.exclude }}
+          INPUT_ABSTRACT_FLAGS: ${{ inputs.abstract_flags }}
+        run: |
+          if [[ -n "$INPUT_TAG" ]]; then
+            targets=$(jq -cn \
+              --arg tag "$INPUT_TAG" \
+              --arg variant "${INPUT_VARIANT:-cuda}" \
+              --arg arch "${INPUT_ARCH:-amd64}" \
+              --arg model "$INPUT_MODEL" \
+              --arg pretrained "$INPUT_PRETRAINED" \
+              --arg transfer "${INPUT_TRANSFER:-nothing-fixed}" \
+              --arg pretrain_apps "${INPUT_PRETRAIN_APPS:-llama.cpp gromacs milc}" \
+              --arg pretrain_on "$INPUT_PRETRAIN_ON" \
+              --arg exclude "$INPUT_EXCLUDE" \
+              --arg abstract_flags "$INPUT_ABSTRACT_FLAGS" \
+              '[{
+                variant: $variant,
+                architecture: $arch,
+                runner: (if $arch == "amd64" then "ubuntu-24.04" else "ubuntu-24.04-arm" end),
+                tag: $tag,
+                model: $model,
+                pretrained: $pretrained,
+                transfer: $transfer,
+                pretrain_apps: $pretrain_apps,
+                pretrain_on: $pretrain_on,
+                exclude: $exclude,
+                abstract_flags: $abstract_flags
+              }]')
+          else
+            targets=$(jq -c '
+              [
+                .[] |
+                {
+                  transfer: "nothing-fixed",
+                  pretrain_apps: "llama.cpp gromacs milc",
+                  pretrain_on: "",
+                  exclude: "",
+                  abstract_flags: ""
+                } + . + {
+                  runner: (if .architecture == "amd64" then "ubuntu-24.04" else "ubuntu-24.04-arm" end)
+                }
+              ]' <<< "$IMAGES")
+          fi
+          echo "Resolved targets: $targets"
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: configure
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.configure.outputs.targets) }}
+    runs-on: ${{ matrix.target.runner }}
     steps:
       - uses: actions/checkout@v4
 
@@ -24,6 +178,15 @@ jobs:
         id: image
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
+      - name: Free disk space for CUDA image
+        if: matrix.target.variant == 'cuda'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache \
+            /usr/local/.ghcup /usr/local/share/powershell
+          docker image prune --all --force
+          df -h /
+
+      # Build on native runners rather than emulating ARM64 with QEMU.
       - uses: docker/setup-buildx-action@v3
 
       - name: Log in to GitHub Container Registry
@@ -33,12 +196,21 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v6
+      - name: Build and push image
+        uses: docker/build-push-action@v6
         with:
-          context: warpx
-          file: warpx/Dockerfile.cpu
-          platforms: linux/amd64
+          context: .
+          file: docker/warpx.${{ matrix.target.variant }}.Dockerfile
+          platforms: linux/${{ matrix.target.architecture }}
           push: true
+          build-args: |
+            LOCAL_MODEL=${{ matrix.target.model }}
+            PRETRAINED_MODEL=${{ matrix.target.pretrained }}
+            TRANSFER=${{ matrix.target.transfer }}
+            PRETRAIN_APPS=${{ matrix.target.pretrain_apps }}
+            PRETRAIN_ON=${{ matrix.target.pretrain_on }}
+            EXCLUDE=${{ matrix.target.exclude }}
+            ABSTRACT_FLAGS=${{ matrix.target.abstract_flags }}
           tags: |
-            ${{ steps.image.outputs.name }}:warpx-cpu
-            ${{ steps.image.outputs.name }}:warpx-cpu-sha-${{ github.sha }}
+            ${{ steps.image.outputs.name }}:warpx-${{ matrix.target.variant }}-${{ matrix.target.tag }}
+            ${{ steps.image.outputs.name }}:warpx-${{ matrix.target.variant }}-${{ matrix.target.tag }}-sha-${{ github.sha }}

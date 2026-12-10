@@ -129,11 +129,12 @@ def transferable_options(application):
             | set(CLANG_CUDA_FLAGS))
 
 
-def training_data(paths, application, *, applications=None, prompt=512, generate=128):
+def training_data(paths, application, *, applications=None, prompt=512, generate=128, exclude=None):
     """Runs of the other applications, the history of application transfer.
 
     paths: folders/ZIPs (default: the results folders of the other applications).
     applications: only these applications (default: all except the target).
+    exclude: regex exclude
     """
     others = [app for app in (applications or APPS) if app != application]
     if not others:
@@ -142,7 +143,7 @@ def training_data(paths, application, *, applications=None, prompt=512, generate
     if not paths:
         raise ValueError(f"application transfer to {application}: no results of {', '.join(others)} found; "
                          f"pass their result folders with --pretrain-data")
-    table = load_table(paths, None, skip_invalid_json=True, prompt=prompt, generate=generate)
+    table = load_table(paths, None, skip_invalid_json=True, prompt=prompt, generate=generate, exclude=exclude)
     return table[table.application.isin(others)]
 
 
@@ -273,4 +274,3 @@ def describe_history(model):
     if isinstance(model, CrossApplicationModel):
         return f"applications {', '.join(model.trained_on)} on {', '.join(model.platforms)}"
     return None
-
