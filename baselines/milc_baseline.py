@@ -5,9 +5,9 @@ the campaign and active-sampling runs.
     python3 baselines/milc_baseline.py --name gb10 --output-root <dir> \
         official llm_baseline/GPT_6.2_Medium/milc/nvidia-gb10.json
 
-Each VARIANT is `official`, `official-single` (the official build with PRECISION=1, single precision: the precision
-the fastest tuned builds use, for a same-precision comparison) or an llm_baseline JSON
-({"config": {<MILC Makefile variable>: value}}).
+Each VARIANT is `official` or an llm_baseline JSON ({"config": {<MILC Makefile variable>: value}}), optionally with
+the suffix `@single`: the same build with PRECISION=1 (single precision), the precision of the fastest tuned builds,
+for a same-precision comparison (`official-single` = `official@single`).
 
 Build: MILC's own Makefile, as its docs and the LLM configs describe it: a fresh copy of the MILC source,
 `cd ks_imp_rhmc && cp ../Makefile . && make -j 1 su3_rhmd_hisq VAR=value ...` (the official
@@ -90,11 +90,25 @@ def official_variables(device):
 
 
 def load_variant(spec):
-    """(label, Makefile variables, GPU architecture or None, source description)"""
-    if spec == "official":
-        return "official-clang", None, None, "baselines/milc.json (documented build, clang toolchain)"
-    if spec == "official-single":   # same build in single precision: the precision of the fastest tuned builds
-        return "official-single-clang", {"PRECISION": "1"}, None, "official build with PRECISION=1 (single)"
+    """(label, Makefile variables or None for the official build, GPU architecture or None, source description,
+    single precision?). The suffix @single sets PRECISION=1 on top of the variant."""
+    base, _, suffix = spec.partition("@")
+    if suffix not in ("", "single"):
+        raise SystemExit(f"unknown variant suffix @{suffix} (only @single)")
+    if base == "official-single":
+        base, suffix = "official", "single"
+    single = suffix == "single"
+    if base == "official":
+        if single:
+            return "official-single-clang", None, None, "official build with PRECISION=1 (single)", True
+        return "official-clang", None, None, "baselines/milc.json (documented build, clang toolchain)", False
+    label, make, arch, source = load_config(base)
+    if single:
+        label, source = f"{label}-single", f"{source} with PRECISION=1 (single)"
+    return label, make, arch, source, single
+
+
+def load_config(spec):
     path = Path(spec)
     data = json.loads(path.read_text())
     config = data.get("config", data)
@@ -371,9 +385,11 @@ def main():
     workers = args.workers or (len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count())
     variants = []
     for spec in args.variants:
-        label, make, arch, source = load_variant(spec)
-        if make is None or spec == "official-single":
-            make = official_variables(args.device) | (make or {})
+        label, make, arch, source, single = load_variant(spec)
+        if make is None:
+            make = official_variables(args.device)
+        if single:
+            make = make | {"PRECISION": "1"}
         device = "cuda" if make.get("WANTQUDA", "false").lower() == "true" else "cpu"
         variants.append((label, make, arch, source, device))
     args.work.mkdir(parents=True, exist_ok=True)
