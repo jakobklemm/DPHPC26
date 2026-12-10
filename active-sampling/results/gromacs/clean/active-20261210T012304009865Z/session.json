@@ -1,0 +1,122 @@
+{
+  "model": "smac-forest",
+  "pretrained": "no-hardware-random-forest",
+  "exclude": "gb10",
+  "steps": 25,
+  "initial": 2,
+  "seed": 1,
+  "device": "cuda",
+  "application": "gromacs",
+  "platform": "Cortex-X925 + CUDA device",
+  "workload": "cuda:water_0096.tpr:50000",
+  "space": {
+    "-O": [
+      "-O1",
+      "-O2",
+      "-O3",
+      "-Os",
+      "-Oz"
+    ],
+    "-ffp-contract": [
+      "-ffp-contract=fast",
+      "-ffp-contract=off",
+      "-ffp-contract=on"
+    ],
+    "-finline-functions": [
+      "-finline-functions",
+      "-fno-inline-functions"
+    ],
+    "-flto": [
+      "-flto=full",
+      "-flto=thin",
+      "-fno-lto"
+    ],
+    "-fmath-errno": [
+      "-fmath-errno",
+      "-fno-math-errno"
+    ],
+    "-fslp-vectorize": [
+      "-fno-slp-vectorize",
+      "-fslp-vectorize"
+    ],
+    "-fstrict-aliasing": [
+      "-fno-strict-aliasing",
+      "-fstrict-aliasing"
+    ],
+    "-funroll-loops": [
+      "-fno-unroll-loops",
+      "-funroll-loops"
+    ],
+    "-fvectorize": [
+      "-fno-vectorize",
+      "-fvectorize"
+    ],
+    "-march": [
+      "default"
+    ],
+    "-mcpu": [
+      "-mcpu=generic",
+      "-mcpu=native",
+      "-mcpu=neoverse-n1"
+    ],
+    "BUILD_SHARED_LIBS": [
+      "OFF",
+      "ON"
+    ],
+    "CMAKE_CUDA_ARCHITECTURES": [
+      "120",
+      "75"
+    ],
+    "GMX_CUDA_NB_SINGLE_COMPILATION_UNIT": [
+      "OFF",
+      "ON"
+    ],
+    "GMX_DOUBLE": [
+      "OFF",
+      "ON"
+    ],
+    "GMX_FFT_LIBRARY": [
+      "fftpack",
+      "fftw3"
+    ],
+    "GMX_GPU": [
+      "CUDA"
+    ],
+    "GMX_SIMD": [
+      "ARM_NEON_ASIMD",
+      "None"
+    ],
+    "GMX_SIMD_ACCURACY_BITS_SINGLE": [
+      "16",
+      "22"
+    ],
+    "GMX_USE_SIMD_KERNELS": [
+      "OFF",
+      "ON"
+    ],
+    "compiler": [
+      "clang"
+    ],
+    "cuda:-O": [
+      "-O1",
+      "-O2",
+      "-O3"
+    ],
+    "cuda:-ffp-contract": [
+      "-ffp-contract=fast",
+      "-ffp-contract=off",
+      "-ffp-contract=on"
+    ],
+    "cuda:-finline-functions": [
+      "-finline-functions",
+      "-fno-inline-functions"
+    ],
+    "cuda:-funroll-loops": [
+      "-fno-unroll-loops",
+      "-funroll-loops"
+    ],
+    "gpu_compiler": [
+      "clang"
+    ]
+  }
+}
