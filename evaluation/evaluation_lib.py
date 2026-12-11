@@ -36,7 +36,7 @@ from scipy.special import gammaln
 REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
-from ml.load import CFG, DEFAULT_RESULTS, app_options, load_table, parse_run, read_runs, strip  # noqa: E402
+from ml.load import APPS as APPS_LOAD, CFG, DEFAULT_RESULTS, app_options, load_table, parse_run, read_runs, strip  # noqa: E402
 from ml.transfer import NOTHING_FIXED  # noqa: E402
 
 warnings.filterwarnings("ignore", category=pd.errors.PerformanceWarning)
@@ -78,8 +78,12 @@ COLD = "(cold start)"
 RANDOM_PAIR = (COLD, "random")
 PAIR = ["historical", "local"]
 KEY = ["run", "platform", "pretrained", "model", "seed"]
+# Display names of the local models that are identical on one machine (ml/models SINGLE_MACHINE_TWINS): one name
+# per twin pair. Not CLI names: `ridge` = --model no-hardware (or hardware), `ridge-pairs` = no-hardware-interactions
+# (or hardware-interactions). hardware-three-way is no twin (its local fit differs) and keeps its own name; mapping
+# it to ridge-pairs too made the duplicate check drop the no-hardware-interactions sessions.
 TWINS = {"hardware": "ridge", "no-hardware": "ridge", "hardware-interactions": "ridge-pairs",
-         "no-hardware-interactions": "ridge-pairs", "hardware-three-way": "ridge-pairs"}
+         "no-hardware-interactions": "ridge-pairs"}
 
 # ---------------------------------------------------------------------------------------------------------
 # Style
@@ -257,6 +261,70 @@ def default_performance(pool, default_build):
     if (counts > 1).any():
         print("DEFAULT_BUILD matches several builds on", list(counts[counts > 1].index), "→ their mean is used")
     return pool[match].groupby("platform").performance.mean()
+
+
+# Measured comparison builds (baselines/results/): the build the application's documentation recommends
+# ("default", baselines/README.md) and the build an LLM recommended (llm_baseline/). Same benchmark and metric as
+# the campaigns. File names: llama.cpp `llama_<official|gpt62>_<hardware>[_<toolchain>].json` (llama-bench output),
+# MILC `milc/milc_<official-clang|official-single-clang|llm label[-single]>_<hardware>/<time>/benchmark.json`
+# (baselines/milc_baseline.py; "-single" = the same build in single precision, PRECISION=1). GROMACS: no runner yet.
+BASELINE_RESULTS = REPO / "baselines" / "results"
+LLAMA_TESTS = [[0, 128], [512, 0]]   # (n_prompt, n_gen) of the campaign workload, as in the pool's `workload`
+
+
+def _baseline_platform(cpu, gpu, hardware):
+    """Display name of the platform a comparison build ran on: from the recorded CPU (+ CUDA device), as
+    ml.load.platform_name; where the CPU is not recorded by name (llama-bench on GB10: "CPU"), from the hardware
+    name in the file name if it names exactly one platform."""
+    platform = short(f"{cpu} + CUDA device" if gpu else cpu)
+    if platform in SHORT.values():
+        return platform
+    matches = [s for s in dict.fromkeys(SHORT.values()) if hardware.lower() in s.lower().replace(" ", "")]
+    return matches[0] if len(matches) == 1 else platform
+
+
+def _shown_path(f):
+    return str(f.relative_to(REPO)) if f.is_relative_to(REPO) else str(f)
+
+
+def measured_baselines(app, root=BASELINE_RESULTS):
+    """One row per measured comparison build: platform, kind ("default" or "LLM"), source (file name label),
+    variant ("nvcc": gcc + nvcc instead of the campaign toolchain; "single": single precision; "" = the build as
+    documented / recommended, campaign toolchain), performance (campaign metric), file."""
+    perf = APPS_LOAD[app].performance
+    rows = []
+    if app == "llama.cpp":
+        for f in sorted(root.glob("llama_*.json")):
+            _, source, hardware, *variant = f.stem.split("_")
+            tests = json.loads(f.read_text())
+            if sorted([t["n_prompt"], t["n_gen"]] for t in tests) != LLAMA_TESTS:
+                print(f"{f.name}: other workload than the campaigns → left out")
+                continue
+            gpu = "CUDA" in tests[0].get("backends", "") and tests[0].get("gpu_info")
+            rows.append(dict(platform=_baseline_platform(tests[0]["cpu_info"], gpu, hardware), source=source,
+                             variant="nvcc" if "nvcc" in variant else "", performance=perf(tests),
+                             file=_shown_path(f)))
+    elif app == "milc":
+        for f in sorted((root / "milc").glob("milc_*_*/*/benchmark.json")):
+            _, source, hardware = f.parent.parent.name.split("_", 2)
+            single = "-single" in source
+            source = source.replace("-single", "")
+            host = json.loads((f.parent / "build.json").read_text()).get("host", {})
+            rows.append(dict(platform=_baseline_platform(host.get("cpu", "unknown CPU"), host.get("gpu"), hardware),
+                             source=source, variant="single" if single else "",
+                             performance=perf(json.loads(f.read_text())),
+                             file=_shown_path(f)))
+    table = pd.DataFrame(rows, columns=["platform", "kind", "source", "variant", "performance", "file"])
+    table["kind"] = np.where(table.source.str.startswith("official"), "default", "LLM")
+    return table
+
+
+def baseline_columns(measured):
+    """Mean performance per platform of each comparison build, columns as in E.baselines: "default build (%)",
+    "default build, nvcc (%)", "LLM build, single (%)", ... (in absolute units despite the name)."""
+    name = (measured.kind.map({"default": "default build", "LLM": "LLM build"})
+            + np.where(measured.variant != "", ", " + measured.variant, "") + " (%)")
+    return measured.groupby([measured.platform, name]).performance.mean().unstack()
 
 
 def raw_runs(app, path=None):
@@ -602,13 +670,33 @@ def _baselines(E, default_build):
     E.random_auc = E.random_curve.mean(axis=1)
     E.reference = sessions.groupby("platform").reference.max()
     E.median_perf = pool.groupby("platform").performance.median()
-    E.default_perf = default_performance(pool, default_build)
+    # Default build: the measured documented build (baselines/results/) where there is one, else DEFAULT_BUILD
+    # looked up in the pool. LLM build: the measured LLM recommendation.
+    E.measured = measured_baselines(E.app)
+    measured = baseline_columns(E.measured)
+    measured = measured.reindex(columns=list(dict.fromkeys(["default build (%)", "LLM build (%)", *sorted(measured)])))
+    E.default_perf = measured["default build (%)"].dropna().combine_first(default_performance(pool, default_build))
+    E.llm_perf = measured["LLM build (%)"].dropna()
     E.baselines = pd.DataFrame({"random AUC": E.random_auc,
                                 "median build (%)": 100 * E.median_perf / E.reference,
-                                "default build (%)": 100 * E.default_perf / E.reference}).reindex(E.PLATFORMS)
-    E.default_note = ("default build: " + ("not set" if not default_build else
-                      f"not measured on {list(E.baselines.index[E.baselines['default build (%)'].isna()])}")
-                      if E.baselines["default build (%)"].isna().any() else "")
+                                "default build (%)": 100 * E.default_perf / E.reference,
+                                "LLM build (%)": 100 * E.llm_perf / E.reference,
+                                **{c: 100 * measured[c].dropna() / E.reference for c in measured
+                                   if c not in ("default build (%)", "LLM build (%)")}}).reindex(E.PLATFORMS)
+    E.baselines = E.baselines.dropna(axis=1, how="all").reindex(columns=[c for c in E.baselines if c in (
+        "random AUC", "median build (%)", "default build (%)", "LLM build (%)") or E.baselines[c].notna().any()])
+    if E.measured.empty:
+        notes = [f"no measured default or LLM build of {APP_NAME[E.app]} in baselines/results/"
+                 + (" (DEFAULT_BUILD looked up in the pool instead)" if E.default_perf.size else "")]
+    else:
+        notes = []
+    notes += [f"{name}: not measured on {', '.join(E.baselines.index[E.baselines[column].isna()])}"
+             for name, column in (("default build", "default build (%)"), ("LLM build", "LLM build (%)"))
+             if E.baselines[column].isna().any() and not E.measured.empty]
+    elsewhere = sorted(set(E.measured.platform) - set(E.PLATFORMS))
+    if elsewhere:
+        notes.append(f"measured, but no sessions there: {', '.join(elsewhere)}")
+    E.default_note = "\n".join(notes)
 
 
 def _rank(E, one_per_historical):
@@ -663,7 +751,10 @@ def _rank(E, one_per_historical):
     E.cell, E.ranking, E.candidates = cell, ranking, candidates
     E.TOP = candidates.head(E.top_n).index.tolist()
     E.RANDOM_AUC = E.random_auc.reindex(PLATFORMS).mean()
-    E.DEFAULT_PCT = E.baselines["default build (%)"].mean()   # NaN until a default build is set and measured
+    # Means over hardware, drawn in the figures next to the AUC (also a mean over hardware): only when measured on
+    # every platform, else NaN (a mean over some platforms would not compare); per platform: baseline_comparison.
+    E.DEFAULT_PCT, E.LLM_PCT = (E.baselines[c].mean() if E.baselines[c].notna().all() else np.nan
+                                for c in ("default build (%)", "LLM build (%)"))
     E.STYLE = line_styles(E.TOP)
     E.hist_order = list(dict.fromkeys(h for h, _ in E.TOP))
     E.local_order = list(dict.fromkeys(l for _, l in E.TOP))
@@ -737,6 +828,8 @@ def figure_ranking(E):
     ax.axvline(E.RANDOM_AUC, color=INK2, ls="--", lw=1.6)
     if np.isfinite(E.DEFAULT_PCT):
         ax.axvline(E.DEFAULT_PCT, color=INK, ls=":", lw=1.8)
+    if np.isfinite(E.LLM_PCT):
+        ax.axvline(E.LLM_PCT, color=INK, ls="-.", lw=1.6)
     ax.set_yticks([y[p] for p in rows], [f"{int(ranking.loc[p, 'rank'])}. {label(p)}" for p in rows], fontsize=8)
     for tick, pair in zip(ax.get_yticklabels(), rows):
         tick.set_color(INK if kind[pair] in ("top", "random") else MUTED)
@@ -754,6 +847,8 @@ def figure_ranking(E):
                Line2D([], [], color=INK2, ls="--", lw=1.6, label=f"random, expected ({E.RANDOM_AUC:.1f})")]
     if np.isfinite(E.DEFAULT_PCT):
         handles.append(Line2D([], [], color=INK, ls=":", lw=1.8, label=f"default build ({E.DEFAULT_PCT:.1f})"))
+    if np.isfinite(E.LLM_PCT):
+        handles.append(Line2D([], [], color=INK, ls="-.", lw=1.6, label=f"LLM build ({E.LLM_PCT:.1f})"))
     fig.legend(handles=handles, loc="outside lower center", ncol=3, frameon=False, fontsize=10)
     ax.set_title(f"{APP_NAME[E.app]}: AUC of all {len(rows)} pairs, mean over {E.ON_PLATFORMS}", **TITLE_STYLE)
     plt.show()
@@ -769,7 +864,9 @@ def _draw_curves(E, ax, gap, pairs, styles, numbered=True):
     ax.plot(E.STEPS, random_line, color=INK2, ls="--", lw=2, label="random (expected)")
     if np.isfinite(E.DEFAULT_PCT):
         ax.axhline(E.DEFAULT_PCT, color=INK, ls=":", lw=2, label="default build")
-    lowest = [random_line.min(), cold.min().min() if len(cold) else np.nan, E.DEFAULT_PCT]
+    if np.isfinite(E.LLM_PCT):
+        ax.axhline(E.LLM_PCT, color=INK, ls="-.", lw=1.8, label="LLM build")
+    lowest = [random_line.min(), cold.min().min() if len(cold) else np.nan, E.DEFAULT_PCT, E.LLM_PCT]
     for rank, pair in enumerate(pairs, 1):
         if not pair_mask(E, pair).any():
             continue
@@ -799,6 +896,107 @@ def figure_curves(E, pairs=None):
     fig.legend(*top.get_legend_handles_labels(), loc="outside right center", frameon=False, fontsize=9.5)
     top.set_title(f"{APP_NAME[E.app]}: best build found so far, top {len(pairs)} pairs (mean over {E.ON_PLATFORMS})",
                   **TITLE_STYLE)
+    plt.show()
+
+
+BASELINE_STYLES = {"default build": dict(color=INK, ls=":"), "LLM build": dict(color=SERIES[0], ls="-.")}
+
+
+def _baseline_builds(E):
+    """{column of E.baselines: (name, line style)} of the comparison builds; variants (", nvcc", ", single") are
+    drawn lighter in the style of their kind."""
+    builds = {}
+    for c in E.baselines:
+        name = c.removesuffix(" (%)")
+        kind = name.split(",")[0]
+        if kind in BASELINE_STYLES:
+            style = dict(BASELINE_STYLES[kind], **({"color": MUTED if kind == "default build" else SERIES[4]}
+                                                    if "," in name else {}))
+            builds[c] = (name, style)
+    return builds
+
+
+def _platform_curve(E, pair, platform):
+    mask = (pair_mask(E, pair) & (E.sessions.platform == platform)).to_numpy()
+    return E.best_pct[mask].mean() if mask.any() else pd.Series(np.nan, index=E.STEPS)
+
+
+def _builds_to_reach(values, target):
+    """First step (builds measured, start builds included) at which the curve reaches `target`; NaN if never."""
+    reached = values.index[values >= target] if np.isfinite(target) else []
+    return reached[0] if len(reached) else np.nan
+
+
+def baseline_comparison(E, pair=None):
+    """Per platform: the measured default and LLM builds (% of reference) next to random and the top pair (or
+    `pair`): its AUC, best build after 5 / 10 / BUDGET builds, and after how many builds it reaches each build."""
+    pair = pair or E.TOP[0]
+    BUILDS = _baseline_builds(E)
+    builds = list(BUILDS)
+    rows = []
+    for p in E.PLATFORMS:
+        top, random_line = _platform_curve(E, pair, p), E.random_curve.loc[p] if p in E.random_curve.index else None
+        row = {c: E.baselines.loc[p, c] for c in builds}
+        row |= {"random AUC": E.random_auc.get(p, np.nan),
+                f"random best@{E.budget}": random_line[E.budget] if random_line is not None else np.nan,
+                "top pair AUC": top.mean() if top.notna().any() else np.nan,
+                **{f"top pair {n}": top[int(n.split("@")[1])] for n in E.BEST_AT}}
+        for c in builds:
+            name = BUILDS[c][0]
+            row[f"top pair: builds to reach {name}"] = _builds_to_reach(top, row[c])
+            row[f"random: builds to reach {name}"] = (_builds_to_reach(random_line, row[c])
+                                                      if random_line is not None else np.nan)
+        rows.append({"platform": p, **row})
+    table = pd.DataFrame(rows).set_index("platform").T
+    display(Markdown(f"Top pair: `{label(pair)}` · builds to reach: first step (start builds included) at which "
+                     f"the best build so far reaches that build, mean over seeds; – = not within {E.budget} builds "
+                     "or not measured"))
+    reach = [r for r in table.index if "builds to reach" in r]
+    return table.style.format(precision=2, na_rep="–").format("{:.0f}", subset=pd.IndexSlice[reach, :], na_rep="–")
+
+
+def figure_baselines(E, pair=None):
+    """Figure 3b: per platform with a measured default or LLM build, best build so far of the top pair (or `pair`)
+    and random against those builds."""
+    pair = pair or E.TOP[0]
+    BUILDS = _baseline_builds(E)
+    builds = list(BUILDS)
+    platforms = [p for p in E.PLATFORMS if E.baselines.loc[p, builds].notna().any()]
+    if not platforms:
+        print("no measured default or LLM build on the platforms of these sessions")
+        return
+    cols = min(len(platforms), 2)
+    rows_ = int(np.ceil(len(platforms) / cols))
+    fig, axes = plt.subplots(rows_, cols, figsize=(6.2 * cols, 3.9 * rows_), squeeze=False, sharex=True,
+                             layout="constrained")
+    for ax, p in zip(axes.flat, platforms):
+        top = _platform_curve(E, pair, p)
+        lowest = [top.min()]
+        if p in E.random_curve.index:
+            ax.plot(E.STEPS, E.random_curve.loc[p], color=INK2, ls="--", lw=2, label="random (expected)")
+            lowest.append(E.random_curve.loc[p].min())
+        ax.plot(E.STEPS, top, color=ACCENT, lw=2.4, label=f"top pair: {label(pair)}")
+        for c in builds:
+            value = E.baselines.loc[p, c]
+            if np.isfinite(value):
+                name, style = BUILDS[c]
+                ax.axhline(value, lw=1.9, label=name, **style)
+                lowest.append(value)
+        ax.set_ylim(max(np.floor(np.nanmin(lowest) - 0.5), 0), max(100.3, np.nanmax(lowest + [top.max()]) + 0.3))
+        ax.set_xlim(E.STEPS[0], E.STEPS[-1])
+        ax.set_xticks([E.STEPS[0], *range(5, E.budget + 1, 5)])
+        style_axis(ax, "y")
+        ax.set_title(p, loc="left", fontsize=12, fontweight="bold")
+    for ax in axes.flat[len(platforms):]:
+        ax.set_visible(False)
+    for ax in axes[-1]:
+        ax.set_xlabel("builds measured")
+    for ax in axes[:, 0]:
+        ax.set_ylabel("best build so far (% of reference)")
+    handles = {l: h for ax in axes.flat for h, l in zip(*ax.get_legend_handles_labels())}
+    fig.legend(handles.values(), handles.keys(), loc="outside lower center", ncol=4, frameon=False, fontsize=10)
+    fig.suptitle(f"{APP_NAME[E.app]}: active sampling vs. the default and LLM builds", x=0.01, ha="left",
+                 fontsize=15, fontweight="bold")
     plt.show()
 
 
@@ -842,7 +1040,7 @@ def figure_grid(ranking, top, random_auc, title, value="auc"):
 
 
 def figure_local_models(ranking, random_auc, default_pct=np.nan, title="AUC per local (active sampling) model",
-                        value="auc", delta="delta"):
+                        value="auc", delta="delta", llm_pct=np.nan):
     """Figure 7: AUC per local model, every historical model as a dot, cold start as a diamond."""
     warm = ranking.drop(index=COLD, level="historical", errors="ignore").reset_index()
     if not len(warm):
@@ -864,6 +1062,8 @@ def figure_local_models(ranking, random_auc, default_pct=np.nan, title="AUC per 
     ax.axvline(random_auc, color=INK2, ls="--", lw=1.6, label=f"random ({random_auc:.1f})")
     if np.isfinite(default_pct):
         ax.axvline(default_pct, color=INK, ls=":", lw=1.8, label=f"default build ({default_pct:.1f})")
+    if np.isfinite(llm_pct):
+        ax.axvline(llm_pct, color=INK, ls="-.", lw=1.6, label=f"LLM build ({llm_pct:.1f})")
     counts = above.groupby(warm.local).agg(["sum", "size"]).reindex(order)
     ax.text(1.04, 1.01, "beat random", transform=ax.transAxes, ha="center", va="bottom", fontsize=10, weight="bold")
     for name, (k, n) in counts.iterrows():
