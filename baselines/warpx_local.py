@@ -4,6 +4,11 @@
 Modes:
   --baseline  Official WarpX generally recommended/default CMake options
   --custom    Exact flags from --config (llm_baseline/GPT_6.2_Medium/warpx JSON)
+
+Metric as in the campaigns (ml/live_warpx.py): the WarpX::Evolve() time of AMReX's tiny profiler, mean over the
+repetitions. The profiler is AMReX's default and on in every campaign build, so --custom forces
+AMReX_TINY_PROFILE=ON when a config turns it off (recorded as "forced_options"); without it there is no Evolve()
+time and the total time would include the initialisation.
 """
 
 from __future__ import annotations
@@ -16,6 +21,7 @@ import shlex
 import shutil
 import statistics
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -255,6 +261,8 @@ def build_cmake_args(
         for k, v in cfg.items():
             if use_cuda and k in handled_cuda_keys:
                 continue
+            if k == "AMReX_TINY_PROFILE":
+                continue
             cmake_args.append(f"-D{k}={'ON' if v is True else 'OFF' if v is False else v}")
 
         if use_cuda:
@@ -264,6 +272,7 @@ def build_cmake_args(
 
         if "WarpX_CCACHE" not in cfg:
             cmake_args.append("-DWarpX_CCACHE=OFF")
+        cmake_args.append("-DAMReX_TINY_PROFILE=ON")
 
     if shutil.which("lld") and "CMAKE_EXE_LINKER_FLAGS" not in cfg:
         cmake_args.append("-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld")
@@ -381,20 +390,27 @@ def build_and_bench(
                 check=True,
             )
             wall_samples.append(time.perf_counter() - tb)
+            print(done.stdout, file=sys.stderr, flush=True)
             parsed_steps, total, evolve = parse_warpx_output(done.stdout)
-            if parsed_steps is not None and parsed_steps != steps:
+            if parsed_steps != steps:
                 raise SystemExit(f"Unexpected WarpX step count: {parsed_steps} != {steps}")
-            if total is not None:
-                total_samples.append(total)
-            if evolve is not None:
-                evolve_samples.append(evolve)
+            if total is None or evolve is None:
+                raise SystemExit("WarpX output has no Total Time or WarpX::Evolve() time (tiny profiler off?)")
+            total_samples.append(total)
+            evolve_samples.append(evolve)
 
-        primary = evolve_samples if len(evolve_samples) == reps else (total_samples if len(total_samples) == reps else wall_samples)
+        primary = evolve_samples
         mean_sec = statistics.mean(primary)
         result = {
             "mode": "baseline" if baseline else "custom",
             "device": "cuda" if use_cuda else "cpu",
             "compute": compute_mode,
+            "forced_options": (
+                {"AMReX_TINY_PROFILE": "ON"}
+                if not baseline and str(cfg.get("AMReX_TINY_PROFILE", "ON")).upper() not in ("ON", "TRUE", "1")
+                else {}
+            ),
+            "metric": "WarpX::Evolve() seconds (tiny profiler), mean over repetitions",
             "n_threads": n_threads,
             "steps": steps,
             "particles": PARTICLES,
