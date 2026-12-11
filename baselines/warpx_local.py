@@ -209,11 +209,14 @@ def build_cmake_args(
     cfg: dict[str, object],
     baseline: bool,
     default_cuda: bool,
+    precision: str,
     amrex_src: Path | None,
     picsar_src: Path | None,
 ) -> tuple[list[str], bool]:
     """Construct CMake configuration arguments for either --baseline or --custom mode."""
     cmake_args: list[str] = []
+
+    warpx_precision = "SINGLE" if precision == "single" else "DOUBLE"
 
     if amrex_src is not None:
         cmake_args.append(f"-DWarpX_amrex_src={amrex_src}")
@@ -241,6 +244,8 @@ def build_cmake_args(
             if use_cuda and k in {"CMAKE_C_COMPILER", "CMAKE_CXX_COMPILER"}:
                 continue
             cmake_args.append(f"-D{k}={v}")
+        cmake_args.append(f"-DWarpX_PRECISION={warpx_precision}")
+        cmake_args.append(f"-DWarpX_PARTICLE_PRECISION={warpx_precision}")
         if use_cuda:
             cmake_args.extend(_clang_cuda_args({}))
     else:
@@ -263,7 +268,12 @@ def build_cmake_args(
                 continue
             if k == "AMReX_TINY_PROFILE":
                 continue
+            if k in ("WarpX_PRECISION", "WarpX_PARTICLE_PRECISION"):
+                continue
             cmake_args.append(f"-D{k}={'ON' if v is True else 'OFF' if v is False else v}")
+
+        cmake_args.append(f"-DWarpX_PRECISION={warpx_precision}")
+        cmake_args.append(f"-DWarpX_PARTICLE_PRECISION={warpx_precision}")
 
         if use_cuda:
             if "WarpX_COMPUTE" not in cfg:
@@ -301,6 +311,7 @@ def build_and_bench(
     baseline: bool,
     cfg: dict[str, object],
     default_cuda: bool,
+    precision: str,
     workdir: str | None,
     source: str | None,
     amrex: str | None,
@@ -327,6 +338,7 @@ def build_and_bench(
             cfg=cfg,
             baseline=baseline,
             default_cuda=default_cuda,
+            precision=precision,
             amrex_src=amrex_src,
             picsar_src=picsar_src,
         )
@@ -341,6 +353,7 @@ def build_and_bench(
             print(json.dumps({
                 "mode": "baseline" if baseline else "custom",
                 "device": "cuda" if use_cuda else "cpu",
+                "precision": precision,
                 "configure_command": shlex.join(configure_cmd),
                 "compile_command": shlex.join(compile_cmd),
                 "benchmark_command": shlex.join(bench_cmd),
@@ -405,6 +418,7 @@ def build_and_bench(
             "mode": "baseline" if baseline else "custom",
             "device": "cuda" if use_cuda else "cpu",
             "compute": compute_mode,
+            "precision": precision,
             "forced_options": (
                 {"AMReX_TINY_PROFILE": "ON"}
                 if not baseline and str(cfg.get("AMReX_TINY_PROFILE", "ON")).upper() not in ("ON", "TRUE", "1")
@@ -445,6 +459,12 @@ def main() -> int:
         default=default_device,
         help=f"Backend to run on (default: {default_device})",
     )
+    parser.add_argument(
+        "--precision",
+        choices=("single", "double"),
+        default="double",
+        help="Floating-point precision: single -> WarpX_PRECISION=SINGLE, double -> WarpX_PRECISION=DOUBLE (default: double)",
+    )
     parser.add_argument("--config", help="Path to llm_baseline JSON file or inline JSON (required with --custom)")
     parser.add_argument("--workdir", help="Working directory for WarpX build")
     parser.add_argument("--source", help="Path to WarpX source tree (default: $WARPX_SRC or clone)")
@@ -481,6 +501,7 @@ def main() -> int:
         baseline=args.baseline,
         cfg=cfg,
         default_cuda=(args.device in ("gpu", "cuda")),
+        precision=args.precision,
         workdir=args.workdir,
         source=args.source,
         amrex=args.amrex,
