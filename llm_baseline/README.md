@@ -9,6 +9,7 @@
 - [NVIDIA GeForce RTX 2080 Ti](hardwares/nvidia-rtx-2080-ti.json)
 - [NVIDIA GeForce GTX 1660 Ti](hardwares/nvidia-gtx-1660-ti.json)
 - [Intel Core i5-1038NG7](hardwares/intel-i5-1038ng7.json)
+- [AMD Ryzen 7 8845HS](hardwares/amd-ryzen-7-8845hs.json)
 
 Copy the prompt under your application and hardware headings.
 
@@ -222,6 +223,19 @@ Recommend the fastest build for the supplied system and workload using clang or 
 ```
 
 ### Intel Core i5-1038NG7
+
+```text
+Use the WarpX source tree at commit 2bb8b5011038e16901afd7383e67a2ea1184ccb6.
+https://github.com/BLAST-WarpX/warpx/tree/2bb8b5011038e16901afd7383e67a2ea1184ccb6
+
+The benchmark simulates a 3D uniform thermal plasma with a 64 × 64 × 64 grid and 2,097,152 electrons for 20 time steps. Use the OpenMP CPU backend.
+
+Recommend the fastest build for the supplied system and workload using clang or clang++. Do not compile or run anything. Return only one compact JSON object in the following format.
+
+{"config": {option: value}}
+```
+
+### AMD Ryzen 7 8845HS
 
 ```text
 Use the WarpX source tree at commit 2bb8b5011038e16901afd7383e67a2ea1184ccb6.
