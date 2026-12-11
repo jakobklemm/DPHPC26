@@ -1,0 +1,26 @@
++ make -j 1 su3_rhmd_hisq COMPILER=gnu MY_CC=clang MY_CXX=clang++ ARCH=arm64 ARCH_FLAG=-mcpu=native 'OPT=-O3 -funroll-loops' PRECISION=2 MPP=false OMP=false OFFLOAD=cuda WANTQUDA=true WANT_FN_CG_GPU=true WANT_FL_GPU=true WANT_FF_GPU=true WANT_GF_GPU=true WANT_GA_GPU=true WANT_MIXED_PRECISION_GPU=2 WANT_MULTIGRID=false WANTQPHIX=false WANTGRID=false QUDA_VERBOSITY=SILENT INLINEOPT=-DC_GLOBAL_INLINE CTIME=-DPRTIME CDEBUG= CUDA_HOME=/cluster/data/cuda/aarch64/13.1.1 QUDA_HOME=/tmp/tlemagnan-milc-baseline-11818/work/quda-install CUDA_MATH=/cluster/data/cuda/aarch64/13.1.1 CUDA_COMP=/cluster/data/cuda/aarch64/13.1.1/lib64/stubs CUDA_NVML=/cluster/data/cuda/aarch64/13.1.1/lib64/stubs
+fatal: not a git repository (or any of the parent directories): .git
+make -f Makefile target "MYTARGET= su3_rhmd_hisq" "DEFINES= -DFN -DINT_ALG=INT_3G1F -DHISQ_REUNIT_ALLOW_SVD -DHISQ_REUNIT_SVD_REL_ERROR=1e-8 -DHISQ_REUNIT_SVD_ABS_ERROR=1e-8 -DHISQ_FF_MULTI_WRAPPER -DHISQ_FORCE_FILTER=5.0e-5" "GAUGE = symanzik_1loop_hisq_action.h" "QUARK = hisq/hisq_u3_action.h" "EXTRA_OBJECTS= charge_utilities.o fermion_links_from_site.o f_meas.o gauss_smear_ks.o gauss_smear_ks_cpu.o gauss_smear_ks_QUDA.o grsource_imp.o naik_eps_utilities.o path_transport.o rephase.o show_generic_ks_opts.o show_hisq_links_opts.o fermion_links.o fermion_links_fn_load_quda.o fermion_links_fn_twist_milc.o fn_links_milc.o ks_action_paths_hisq.o su3_mat_op.o stout_smear.o fermion_links_hisq_milc.o fermion_links_hisq_load.o  d_congrad5_fn_quda.o d_congrad5_two_src.o d_congrad5_fn_milc.o mat_invert.o ks_invert.o d_congrad5_fn.o d_congrad_opt.o report_invert_status.o dslash_fn.o ks_multicg_offset_quda.o ks_multicg.o ks_multicg_offset.o fermion_force_hisq_multi.o fermion_force_hisq_multi_quda.o show_hisq_force_opts.o gauge_force_imp_gpu.o gauge_action_imp_gpu.o gauge_action_imp.o gauge_stuff.o ranmom.o control.o"
+make[1]: Entering directory '/tmp/tlemagnan-milc-baseline-11818/work/milc/ks_imp_rhmc'
+fatal: not a git repository (or any of the parent directories): .git
+Building libraries with Make_vanilla
+cd ../libraries ;\
+make -f Make_vanilla "APP_CC=clang" "PRECISION=2" \
+        "ARCH=arm64" "COMPILER=gnu" all
+make[2]: Entering directory '/tmp/tlemagnan-milc-baseline-11818/work/milc/libraries'
+================================================================
+PLEASE CHECK COMPILERS: Libraries: gcc. Application: clang
+================================================================
+/bin/rm -f .lastmake.*
+make -f Make_vanilla clean
+make[3]: Entering directory '/tmp/tlemagnan-milc-baseline-11818/work/milc/libraries'
+/bin/rm -f *.1.o *.2.o su3.1.a su3.2.a complex.1.a complex.2.a
+make[3]: Leaving directory '/tmp/tlemagnan-milc-baseline-11818/work/milc/libraries'
+touch .lastmake.Make_vanilla.arm64
+gcc -c -O3 -funroll-loops -arch arm64 -DHAVE_QUDA -DFAST  -DMILC_PRECISION=2 cadd.c -o cadd.2.o
+gcc: error: unrecognized command-line option ‘-arch’; did you mean ‘-march=’?
+make[2]: *** [Make_template:12: cadd.2.o] Error 1
+make[2]: Leaving directory '/tmp/tlemagnan-milc-baseline-11818/work/milc/libraries'
+make[1]: *** [Make_template:419: libmake] Error 2
+make[1]: Leaving directory '/tmp/tlemagnan-milc-baseline-11818/work/milc/ks_imp_rhmc'
+make: *** [Make_template:225: su3_rhmd_hisq] Error 2
