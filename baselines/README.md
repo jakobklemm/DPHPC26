@@ -1,14 +1,24 @@
 # Documented baseline builds: MILC (+QUDA) and GROMACS, GPU
 
 The **recommended baseline** of each application: the build its own documentation tells a user to make, for the
-same program, input and GPU as our campaigns. Written down from the official docs (read 2026-12-01), **not yet
-built or measured**. Each one comes in two toolchain variants:
+same program, input and GPU as our campaigns. Written down from the official docs (read 2026-12-01). Each one
+comes in two toolchain variants:
 
 - **nvcc**: exactly as documented (gcc host compiler, nvcc for CUDA). What a normal user gets.
 - **clang**: the same documented options and flags, built with our campaign toolchain (clang 22.1.8 for C, C++ and
   CUDA). Same toolchain as every campaign run, as required by the team's `hpc-baseline` skill
   (`origin/baselines`: "Both configurations must target the same application revision, device, toolchain and
   workload"). Only the switches clang needs to compile CUDA at all are added; nothing is tuned.
+
+Measured so far (2026-12-11):
+
+- **MILC, clang variant only**, with `milc_baseline.py` (student cluster: `milc_slurm.sbatch`; other machines: the
+  MILC Docker images), next to the GPT-6.2 LLM configs, each also as `@single` (the same build with `PRECISION=1`,
+  the precision of the fastest tuned builds). Results in `results/milc/` (2080 Ti, GB10, GTX 1660 Ti). The nvcc
+  variant was not measured: every MILC campaign and active-sampling build compiles CUDA with clang, and the tuned
+  flags only reach GPU code with clang. Runs of `COMPILER=gnu` + `OMP=true` builds made before f238a0049 are not
+  valid (gcc's and clang's OpenMP libraries both loaded, every OpenMP thread on one core).
+- **GROMACS**: no results in `results/` yet.
 
 Machine-readable versions: `milc.json`, `gromacs.json` (commands per toolchain, per-GPU values, sources).
 Versions as in the campaigns: MILC `551dc479` (develop), QUDA `af7e150` (develop), GROMACS 2026.4; CUDA 12.8 on the
@@ -136,4 +146,5 @@ clang campaign build uses.
   OpenMP threads = physical cores of the job (`milc/milc_gpu_bench-profile.py`).
 - GROMACS: `water_0096.tpr`, 50000 steps, GPU-resident (`-nb gpu -pme gpu -bonded cpu -update gpu`),
   `-resethway -notunepme`, 1 warmup + 3 measured runs (`gromacs/gromacs_gpu_bench-profile.py`).
-- Two separate builds per GPU (noise between builds), results in `<app>/results/<gpu>-doc-baseline-{nvcc,clang}/`.
+- MILC results: `results/milc/milc_<variant>_<gpu>/<time>/` (one build per variant and GPU, `milc_baseline.py`;
+  `build.json` records the toolchain, e.g. `quda.CMAKE_CUDA_COMPILER`).
