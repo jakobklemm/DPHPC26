@@ -23,6 +23,11 @@ Added to every build, none of them changes the generated code:
   defaults to /usr/local/cuda; CUDA_COMP/CUDA_NVML point to the toolkit's stubs for -lcuda/-lnvidia-ml).
 - -DPRTIME in CTIME when a config sets CTIME without it: MILC prints the trajectory time (the metric of every
   campaign run, "Aggregate time to do one trajectory") only with PRTIME; the Makefile default CTIME has it.
+- LD="<clang> -Wl,--as-needed" when COMPILER=gnu, OMP=true and clang links the program (Linux): the gnu settings
+  link gcc's OpenMP library (-lgomp) next to clang's (libomp, -fopenmp). With both loaded and the benchmark's
+  OMP_PLACES=cores OMP_PROC_BIND=close, libgomp pins the process to one core when it loads and every OpenMP thread
+  then runs on that core. --as-needed (Ubuntu gcc's default) drops libgomp, which nothing calls; the build check
+  rejects a binary that still loads two OpenMP libraries.
 - QUDA_BUILD_ALL_TESTS=OFF: QUDA's test programs are not used and do not change libquda (the campaigns do the same).
 - COMPILER=amdclang without AMD's clang installed: `amdclang`/`amdclang++` point to the clang on PATH.
 Note: MILC's libraries (libraries/Make_vanilla: su3, complex) use the compiler of the COMPILER family (gcc for
@@ -258,8 +263,9 @@ def compiler_aliases(make, work):
     clang (ROCm), whatever MY_CC says. Where it is not installed, the name points to the clang on PATH (the compiler
     MY_CC names in these configs)."""
     aliases = {}
-    if make.get("COMPILER") == "amdclang" and not shutil.which("amdclang"):
-        folder = work / "compiler-aliases"
+    folder = work / "compiler-aliases"
+    found = shutil.which("amdclang")   # an earlier variant of this job may have put the aliases on PATH already
+    if make.get("COMPILER") == "amdclang" and (not found or Path(found).resolve().parent == folder.resolve()):
         folder.mkdir(parents=True, exist_ok=True)
         for name, target in (("amdclang", "clang"), ("amdclang++", "clang++")):
             path = shutil.which(target)
@@ -269,7 +275,8 @@ def compiler_aliases(make, work):
             wrapper.write_text(f"#!/bin/sh\nexec {shlex.quote(path)} \"$@\"\n")
             wrapper.chmod(0o755)
             aliases[name] = path
-        os.environ["PATH"] = f"{folder}{os.pathsep}{os.environ['PATH']}"
+        if str(folder) not in os.environ["PATH"].split(os.pathsep):
+            os.environ["PATH"] = f"{folder}{os.pathsep}{os.environ['PATH']}"
     return aliases
 
 
@@ -302,11 +309,15 @@ def verify_milc(app, make, device, quda_install, log_text, record):
                                      text=True)
     if device == "cuda" and str(quda_install) not in linked:
         problems.append("binary does not use this job's libquda.so")
+    libraries = re.findall(r"^\s*(\S+) =>", linked, re.M)
+    openmp = sorted({name.split(".so")[0] for name in libraries
+                     if name.startswith(("libgomp.", "libomp.", "libiomp5."))})
+    if len(openmp) > 1:
+        problems.append(f"two OpenMP libraries loaded ({', '.join(openmp)}): every OpenMP thread would share one core")
     if problems:
         raise RuntimeError("build check failed: " + "; ".join(problems))
     record.update(sample_compile_command=compiles[0],
-                  binary={"name": binary.name, "size_bytes": binary.stat().st_size,
-                          "libraries": re.findall(r"^\s*(\S+) =>", linked, re.M)})
+                  binary={"name": binary.name, "size_bytes": binary.stat().st_size, "libraries": libraries})
     return binary
 
 
@@ -422,6 +433,12 @@ def main():
         if "CTIME" in make and "-DPRTIME" not in make["CTIME"].split():
             make["CTIME"] = f"{make['CTIME']} -DPRTIME".strip()
             added["CTIME"] = "-DPRTIME (prints the trajectory time; no code change)"
+        linker = make.get("MY_CXX" if device == "cuda" else "MY_CC", "")   # the Makefile's LD: CXX with QUDA, else CC
+        if (make.get("OMP") == "true" and make.get("COMPILER", "gnu") == "gnu" and "clang" in linker
+                and "LD" not in make and sys.platform.startswith("linux")):
+            make["LD"] = f"{linker} -Wl,--as-needed"
+            added["LD"] = ("-Wl,--as-needed: drops gcc's OpenMP library (-lgomp of the gnu settings), which would load "
+                           "next to clang's libomp and pin every OpenMP thread to one core; no code change")
         record = {"run_id": f"milc_{label}_{args.name}_{stamp}", "variant": label, "config_source": source,
                   "device": device, "hardware_name": args.name, "status": "running",
                   "makefile_variables": dict(make), "added_for_measurement": added,
