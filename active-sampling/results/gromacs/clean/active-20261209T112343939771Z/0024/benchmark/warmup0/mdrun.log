@@ -1,0 +1,35 @@
+                      :-) GROMACS - gmx mdrun, 2026.4 (-:
+
+Executable:   /tmp/dbuehl-active-sampling-10992/work/build/active-20261209T112343939771Z/bin/gmx
+Data prefix:  /scratch/users/tlemagnan/gromacs-campaign/gromacs/gromacs-src (source tree)
+Working dir:  /scratch/users/dbuehl/active-sampling/gromacs/results/gb10/no-hardware-random-forest__smac-forest/active-20261209T112343939771Z/0024/benchmark/warmup0
+Command line:
+  gmx mdrun -s /scratch/users/tlemagnan/gromacs-campaign/gromacs/inputs/water_0096.tpr -ntmpi 1 -ntomp 20 -pin on -nb gpu -pme gpu -bonded cpu -update gpu -nsteps 50000 -resethway -notunepme -noconfout -g md.log
+
+Compiled SIMD is ARM_NEON_ASIMD, but ARM_SVE might be faster (see log).
+Reading file /scratch/users/tlemagnan/gromacs-campaign/gromacs/inputs/water_0096.tpr, VERSION 2026.4 (single precision)
+Overriding nsteps with value passed on the command line: 50000 steps, 100 ps
+Changing nstlist from 10 to 100, rlist from 1 to 1.173
+
+
+1 GPU selected for this run.
+Mapping of GPU IDs to the 2 GPU tasks in the 1 rank on this node:
+  PP:0,PME:0
+PP tasks will do non-perturbed short-ranged interactions on the GPU
+PP task will update and constrain coordinates on the GPU
+PME tasks will do all aspects on the GPU
+Using 1 MPI thread
+Using 20 OpenMP threads 
+
+starting mdrun 'Water'
+50000 steps,    100.0 ps.
+
+step 25000: resetting all time and cycle counters
+
+               Core t (s)   Wall t (s)        (%)
+       Time:      345.067       17.255     1999.8
+                 (ns/day)    (hour/ns)    (ms/step)  (Matom*steps/s) 
+Performance:      250.367        0.096        0.690          139.093 
+
+GROMACS reminds you: "Computers are like humans - they do everything except think." (John von Neumann)
+
