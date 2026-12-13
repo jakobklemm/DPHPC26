@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Train the pretrained active-sampling model (llama.cpp or MILC) locally with one hardware excluded
+"""Train the pretrained active-sampling model (llama.cpp, MILC or GROMACS) locally with one hardware excluded
 and package weights + flag space into a single .tar.gz archive or an unpacked directory."""
 
 import argparse

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Submit a 25-step CUDA active-sampling Slurm job (llama.cpp or MILC) on the ETH student cluster.
+# Submit a 25-step CUDA active-sampling Slurm job (llama.cpp, MILC or GROMACS) on the ETH student cluster.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,8 +23,8 @@ DRY_RUN=false
 usage() {
     cat <<'EOF'
 Usage:
-  submit.sh [--app llama|milc] --device <1080ti|2080ti|5060ti|gb10> --pretrained <arch|none> --model <arch> [options]
-  submit.sh [--app llama|milc] <device> <pretrained> <model> [options]
+  submit.sh [--app llama|milc|gromacs] --device <1080ti|2080ti|5060ti|gb10> --pretrained <arch|none> --model <arch> [options]
+  submit.sh [--app llama|milc|gromacs] <device> <pretrained> <model> [options]
 
 Required (no defaults):
   --device DEV         CUDA device type: 1080ti, 2080ti, 5060ti, or gb10
@@ -32,15 +32,16 @@ Required (no defaults):
   --model ARCH         Online active-sampling model architecture (any ml.models.MODEL_TYPES)
 
 Options:
-  --app llama|milc     Application (default: llama); milc uses <base>/milc/{weights,results}
+  --app llama|milc|gromacs
+                       Application (default: llama); milc/gromacs use <base>/<app>/{weights,results}
   --steps N            Active-sampling steps (default: 25)
   --initial N          Initial builds before local model takes over (default: 2)
   --seed N             Random seed (default: 0)
-  --weights-dir DIR    Pretrained weights directory (default: <base>[/milc]/weights/<device>/<pretrained>)
+  --weights-dir DIR    Pretrained weights directory (default: <base>[/<app>]/weights/<device>/<pretrained>)
   --gguf-path PATH     llama only: path to GGUF model (default: /scratch/users/jklemm/qwen2.5-3b-instruct-q4_k_m.gguf)
   --account NAME       Slurm account (default: $ACCOUNT or dphpc)
-  --time HH:MM:SS      Slurm time limit (default: 06:00:00 for gb10 (milc: 10:00:00), 24:00:00 otherwise)
-  --output-dir DIR     Results folder (default: <base>[/milc]/results/<device>/<pretrained>__<model>)
+  --time HH:MM:SS      Slurm time limit (default: 06:00:00 for gb10 (milc, gromacs: 10:00:00), 24:00:00 otherwise)
+  --output-dir DIR     Results folder (default: <base>[/<app>]/results/<device>/<pretrained>__<model>)
   --dry-run            Print the sbatch command without submitting
   -h, --help           Show this help
 EOF
@@ -55,7 +56,7 @@ POSITIONAL=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --app)
-            APP=${2:?--app requires llama or milc}
+            APP=${2:?--app requires llama, milc or gromacs}
             shift 2
             ;;
         --device)
@@ -136,8 +137,9 @@ fi
 case "$APP" in
     llama) APP_DIR="$BASE_DIR"; JOB_PREFIX="active-sampling" ;;
     milc) APP_DIR="$BASE_DIR/milc"; JOB_PREFIX="active-sampling-milc" ;;
+    gromacs) APP_DIR="$BASE_DIR/gromacs"; JOB_PREFIX="active-sampling-gromacs" ;;
     *)
-        die "invalid --app '$APP' (expected llama or milc)"
+        die "invalid --app '$APP' (expected llama, milc or gromacs)"
         ;;
 esac
 
@@ -180,8 +182,9 @@ fi
 [[ "$SEED" =~ ^-?[0-9]+$ ]] || die "--seed must be an integer: $SEED"
 
 if [[ -z "$TIME_LIMIT" ]]; then
-    if [[ "$DEVICE" == "gb10" && "$APP" == "milc" ]]; then
+    if [[ "$DEVICE" == "gb10" && ( "$APP" == "milc" || "$APP" == "gromacs" ) ]]; then
         # ~5 min per QUDA + MILC build on GB10, ~35-45 builds per 25-step session
+        # (GROMACS: ~10 min per build + 4 mdruns on GB10)
         TIME_LIMIT="10:00:00"
     elif [[ "$DEVICE" == "gb10" ]]; then
         TIME_LIMIT="06:00:00"

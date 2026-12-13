@@ -1,0 +1,140 @@
+name: Publish GROMACS active-sampling images
+
+# GROMACS active-sampling images (docker/gromacs.{cpu,cuda}.Dockerfile), x86-64 only.
+# Tags: ghcr.io/<repo>:gromacs-<variant>-<tag> on master; other branches get the suffix -<branch>,
+# so a branch push never replaces the images teammates run.
+
+on:
+  push:
+    paths:
+      - docker/gromacs.*.Dockerfile
+      - docker/sample.py
+      - ml/**
+      - gromacs/flags.json
+      - gromacs/bench.mdp
+      - gromacs/prepare_input.sh
+      - gromacs/results/**
+      - .dockerignore
+      - .github/workflows/publish-gromacs-active-image.yml
+  workflow_dispatch:
+    inputs:
+      model_tag:
+        description: "Image tag suffix (e.g. gaussian = gromacs-cuda-gaussian); empty builds the matrix below"
+        required: false
+        default: ""
+      variant:
+        description: "Image variant"
+        required: false
+        type: choice
+        options:
+          - cpu
+          - cuda
+        default: cuda
+      local_model:
+        description: "Local active-sampling model"
+        required: false
+        default: "gaussian-process"
+      pretrained_model:
+        description: "Pretrained historical model trained in CI"
+        required: false
+        default: "none"
+      exclude:
+        description: "Regex of hardware runs to exclude from training data"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  # Default images: both sampler pairs of the MILC images, trained on every GROMACS run. For a session on a machine
+  # that has campaign runs, build a tag with "exclude" set to that machine (workflow_dispatch or an entry here).
+  IMAGES: >-
+    [
+      {"variant": "cpu",  "tag": "none-gaussian-process",                 "model": "gaussian-process", "pretrained": "none"},
+      {"variant": "cpu",  "tag": "no-hardware-random-forest-smac-forest", "model": "smac-forest",      "pretrained": "no-hardware-random-forest"},
+      {"variant": "cuda", "tag": "none-gaussian-process",                 "model": "gaussian-process", "pretrained": "none"},
+      {"variant": "cuda", "tag": "no-hardware-random-forest-smac-forest", "model": "smac-forest",      "pretrained": "no-hardware-random-forest"}
+    ]
+
+jobs:
+  configure:
+    runs-on: ubuntu-24.04
+    outputs:
+      targets: ${{ steps.resolve.outputs.targets }}
+    steps:
+      - name: Resolve image matrix
+        id: resolve
+        env:
+          INPUT_TAG: ${{ inputs.model_tag }}
+          INPUT_VARIANT: ${{ inputs.variant }}
+          INPUT_MODEL: ${{ inputs.local_model }}
+          INPUT_PRETRAINED: ${{ inputs.pretrained_model }}
+          INPUT_EXCLUDE: ${{ inputs.exclude }}
+        run: |
+          if [[ -n "$INPUT_TAG" ]]; then
+            targets=$(jq -cn \
+              --arg tag "$INPUT_TAG" \
+              --arg variant "${INPUT_VARIANT:-cuda}" \
+              --arg model "$INPUT_MODEL" \
+              --arg pretrained "$INPUT_PRETRAINED" \
+              --arg exclude "$INPUT_EXCLUDE" \
+              '[{variant: $variant, tag: $tag, model: $model, pretrained: $pretrained, exclude: $exclude}]')
+          else
+            targets=$(jq -c '[.[] | {exclude: ""} + .]' <<< "$IMAGES")
+          fi
+          echo "Resolved targets: $targets"
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: configure
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.configure.outputs.targets) }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set image name and tag
+        id: image
+        run: |
+          echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          tag="gromacs-${{ matrix.target.variant }}-${{ matrix.target.tag }}"
+          if [[ "$GITHUB_REF_NAME" != "master" ]]; then
+            tag="$tag-$(echo "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9_.\n-' '-')"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Free disk space for CUDA image
+        if: matrix.target.variant == 'cuda'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache \
+            /usr/local/.ghcup /usr/local/share/powershell
+          docker image prune --all --force
+          df -h /
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/gromacs.${{ matrix.target.variant }}.Dockerfile
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            LOCAL_MODEL=${{ matrix.target.model }}
+            PRETRAINED_MODEL=${{ matrix.target.pretrained }}
+            EXCLUDE=${{ matrix.target.exclude }}
+          tags: |
+            ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}
+            ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}-sha-${{ github.sha }}

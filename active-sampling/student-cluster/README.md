@@ -1,7 +1,8 @@
-# Active Sampling on the ETH Student Cluster (`llama.cpp` and MILC, CUDA)
+# Active Sampling on the ETH Student Cluster (`llama.cpp`, MILC and GROMACS, CUDA)
 
 This folder runs CUDA active sampling via Slurm batch jobs on the D-INFK Student Cluster (`ssh cluster`):
-`llama.cpp` (default) and MILC + QUDA (`--app milc`, see [MILC](#milc--quda---app-milc) below).
+`llama.cpp` (default), MILC + QUDA (`--app milc`, see [MILC](#milc--quda---app-milc) below) and GROMACS
+(`--app gromacs`, see [GROMACS](#gromacs---app-gromacs) below).
 The job calls the same entry point as the Docker images (`docker/sample.py`), so a cluster session and a
 container session run identical code.
 
@@ -146,3 +147,50 @@ Submitted lines move to `~/milc-queue.txt.submitted` (with job ids). The runner 
 15 minutes. `python3 active-sampling/student-cluster/session_rows.py <results dir>` prints one tab-separated row
 per finished session for the Active Sampling Runs sheet.
 
+
+## GROMACS (`--app gromacs`)
+
+Same two steps with `--app gromacs`. Everything GROMACS-specific lives under `/scratch/users/$USER/active-sampling/gromacs/`;
+the venvs are shared with llama and MILC.
+
+```bash
+# 1. One-time setup on the headnode (0 GPU hours): weights per device and pretrained model
+./active-sampling/student-cluster/setup_cluster.sh --app gromacs --pretrained none
+./active-sampling/student-cluster/setup_cluster.sh --app gromacs --pretrained no-hardware-random-forest
+
+# 2. Submit one 25-step session (one job = one session; repeat with another --seed)
+./active-sampling/student-cluster/submit.sh --app gromacs --device 2080ti \
+  --pretrained no-hardware-random-forest --model smac-forest --seed 0
+```
+
+**What one step does** (`ml/live_gromacs.py`, the same configure, mdrun command and `benchmark.json` as the GROMACS
+clang GPU campaigns in `gromacs/results/*-clang-*`): builds GROMACS 2026.4 from source with the proposed CMake options,
+CPU flags and GPU flags (clang 22 compiles the CUDA code, so the flags reach the GPU kernels), checks with
+`gmx --version` that it built the requested SIMD level, precision and GPU support, then runs 1 warmup + 3 measured
+mdruns of `water_0096.tpr` (96k atoms, 50000 steps, GPU-resident: `-nb gpu -pme gpu -bonded cpu -update gpu`,
+`-resethway -notunepme`). Performance = ns/day (mean of the 3).
+
+**Inputs** (read-only, shared from `/scratch/users/tlemagnan/gromacs-campaign/gromacs`, override with
+`GROMACS_SHARED=<dir>`; jobs need no network):
+
+| What | Path | Version |
+|---|---|---|
+| GROMACS source (release tarball) | `gromacs-src` | 2026.4 |
+| FFTW tarball (GROMACS builds it for `GMX_FFT_LIBRARY=fftw3`) | `fftw-3.3.10.tar.gz` | md5 `8ccbf6a5…` |
+| Benchmark input | `inputs/water_0096.tpr` | sha256 `ffaeb36a…` (checked by the job), same file as all GPU campaign runs |
+| CCCL headers (CUDA's own cub does not compile with clang 22) | `/scratch/users/tlemagnan/clang-cuda-test/cccl-3.4.3` (override with `GROMACS_CCCL`) | 3.4.3 |
+| Toolchain | as llama: clang 22.1.8, CMake 3.31.6; `cuda/12.8` (x86) or `cuda/13.1` (GB10) | |
+
+**Outputs:** `/scratch/users/$USER/active-sampling/gromacs/results/<device>/<pretrained>__<model>/active-<UTC time>/`,
+same layout as MILC. Log: `/scratch/users/$USER/active-sampling/logs/active-sampling-gromacs-<jobid>.out`.
+
+**Threads:** mdrun OpenMP threads = physical cores of the job, compile jobs = all its CPUs (`docker/sample.py`;
+override with `GROMACS_THREADS` / `GROMACS_WORKERS`): 4 on a 2080 Ti job, 3 on a 5060 Ti job. On GB10 the job uses
+all 20 CPUs for mdrun, as the GB10 campaign did (the physical-core rule would give 10 there). Same counts as the
+training data.
+
+**Cost** (median per build + benchmark in the clang campaigns; a 25-step session is about 30–45 builds incl.
+prediction checks): `gb10` ~4 min (default `--time` 10 h), `2080ti` ~9 min, `5060ti` ~14 min (24 h). Builds with
+`-flto=full` take 30–60 min on GB10; they caused every build over 30 min there.
+
+`queue_sessions.sh` and `session_rows.py` work for GROMACS too (queue line: `gromacs 2080ti none gaussian-process 0`).

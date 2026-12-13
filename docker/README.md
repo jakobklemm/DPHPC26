@@ -11,11 +11,13 @@ are inside; the training data is not.
 | `llama.cpp.cuda.Dockerfile` | llama.cpp | CUDA (clang 22) | same, all layers on the GPU |
 | `milc.cpu.Dockerfile` | MILC `su3_rhmd_hisq` | CPU | 8^4 lattice, 1 trajectory of 10 MD steps, 5 measured runs |
 | `milc.cuda.Dockerfile` | MILC + QUDA | CUDA (clang 22) | 16^4 lattice, 1 trajectory of 10 MD steps, 1 warmup + 3 measured runs |
+| `gromacs.cpu.Dockerfile` | GROMACS 2026.4 | CPU | `water_0048.tpr` (48k atoms), 2000 steps, 1 warmup + 3 measured runs |
+| `gromacs.cuda.Dockerfile` | GROMACS 2026.4 | CUDA (clang 22) | `water_0096.tpr` (96k atoms), 50000 steps GPU-resident, 1 warmup + 3 measured runs |
 
-All four use the same entry point, `sample.py`, which the student-cluster jobs call as well
+All six use the same entry point, `sample.py`, which the student-cluster jobs call as well
 (`active-sampling/student-cluster/`), so a container session and a cluster session run identical code.
 CI publishes them to `ghcr.io/jakobklemm/dphpc26` (`.github/workflows/publish-image.yml`,
-`publish-milc-active-image.yml`).
+`publish-milc-active-image.yml`, `publish-gromacs-active-image.yml`).
 
 ## MILC images
 
@@ -100,3 +102,58 @@ rules in `milc/active-sampling-space.json`.
 
 The Dockerfiles also build for `linux/arm64` (`TARGETARCH`), but only x86-64 images are published: the GB10 (ARM)
 runs use the student-cluster scripts with CUDA 13.1.
+
+## GROMACS images
+
+x86-64 only, like the MILC images.
+
+### Run
+
+```bash
+# CUDA (x86-64 host, NVIDIA driver >= 570 for CUDA 12.8, NVIDIA Container Toolkit)
+docker run --rm --gpus all -v "$PWD/gromacs-out:/data" \
+  ghcr.io/jakobklemm/dphpc26:gromacs-cuda-none-gaussian-process --steps 25 --seed 0
+
+# CPU only (x86-64 host)
+docker run --rm -v "$PWD/gromacs-out:/data" \
+  ghcr.io/jakobklemm/dphpc26:gromacs-cpu-none-gaussian-process --steps 25 --seed 0
+```
+
+Same options and output as the MILC images (`--steps`, `--seed`, `--initial`, `--model`, `--output`;
+`/data/active-<UTC time>/` with `session.json`, one folder per step in the layout of `gromacs/results/`,
+`<step>-prediction/`, `evaluation/`, `best.json`; performance in ns/day). Environment: `GROMACS_THREADS` (mdrun
+OpenMP threads, default: physical cores, as the campaigns), `GROMACS_WORKERS` (parallel compile jobs, default: all
+CPUs).
+
+### What is inside
+
+| | CPU image | CUDA image |
+|---|---|---|
+| Base | `ubuntu:24.04` | `nvidia/cuda:12.8.1-devel-ubuntu24.04` |
+| Compilers | clang 22 + lld + libomp (apt.llvm.org), CMake 3.31.6, make | same; clang also compiles the CUDA code, with CCCL 3.4.3 headers in `/opt/cccl` (CUDA's own cub does not compile with clang 22) |
+| GROMACS | 2026.4 release tarball (sha256 `58eda609…`) in `/opt/src/gromacs` | same |
+| FFTW | `fftw-3.3.10.tar.gz` (md5 `8ccbf6a5…`), built by GROMACS for `GMX_FFT_LIBRARY=fftw3` | same |
+| Input | `/opt/gromacs/inputs/water_0048.tpr` (sha256 `2da18113…`) | `water_0096.tpr` (sha256 `ffaeb36a…`) |
+| Sampler | `/opt/sampler`: `config.json`, `space.json`, `pretrained.joblib` | same |
+
+The image build makes the inputs with `gromacs/prepare_input.sh` and a plain `gmx`, and fails unless they are
+byte-identical to the campaign inputs, so every session runs the same simulation as the training data. Each step builds
+GROMACS from source with the proposed CMake options and compiler flags (`ml/live_gromacs.py`, the same configure,
+mdrun command and `benchmark.json` as `gromacs/gromacs_gpu_bench-profile.py --no-profile`) and checks with
+`gmx --version` that it built the requested SIMD level, precision and GPU support.
+
+Time per step, from the campaigns: CPU ~5 min median on a Ryzen 7 5800X (16 CPUs); CUDA ~9 min on a 2080 Ti job
+(4 CPUs), ~14 min on a 5060 Ti job (3 CPUs). Builds with `-flto=full` take 30–100 min: they caused every build over
+30 min in the CPU and GB10 campaigns.
+
+### Build locally
+
+```bash
+docker build -f docker/gromacs.cpu.Dockerfile -t gromacs-cpu \
+  --build-arg PRETRAINED_MODEL=none --build-arg LOCAL_MODEL=gaussian-process --build-arg EXCLUDE=ryzen5800x .
+docker build -f docker/gromacs.cuda.Dockerfile -t gromacs-cuda \
+  --build-arg PRETRAINED_MODEL=no-hardware-random-forest --build-arg LOCAL_MODEL=smac-forest --build-arg EXCLUDE=2080ti .
+```
+
+Build arguments: `PRETRAINED_MODEL`, `LOCAL_MODEL`, `EXCLUDE`, `PRETRAIN_SEED` as for MILC; `GROMACS_VERSION`,
+`GROMACS_SHA256`, `FFTW_MD5`, `CCCL_VERSION` (CUDA). Needs BuildKit (`COPY --chmod`).

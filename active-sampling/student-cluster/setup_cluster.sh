@@ -3,7 +3,7 @@
 # 1. Creates prebuilt Python virtual environments under /scratch/users/$USER/active-sampling/
 # 2. Trains the pretrained active-sampling weights on the headnode for each target GPU
 #    and writes them to /scratch/users/$USER/active-sampling/weights/<device>/ (llama.cpp)
-#    or /scratch/users/$USER/active-sampling/milc/weights/<device>/ (--app milc)
+#    or /scratch/users/$USER/active-sampling/<app>/weights/<device>/ (--app milc, --app gromacs)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,7 +26,7 @@ Required:
   --pretrained ARCH        Pretrained model architecture to train (none, or any ml.models.MODEL_TYPES except random)
 
 Options:
-  --app llama|milc         Application (default: llama); milc weights go to <base-dir>/milc/weights
+  --app llama|milc|gromacs Application (default: llama); milc/gromacs weights go to <base-dir>/<app>/weights
   --base-dir DIR           Base directory on scratch (default: /scratch/users/$USER/active-sampling)
   --arch x86_64|aarch64|all
                            Target architectures to prepare & train (default: all)
@@ -40,7 +40,7 @@ EOF
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --app)
-            APP=${2:?--app requires llama or milc}
+            APP=${2:?--app requires llama, milc or gromacs}
             shift 2
             ;;
         --base-dir)
@@ -100,8 +100,9 @@ fi
 case "$APP" in
     llama) APP_NAME="llama.cpp"; APP_DIR="$BASE_DIR" ;;
     milc) APP_NAME="milc"; APP_DIR="$BASE_DIR/milc" ;;
+    gromacs) APP_NAME="gromacs"; APP_DIR="$BASE_DIR/gromacs" ;;
     *)
-        echo "setup_cluster.sh: invalid --app '$APP' (expected llama or milc)" >&2
+        echo "setup_cluster.sh: invalid --app '$APP' (expected llama, milc or gromacs)" >&2
         exit 2
         ;;
 esac
@@ -161,6 +162,26 @@ if [[ "$APP" == "milc" ]]; then
     done
     git -c safe.directory='*' -C "$MILC_SHARED/src/milc_qcd" rev-parse --short HEAD
     git -c safe.directory='*' -C "$MILC_SHARED/src/quda" rev-parse --short HEAD
+fi
+
+if [[ "$APP" == "gromacs" ]]; then
+    # GROMACS 2026.4 release source, FFTW tarball and benchmark input of the GPU campaigns, and CCCL 3.4.3
+    # (CUDA's own cub does not compile with clang 22), shared read-only: jobs build from them without network.
+    echo "=== Checking shared GROMACS source, FFTW, inputs and CCCL ==="
+    GROMACS_SHARED=/scratch/users/tlemagnan/gromacs-campaign/gromacs
+    for path in \
+        "$GROMACS_SHARED/gromacs-src/CMakeLists.txt" \
+        "$GROMACS_SHARED/fftw-3.3.10.tar.gz" \
+        "$GROMACS_SHARED/inputs/water_0096.tpr" \
+        /scratch/users/tlemagnan/clang-cuda-test/cccl-3.4.3/cub/cub
+    do
+        if [[ ! -r "$path" ]]; then
+            echo "setup_cluster.sh: shared GROMACS input missing or unreadable: $path" >&2
+            exit 1
+        fi
+    done
+    echo "ffaeb36ad0f1772b5a3ec3610639705724e3f4dbd5d05fbd22dd3f05bbda2203  $GROMACS_SHARED/inputs/water_0096.tpr" \
+        | sha256sum -c -
 fi
 
 PKGS=("numpy" "pandas>=2.1" "scikit-learn>=1.7" "joblib")
