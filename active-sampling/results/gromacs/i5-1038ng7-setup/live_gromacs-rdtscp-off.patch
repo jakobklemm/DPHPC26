@@ -1,0 +1,14 @@
+--- a/ml/live_gromacs.py
++++ b/ml/live_gromacs.py
+@@ -49,7 +49,10 @@
+ FIXED_CMAKE = {"GMX_OPENMP": "ON", "GMX_MPI": "OFF", "GMX_HWLOC": "OFF", "GMX_NNPOT": "OFF",
+                "GMX_USE_HDF5": "OFF", "GMX_USE_PLUMED": "OFF", "GMX_EXTERNAL_BLAS": "OFF",
+                "GMX_EXTERNAL_LAPACK": "OFF", "GMX_BUILD_UNITTESTS": "OFF", "GMXAPI": "OFF",
+-               "GMX_INSTALL_NBLIB_API": "OFF", "GMX_ENABLE_CCACHE": "OFF", "BUILD_TESTING": "OFF"}
++               "GMX_INSTALL_NBLIB_API": "OFF", "GMX_ENABLE_CCACHE": "OFF", "BUILD_TESTING": "OFF",
++               # i5-1038NG7 run in Docker Desktop on macOS: the VM hides RDTSCP, so the default ON
++               # makes every gmx die with SIGILL; RDTSC is used for mdrun's internal timers instead
++               "GMX_USE_RDTSCP": "OFF"}
+ # Options that only exist for CUDA builds
+ CUDA_OPTIONS = {"CMAKE_CUDA_ARCHITECTURES", "GMX_CUDA_NB_SINGLE_COMPILATION_UNIT", *CLANG_CUDA_FLAGS}
+ MANAGED_OPTIONS = MANAGED_COMPILER_OPTIONS | {"GMX_CLANG_CUDA", *CUDA_FLAGS}

@@ -1,0 +1,12 @@
+{
+  "_comment": [
+    "Rules for live active-sampling sessions only (docker/sample.py prepare); the training data is not filtered.",
+    "i5-1038NG7 laptop (Docker Desktop on macOS), added 2026-12-12 after gaussian-process seed 0 spent 10 h on 3 steps:",
+    "cpu remove -fno-inline-functions: GROMACS CPU code without inlining runs 10-25x slower in every CPU campaign",
+    "(ryzen5800x 45.7 -> 1.9, m4 17.6 -> 1.0, m1max 29.2 -> 1.7 ns/day median); here 0.27-0.48 vs the 9.41 ns/day",
+    "baseline, and with -flto=full + static libs one such step took 4-5 h. Same rule as milc cuda (milc/active-sampling-space.json)."
+  ],
+  "cpu": {
+    "remove": {"-finline-functions": ["-fno-inline-functions"]}
+  }
+}
