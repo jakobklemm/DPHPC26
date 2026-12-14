@@ -47,7 +47,7 @@ on:
         required: false
         default: "bayes-pairs"
       pretrained_model:
-        description: "Pretrained transfer-learning model trained in CI (or 'none' for cold start)"
+        description: "Pretrained transfer-learning model trained in CI ('none' = normal cold-start active sampling)"
         required: false
         default: "support-vector"
       transfer:
@@ -85,7 +85,8 @@ env:
   #   architecture:   amd64 or arm64
   #   tag:            image tag suffix (published as warpx-<variant>-<tag>)
   #   model:          default local active-sampling model (overridable at runtime via --model)
-  #   pretrained:     transfer model fitted in CI (or "none" for cold start)
+  #   pretrained:     transfer model fitted in CI (or "none" for normal cold-start active sampling;
+  #                   transfer/pretrain_apps/pretrain_on/exclude are then ignored)
   #   transfer:       nothing-fixed (default), application, or platform
   #   pretrain_apps:  space-separated training apps (default: "llama.cpp gromacs milc")
   #   pretrain_on:    optional space-separated platform substrings to select for pretraining
@@ -95,8 +96,10 @@ env:
   #   abstract_flags: optional folder of LLM abstract flag files
   IMAGES: >-
     [
+      {"variant": "cpu",  "architecture": "amd64", "tag": "ryzen-8845hs-none-gaussian-process", "model": "gaussian-process", "pretrained": "none"},
       {"variant": "cpu",  "architecture": "amd64", "tag": "ryzen-8845hs-a2", "model": "no-hardware-interactions",  "pretrained": "support-vector", "transfer": "application",   "pretrain_on": "8845HS"},
       {"variant": "cpu",  "architecture": "amd64", "tag": "ryzen-8845hs-a3", "model": "sparse-bayes", "pretrained": "no-hardware",    "transfer": "nothing-fixed", "exclude": "8845hs"},
+      {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-none-gaussian-process",       "model": "gaussian-process", "pretrained": "none"},
       {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-a2",       "model": "no-hardware-interactions",  "pretrained": "support-vector", "transfer": "application",   "pretrain_on": "1950X"},
       {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-a3",       "model": "sparse-bayes", "pretrained": "no-hardware",    "transfer": "nothing-fixed", "exclude": "1660ti"}
     ]

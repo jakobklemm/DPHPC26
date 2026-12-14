@@ -225,47 +225,66 @@ def prepare(argv):
         pretrained_file = "pretrained.joblib"
         joblib.dump(model, args.output / pretrained_file)
 
+    if pretrained_file is None:
+        # Normal (cold-start) active sampling, as in sample.py: no transfer regime and no
+        # training applications, so sessions count as approach 1 ("platform") in the evaluation.
+        transfer = None
+        pretrain_apps = []
+        pretrain_on = []
+    else:
+        transfer = args.transfer
+        if not pretrain_apps and args.transfer in CROSS_APPLICATION_TRANSFERS:
+            pretrain_apps = other_apps
+        elif args.transfer not in CROSS_APPLICATION_TRANSFERS:
+            pretrain_apps = []
+
     config = {
         "application": live_warpx.APPLICATION,
         "model": args.model,
         "pretrained": args.pretrained,
-        "transfer": args.transfer,
+        "transfer": transfer,
         "pretrained_file": pretrained_file,
         "space_file": "space.json",
         "exclude": exclude,
-        "pretrain_apps": pretrain_apps or (other_apps if args.transfer in CROSS_APPLICATION_TRANSFERS else []),
+        "pretrain_apps": pretrain_apps,
         "pretrain_on": pretrain_on,
     }
     (args.output / "config.json").write_text(json.dumps(config, indent=2) + "\n")
     print(
         f"Prepared WarpX sampler: model={args.model}, pretrained={args.pretrained}, "
-        f"transfer={args.transfer}, arch={args.arch or 'all'}, "
+        f"transfer={transfer or 'none (cold start)'}, arch={args.arch or 'all'}, "
         f"exclude={exclude or 'none'}, history={history_summary}"
     )
 
 
 def run(argv):
     cfg = json.loads((SAMPLER_DIR / "config.json").read_text())
+    has_pretrained = bool(cfg.get("pretrained_file"))
     gpu_flag = "--gpus all " if DEVICE == "cuda" else ""
     extra_lines = []
-    if cfg.get("transfer"):
+    if has_pretrained and cfg.get("transfer"):
         extra_lines.append(f"  transfer:   {cfg['transfer']}")
-    if cfg.get("pretrain_apps"):
+    if has_pretrained and cfg.get("pretrain_apps"):
         extra_lines.append(f"  train apps: {', '.join(cfg['pretrain_apps'])}")
-    if cfg.get("pretrain_on"):
+    if has_pretrained and cfg.get("pretrain_on"):
         extra_lines.append(f"  train on:   {', '.join(cfg['pretrain_on'])}")
     if cfg.get("exclude"):
         extra_lines.append(f"  exclude:    {cfg['exclude']}")
     extra_block = ("\n".join(extra_lines) + "\n") if extra_lines else ""
+    pretrained_line = (
+        f"  pretrained: {cfg['pretrained']} (disable with --no-pretrained)\n"
+        if has_pretrained
+        else "  pretrained: none (normal cold-start active sampling, no transfer learning)\n"
+    )
 
     parser = argparse.ArgumentParser(
         prog="sample",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description=(
-            f"Active sampling & transfer-learning container for WarpX\n"
+            f"Active sampling{' & transfer-learning' if has_pretrained else ''} container for WarpX\n"
             f"  device:     {DEVICE}\n"
             f"  model:      {cfg['model']} (default from config.json; override with --model)\n"
-            f"  pretrained: {cfg['pretrained']} (disable with --no-pretrained)\n"
+            f"{pretrained_line}"
             f"{extra_block}\n"
             f"Usage:\n"
             f"  docker run --rm {gpu_flag}-v ./out:/data <image> [options]"
@@ -322,7 +341,7 @@ def run(argv):
     if args.workers <= 0 or args.threads <= 0:
         parser.error("--workers and --threads must be positive")
 
-    use_pretrained = not args.no_pretrained and bool(cfg.get("pretrained_file"))
+    use_pretrained = not args.no_pretrained and has_pretrained
     if args.model == "random" and use_pretrained:
         parser.error(
             "random sampling cannot correct a historical model (pass --no-pretrained for cold-start random)"
@@ -348,6 +367,16 @@ def run(argv):
     )
     model_type = None if args.model == "random" else seeded(args.model, args.seed)
     pretrained_name = cfg["pretrained"] if use_pretrained else "none"
+    # Transfer settings only describe a pretrained model. Without one (pretrained "none" image or
+    # --no-pretrained) the session is normal active sampling like sample.py: no "transfer" key, so
+    # the evaluation treats it as a cold start of approach 1 ("platform", fixed application).
+    transfer_settings = {}
+    if use_pretrained:
+        transfer_settings["transfer"] = cfg.get("transfer") or NOTHING_FIXED
+        if cfg.get("pretrain_apps"):
+            transfer_settings["pretrain_apps"] = cfg["pretrain_apps"]
+        if cfg.get("pretrain_on"):
+            transfer_settings["pretrain_on"] = cfg["pretrain_on"]
 
     reset_warning_log()
     run_session(
@@ -366,9 +395,7 @@ def run(argv):
         settings={
             "model": args.model,
             "pretrained": pretrained_name,
-            "transfer": cfg.get("transfer", NOTHING_FIXED),
-            **({"pretrain_apps": cfg["pretrain_apps"]} if cfg.get("pretrain_apps") else {}),
-            **({"pretrain_on": cfg["pretrain_on"]} if cfg.get("pretrain_on") else {}),
+            **transfer_settings,
             **({"exclude": cfg["exclude"]} if cfg.get("exclude") else {}),
             "steps": args.steps,
             "initial": args.initial,
