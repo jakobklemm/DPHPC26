@@ -116,3 +116,41 @@ as failed builds. Under full load the CPU speed limit dipped briefly to 78-97% s
 times (thermal); in 8 of 145 benchmarked steps the three measured runs differ by more than
 10%. Five of six sessions started after the 20-minute wait for a quiet machine with
 60-155% background CPU (mostly the Docker VM itself and Spotlight indexing).
+
+## MILC (`su3_rhmd_hisq`, CPU) on Intel i5-1038NG7 (MacBook Pro 13" 2020, 16 GB)
+
+Six sessions in `milc/clean/` (`active-20261214T*`), run with the `docker/milc.cpu.Dockerfile` image as published
+(`EXCLUDE=i5-1038ng7`; the MILC training data has no runs from this CPU, the build excluded 0 runs), 25 steps,
+2 initial, workload 8^4 lattice, 1 trajectory of 10 MD steps, 5 measured runs, 8 OpenMP threads, metric
+trajectories/s (higher is better). Unlike GROMACS, no workarounds and no change to the search space were needed.
+Baselines with `baselines/milc_baseline.py --device cpu` in the same image (same workload):
+
+- `baselines/results/milc/milc_official-clang_i5-1038ng7/`: official build, **0.0306 traj/s** (32.65 s)
+- `baselines/results/milc/milc_gpt-6-2-medium_i5-1038ng7/`: GPT-6.2 Medium config for this CPU
+  (`llm_baseline/GPT_6.2_Medium/milc/intel-i5-1038ng7.json`, built unchanged), **0.0396 traj/s** (25.25 s, 1.3x)
+
+Runner and baseline logs: `milc/i5-1038ng7-setup/`.
+
+| Pretrained | Local model | Seed | Session | Best (traj/s) | vs. official | vs. LLM | Failed builds |
+|---|---|---|---|---|---|---|---|
+| no-hardware-random-forest | smac-forest | 0 | active-20261214T091637477423Z | 0.1185 | 3.9x | 3.0x | 0 |
+| no-hardware-random-forest | smac-forest | 1 | active-20261214T095259288465Z | 0.1217 | 4.0x | 3.1x | 0 |
+| no-hardware-random-forest | smac-forest | 42 | active-20261214T104445930261Z | 0.0923 | 3.0x | 2.3x | 0 |
+| none | gaussian-process | 0 | active-20261214T114702750571Z | 0.0845 | 2.8x | 2.1x | 0 |
+| none | gaussian-process | 1 | active-20261214T125438313866Z | 0.0777 | 2.5x | 2.0x | 0 |
+| none | gaussian-process | 42 | active-20261214T145423062820Z | 0.1028 | 3.4x | 2.6x | 0 |
+
+Every session beats both baselines. With pretraining the mean best is 0.1108 traj/s (3.6x the official build),
+without it 0.0883 (2.9x); seed 42 is the only seed where the gaussian process ends ahead.
+
+Precision: all six best builds are single precision (`PRECISION=1`, a tuned option of the space), both baselines
+are double precision (`PRECISION=2`, as documented and as the LLM config sets it), so part of the gap is
+precision. The GPU baselines have `@single` variants for this comparison; they were not run on this CPU.
+
+Measurement conditions: Docker VM with 6 GB RAM and 8 CPUs, 60 W charger, runs one after another
+(`run_milc.sh`, the same quiet-machine check as llama and GROMACS). Both baselines and the first two smac-forest
+sessions started with 18-21% background CPU; the other four sessions started after the 20-minute wait with
+166-481% background CPU (Docker's image scanner and macOS background work). The CPU speed limit was seen at 50%
+(thermal) once between sessions; the next session waited until it was back at 100%. Run-to-run noise is high on
+this laptop: median spread between the 5 measured runs 9.4%, more than 10% in 44% of the benchmarks (Ryzen 8845HS
+laptop data: 13.5% / 70%; desktop Ryzens 1-2%). The 2-4x gains are far above this noise.
