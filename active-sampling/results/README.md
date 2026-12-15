@@ -88,6 +88,14 @@ CPU workload `water_0048.tpr`, 2000 steps, 1 warmup + 3 measured runs, metric ns
 8 threads. Baseline: `baselines/results/gromacs_official_i5-1038ng7_clang/` (official
 clang build, same workload, **9.41 ns/day**). Scripts and patches used:
 `gromacs/i5-1038ng7-setup/`.
+LLM baseline (GPT-6.2 Medium, `llm_baseline/GPT_6.2_Medium/gromacs/intel-i5-1038ng7.json`):
+`baselines/results/gromacs_gpt-6-2-medium_i5-1038ng7/`, **11.55 ns/day** (1.23x the official build), measured
+2026-12-15 in the same image and the same way as the official baseline, with the config's options unchanged (as
+`baselines/gromacs_slurm.py --custom`; it sets `GMX_USE_RDTSCP=OFF` itself) plus the local FFTW tarball. It built
+without changes. The three measured runs are 13.00, 8.76 and 12.90 ns/day: the second was disturbed (the CPU
+stayed at 100% speed and the 60 W charger was connected, so most likely background load), and the mean of the
+three is reported as for every other run. A first attempt on a 30 W charger, with the CPU speed limit at
+78-89% during the benchmark, gave 12.43, 12.27 and 12.17 (mean 12.29) and is not used.
 
 | Pretrained | Local model | Seed | Session | Best (ns/day) | vs. baseline | Failed builds |
 |---|---|---|---|---|---|---|
