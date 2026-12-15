@@ -48,14 +48,19 @@ permissions:
   packages: write
 
 env:
-  # Default images: both sampler pairs of the MILC images, trained on every GROMACS run. For a session on a machine
+  # Default images: both sampler pairs of the MILC images, trained on every GROMACS run; plus per-machine tags as in
+  # the llama.cpp and MILC workflows (davide-*: Intel i5-1038NG7 laptop, 1660ti-*: GTX 1660 Ti, its runs excluded). For a session on a machine
   # that has campaign runs, build a tag with "exclude" set to that machine (workflow_dispatch or an entry here).
   IMAGES: >-
     [
       {"variant": "cpu",  "tag": "none-gaussian-process",                 "model": "gaussian-process", "pretrained": "none"},
       {"variant": "cpu",  "tag": "no-hardware-random-forest-smac-forest", "model": "smac-forest",      "pretrained": "no-hardware-random-forest"},
       {"variant": "cuda", "tag": "none-gaussian-process",                 "model": "gaussian-process", "pretrained": "none"},
-      {"variant": "cuda", "tag": "no-hardware-random-forest-smac-forest", "model": "smac-forest",      "pretrained": "no-hardware-random-forest"}
+      {"variant": "cuda", "tag": "no-hardware-random-forest-smac-forest", "model": "smac-forest",      "pretrained": "no-hardware-random-forest"},
+      {"variant": "cpu",  "tag": "davide-none-gaussian-process",                 "model": "gaussian-process", "pretrained": "none"},
+      {"variant": "cpu",  "tag": "davide-no-hardware-random-forest-smac-forest", "model": "smac-forest",      "pretrained": "no-hardware-random-forest"},
+      {"variant": "cuda", "tag": "1660ti-none-gaussian-process",                 "model": "gaussian-process", "pretrained": "none",                      "exclude": "1660ti"},
+      {"variant": "cuda", "tag": "1660ti-no-hardware-random-forest-smac-forest", "model": "smac-forest",      "pretrained": "no-hardware-random-forest", "exclude": "1660ti"}
     ]
 
 jobs:

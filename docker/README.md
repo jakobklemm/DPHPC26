@@ -112,12 +112,29 @@ x86-64 only, like the MILC images.
 ```bash
 # CUDA (x86-64 host, NVIDIA driver >= 570 for CUDA 12.8, NVIDIA Container Toolkit)
 docker run --rm --gpus all -v "$PWD/gromacs-out:/data" \
-  ghcr.io/jakobklemm/dphpc26:gromacs-cuda-none-gaussian-process --steps 25 --seed 0
+  ghcr.io/jakobklemm/dphpc26:gromacs-cuda-1660ti-none-gaussian-process --steps 25 --seed 0
 
 # CPU only (x86-64 host)
 docker run --rm -v "$PWD/gromacs-out:/data" \
-  ghcr.io/jakobklemm/dphpc26:gromacs-cpu-none-gaussian-process --steps 25 --seed 0
+  ghcr.io/jakobklemm/dphpc26:gromacs-cpu-davide-none-gaussian-process --steps 25 --seed 0
 ```
+
+Published tags (`.github/workflows/publish-gromacs-active-image.yml`):
+
+| Tag | Variant | Pretrained model | Local model | Trained without |
+|---|---|---|---|---|
+| `gromacs-cpu-none-gaussian-process` | CPU | none | gaussian-process | – |
+| `gromacs-cpu-no-hardware-random-forest-smac-forest` | CPU | no-hardware-random-forest | smac-forest | – |
+| `gromacs-cpu-davide-none-gaussian-process` | CPU | none | gaussian-process | – |
+| `gromacs-cpu-davide-no-hardware-random-forest-smac-forest` | CPU | no-hardware-random-forest | smac-forest | – |
+| `gromacs-cuda-none-gaussian-process` | CUDA | none | gaussian-process | – |
+| `gromacs-cuda-no-hardware-random-forest-smac-forest` | CUDA | no-hardware-random-forest | smac-forest | – |
+| `gromacs-cuda-1660ti-none-gaussian-process` | CUDA | none | gaussian-process | `1660ti` runs |
+| `gromacs-cuda-1660ti-no-hardware-random-forest-smac-forest` | CUDA | no-hardware-random-forest | smac-forest | `1660ti` runs |
+
+Use the tags without a machine name only on hardware with no campaign runs: the training data has runs from the
+GTX 1660 Ti (`threadripper-1660ti-*`). The i5-1038NG7 sessions in `active-sampling/results/gromacs/` were run with
+locally built images plus Docker-on-Mac workarounds (see `active-sampling/results/README.md`).
 
 Same options and output as the MILC images (`--steps`, `--seed`, `--initial`, `--model`, `--output`;
 `/data/active-<UTC time>/` with `session.json`, one folder per step in the layout of `gromacs/results/`,
