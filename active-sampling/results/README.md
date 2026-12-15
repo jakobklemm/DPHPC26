@@ -9,7 +9,17 @@ For each application always separate results in
 Six sessions in `llama/clean/`, run with the `docker/llama.cpp.cpu.Dockerfile` image
 (`EXCLUDE=i5-1038ng7`, so no runs from this CPU were in the training data), 25 steps,
 2 initial, workload pp512 + tg128, Qwen2.5-3B Q4_K_M. Baseline:
-`baselines/results/llama_official_i5-1038ng7.json` (pp512 51.02, tg128 10.07 tok/s).
+`baselines/results/llama/llama_official_i5-1038ng7.json` (pp512 51.02, tg128 10.07 tok/s).
+LLM baseline (GPT-6.2 Medium, `llm_baseline/GPT_6.2_Medium/llama/intel-i5-1038ng7.json`):
+`baselines/results/llama/llama_gpt62_i5-1038ng7.json` (pp512 95.06, tg128 15.23 tok/s), measured 2026-12-14 with
+`baselines/llama_local.py --custom` in the same image, model and llama.cpp commit (922f53e) as the official
+baseline. The config as given does not build here: `GGML_LTO=ON` makes `libggml.a` LLVM bitcode, but `llama-bench`
+is linked without `-flto`, so clang calls GNU ld without the LLVM plugin and the link fails ("file format not
+recognized", log in `llama/i5-1038ng7-llm-baseline/`). The measured build is
+`baselines/llm_fixed/GPT_6.2_Medium-fixed/llama/intel-i5-1038ng7.json`: the same config plus
+`CMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld` (a linker that reads bitcode; LTO stays on, nothing else changed), as for the
+GB10 MILC config. It ran on a quiet machine (20% background CPU, no swapping), unlike the official baseline and the
+sessions (see the conditions below), so it is not directly comparable with them.
 
 | Pretrained | Local model | Seed | Session | Best (tok/s) |
 |---|---|---|---|---|
