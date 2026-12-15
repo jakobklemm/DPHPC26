@@ -146,24 +146,33 @@ Baselines with `baselines/milc_baseline.py --device cpu` in the same image (same
 - `baselines/results/milc/milc_official-clang_i5-1038ng7/`: official build, **0.0306 traj/s** (32.65 s)
 - `baselines/results/milc/milc_gpt-6-2-medium_i5-1038ng7/`: GPT-6.2 Medium config for this CPU
   (`llm_baseline/GPT_6.2_Medium/milc/intel-i5-1038ng7.json`, built unchanged), **0.0396 traj/s** (25.25 s, 1.3x)
+- `baselines/results/milc/milc_official-single-clang_i5-1038ng7/`: official build with `PRECISION=1`
+  (`official@single`), **0.0547 traj/s** (18.29 s)
+- `baselines/results/milc/milc_gpt-6-2-medium-single_i5-1038ng7/`: the GPT-6.2 config with `PRECISION=1`
+  (`<config>@single`), **0.0541 traj/s** (18.47 s)
+
+The single-precision baselines (as for the GPU baselines) were measured on 2026-12-15, the double-precision ones
+on 2026-12-14; all four on the 60 W charger with 18-30% background CPU and the CPU at full speed.
 
 Runner and baseline logs: `milc/i5-1038ng7-setup/`.
 
-| Pretrained | Local model | Seed | Session | Best (traj/s) | vs. official | vs. LLM | Failed builds |
-|---|---|---|---|---|---|---|---|
-| no-hardware-random-forest | smac-forest | 0 | active-20261214T091637477423Z | 0.1185 | 3.9x | 3.0x | 0 |
-| no-hardware-random-forest | smac-forest | 1 | active-20261214T095259288465Z | 0.1217 | 4.0x | 3.1x | 0 |
-| no-hardware-random-forest | smac-forest | 42 | active-20261214T104445930261Z | 0.0923 | 3.0x | 2.3x | 0 |
-| none | gaussian-process | 0 | active-20261214T114702750571Z | 0.0845 | 2.8x | 2.1x | 0 |
-| none | gaussian-process | 1 | active-20261214T125438313866Z | 0.0777 | 2.5x | 2.0x | 0 |
-| none | gaussian-process | 42 | active-20261214T145423062820Z | 0.1028 | 3.4x | 2.6x | 0 |
+All six best builds are single precision (`PRECISION=1`, a tuned option of the space), so the fair comparison is
+with the single-precision baselines; the double-precision columns are against the documented (double) builds.
 
-Every session beats both baselines. With pretraining the mean best is 0.1108 traj/s (3.6x the official build),
-without it 0.0883 (2.9x); seed 42 is the only seed where the gaussian process ends ahead.
+| Pretrained | Local model | Seed | Session | Best (traj/s) | vs. official single | vs. LLM single | vs. official double | vs. LLM double | Failed builds |
+|---|---|---|---|---|---|---|---|---|---|
+| no-hardware-random-forest | smac-forest | 0 | active-20261214T091637477423Z | 0.1185 | 2.2x | 2.2x | 3.9x | 3.0x | 0 |
+| no-hardware-random-forest | smac-forest | 1 | active-20261214T095259288465Z | 0.1217 | 2.2x | 2.2x | 4.0x | 3.1x | 0 |
+| no-hardware-random-forest | smac-forest | 42 | active-20261214T104445930261Z | 0.0923 | 1.7x | 1.7x | 3.0x | 2.3x | 0 |
+| none | gaussian-process | 0 | active-20261214T114702750571Z | 0.0845 | 1.5x | 1.6x | 2.8x | 2.1x | 0 |
+| none | gaussian-process | 1 | active-20261214T125438313866Z | 0.0777 | 1.4x | 1.4x | 2.5x | 2.0x | 0 |
+| none | gaussian-process | 42 | active-20261214T145423062820Z | 0.1028 | 1.9x | 1.9x | 3.4x | 2.6x | 0 |
 
-Precision: all six best builds are single precision (`PRECISION=1`, a tuned option of the space), both baselines
-are double precision (`PRECISION=2`, as documented and as the LLM config sets it), so part of the gap is
-precision. The GPU baselines have `@single` variants for this comparison; they were not run on this CPU.
+Every session beats all four baselines. With pretraining the mean best is 0.1108 traj/s (2.0x the official
+single-precision build), without it 0.0883 (1.6x); seed 42 is the only seed where the gaussian process ends ahead.
+In single precision the LLM config is no faster than the official build (0.0541 vs. 0.0547); its 1.3x gain in
+double precision does not carry over. Of the 150 session builds, 124 are single and 26 double precision; the best
+double-precision session build reaches 0.0545 traj/s, 1.8x the official double-precision build.
 
 Measurement conditions: Docker VM with 6 GB RAM and 8 CPUs, 60 W charger, runs one after another
 (`run_milc.sh`, the same quiet-machine check as llama and GROMACS). Both baselines and the first two smac-forest

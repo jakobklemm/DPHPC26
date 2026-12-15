@@ -1,0 +1,126 @@
+{
+  "run_id": "milc_gpt-6-2-medium-single_i5-1038ng7_20261215T223630Z",
+  "variant": "gpt-6-2-medium-single",
+  "config_source": "llm_baseline/GPT_6.2_Medium/milc/intel-i5-1038ng7.json with PRECISION=1 (single)",
+  "device": "cpu",
+  "hardware_name": "i5-1038ng7",
+  "status": "completed",
+  "makefile_variables": {
+    "COMPILER": "amdclang",
+    "MY_CC": "clang",
+    "MY_CXX": "clang++",
+    "ARCH": "icx",
+    "OPT": "-O3 -march=icelake-client -mtune=icelake-client -flto=thin -ffp-contract=fast -funroll-loops",
+    "OMP": "true",
+    "MPP": "false",
+    "PRECISION": "1",
+    "WANTQUDA": "false",
+    "WANTQPHIX": "false",
+    "WANTGRID": "false",
+    "WANTQOP": "",
+    "WANTQIO": "",
+    "WANTQMP": "",
+    "INLINEOPT": "-DC_GLOBAL_INLINE",
+    "KSCGSTORE": "-DDBLSTORE_FN -DFEWSUMS -DD_FN_GATHER13",
+    "KSCGMULTI": "-DKS_MULTICG=HYBRID",
+    "KSCGMIXED": "-DHALF_MIXED",
+    "KSFFMULTI": "-DKS_MULTIFF=FNMAT",
+    "CTIME": "-DPRTIME",
+    "CDEBUG": "",
+    "MAKELIBRARIES": "Make_vanilla"
+  },
+  "added_for_measurement": {
+    "CTIME": "-DPRTIME (prints the trajectory time; no code change)"
+  },
+  "source_git": {
+    "milc": "551dc47950876bda2ff784dde86eff0d861b6997"
+  },
+  "host": {
+    "hostname": "13add91e3bcc",
+    "machine": "x86_64",
+    "physical_cores": 8,
+    "cpu": "Intel(R) Core(TM) i5-1038NG7 CPU @ 2.00GHz"
+  },
+  "make_command_variables": {
+    "COMPILER": "amdclang",
+    "MY_CC": "clang",
+    "MY_CXX": "clang++",
+    "ARCH": "icx",
+    "OPT": "-O3 -march=icelake-client -mtune=icelake-client -flto=thin -ffp-contract=fast -funroll-loops",
+    "OMP": "true",
+    "MPP": "false",
+    "PRECISION": "1",
+    "WANTQUDA": "false",
+    "WANTQPHIX": "false",
+    "WANTGRID": "false",
+    "WANTQOP": "",
+    "WANTQIO": "",
+    "WANTQMP": "",
+    "INLINEOPT": "-DC_GLOBAL_INLINE",
+    "KSCGSTORE": "-DDBLSTORE_FN -DFEWSUMS -DD_FN_GATHER13",
+    "KSCGMULTI": "-DKS_MULTICG=HYBRID",
+    "KSCGMIXED": "-DHALF_MIXED",
+    "KSFFMULTI": "-DKS_MULTIFF=FNMAT",
+    "CTIME": "-DPRTIME",
+    "CDEBUG": "",
+    "MAKELIBRARIES": "Make_vanilla"
+  },
+  "compiler_aliases": {
+    "amdclang": "/usr/lib/llvm-22/bin/clang",
+    "amdclang++": "/usr/lib/llvm-22/bin/clang++"
+  },
+  "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+  "build_command": [
+    "make",
+    "-j",
+    "1",
+    "su3_rhmd_hisq",
+    "COMPILER=amdclang",
+    "MY_CC=clang",
+    "MY_CXX=clang++",
+    "ARCH=icx",
+    "OPT=-O3 -march=icelake-client -mtune=icelake-client -flto=thin -ffp-contract=fast -funroll-loops",
+    "OMP=true",
+    "MPP=false",
+    "PRECISION=1",
+    "WANTQUDA=false",
+    "WANTQPHIX=false",
+    "WANTGRID=false",
+    "WANTQOP=",
+    "WANTQIO=",
+    "WANTQMP=",
+    "INLINEOPT=-DC_GLOBAL_INLINE",
+    "KSCGSTORE=-DDBLSTORE_FN -DFEWSUMS -DD_FN_GATHER13",
+    "KSCGMULTI=-DKS_MULTICG=HYBRID",
+    "KSCGMIXED=-DHALF_MIXED",
+    "KSFFMULTI=-DKS_MULTIFF=FNMAT",
+    "CTIME=-DPRTIME",
+    "CDEBUG=",
+    "MAKELIBRARIES=Make_vanilla"
+  ],
+  "build_directory": "ks_imp_rhmc",
+  "build_time_seconds": 14.708858773000003,
+  "library_compiler": {
+    "name": "amdclang",
+    "version": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)"
+  },
+  "sample_compile_command": "clang -c -O3 -march=icelake-client -mtune=icelake-client -flto=thin -ffp-contract=fast -funroll-loops -fopenmp -DOMP -DGAUSS_SMEAR_KS_TWOLINK -DSINGLE -DPRTIME     -DDBLSTORE_FN -DFEWSUMS -DD_FN_GATHER13  -DKS_MULTICG=HYBRID -DHALF_MIXED  -DKS_MULTIFF=FNMAT       -DMILC_CODE_VERSION=\\\"\"\"\\\" -DC_GLOBAL_INLINE -DMILC_PRECISION=1     -D_FILE_OFFSET_BITS=64 -D_LARGEFILE64_SOURCE       -I.  -DMAX_MIXED   -DFN -DINT_ALG=INT_3G1F -DHISQ_REUNIT_ALLOW_SVD -DHISQ_REUNIT_SVD_REL_ERROR=1e-8 -DHISQ_REUNIT_SVD_ABS_ERROR=1e-8 -DHISQ_FF_MULTI_WRAPPER -DHISQ_FORCE_FILTER=5.0e-5           control.c",
+  "binary": {
+    "name": "su3_rhmd_hisq",
+    "size_bytes": 491512,
+    "libraries": [
+      "libm.so.6",
+      "libomp.so.5",
+      "libc.so.6"
+    ]
+  },
+  "benchmark_command": [
+    "/tmp/milc-baseline-1/milc/ks_imp_rhmc/su3_rhmd_hisq",
+    "bench.in"
+  ],
+  "threads": 8,
+  "lattice_file": "/opt/milc-data/lattice.l8888",
+  "benchmark_wall_seconds": 92.82508861899998,
+  "performance": 0.05414704648437305,
+  "unit": "trajectories/s"
+}
