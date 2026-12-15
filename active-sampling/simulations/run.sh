@@ -43,10 +43,9 @@ others() {  # the training applications of a target: TRAINING_APPS without it
 }
 
 FITS=(--historical-fits 3 --fit-fraction 0.8)
-for app in llama.cpp gromacs milc warpx; do
-  run fixed-application "$app" "${FITS[@]}"
-done
-for approach in fixed-hardware neither-fixed; do
+# fixed-application and fixed-hardware done 2026-12-06/07 (results zipped in <approach>/<app>/);
+# fixed-hardware gromacs is rerun separately. Add them back here to rerun.
+for approach in neither-fixed; do
   for app in llama.cpp gromacs milc warpx; do
     run "$approach" "$app" --pretrain-apps $(others "$app") --no-cold-starts "${FITS[@]}"
   done
