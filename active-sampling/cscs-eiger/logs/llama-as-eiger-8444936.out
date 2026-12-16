@@ -1,0 +1,366 @@
+job 8444936 on nid001126 at 2026-12-16T09:06:57Z: tag=none-gaussian-process seed=1 steps=25 run=/ritom/scratch/cscs/tlemagnan/llama-eiger/runs/none-gaussian-process-seed1-8444936
+importing docker://ghcr.io#jakobklemm/dphpc26:llama-cpu-davide-none-gaussian-process
+[INFO] Querying registry for permission grant
+[INFO] Authenticating with user: <anonymous>
+[INFO] Authentication succeeded
+[INFO] Fetching image manifest list
+[INFO] Fetching image manifest
+[INFO] Downloading 15 missing layers...
+[INFO] Extracting image layers...
+[INFO] Converting whiteouts...
+[INFO] Creating squashfs filesystem...
+Parallel mksquashfs: Using 64 processors
+Creating 4.0 filesystem on /ritom/scratch/cscs/tlemagnan/llama-eiger/images/llama-cpu-davide-none-gaussian-process.sqsh.part-8444936, block size 131072.
+
+Exportable Squashfs 4.0 filesystem, zstd compressed, data block size 131072
+	uncompressed data, compressed metadata, compressed fragments,
+	compressed xattrs, compressed ids
+	duplicates are removed
+Filesystem size 3720245.49 Kbytes (3633.05 Mbytes)
+	92.82% of uncompressed filesystem size (4007972.46 Kbytes)
+Inode table size 383570 bytes (374.58 Kbytes)
+	25.38% of uncompressed inode table size (1511332 bytes)
+Directory table size 453519 bytes (442.89 Kbytes)
+	39.68% of uncompressed directory table size (1143022 bytes)
+Number of duplicate files found 3974
+Number of inodes 43047
+Number of files 37986
+Number of fragments 3508
+Number of symbolic links 903
+Number of device nodes 0
+Number of fifo nodes 0
+Number of socket nodes 0
+Number of directories 4158
+Number of hard-links 5
+Number of ids (unique uids + gids) 1
+Number of uids 1
+	root (0)
+Number of gids 1
+	root (0)
+-rw-r-----+ 1 tlemagnan g34 3809542144 Dec 16 10:08 /ritom/scratch/cscs/tlemagnan/llama-eiger/images/llama-cpu-davide-none-gaussian-process.sqsh
+nproc=256
+Model name:                              AMD EPYC 7742 64-Core Processor
+Thread(s) per core:                      2
+Core(s) per socket:                      64
+Socket(s):                               2
+avx512f_cpus=0
+SigBlk:	0000000000000000
+ACTIVE_SAMPLING_DEVICE=cpu
+LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu
+LLAMA_GGUF_DIR=/opt/gguf
+LLAMA_SOURCE=/opt/llama.cpp
+OUTPUT_DIR=/data
+PATH=/opt/venv/bin:/opt/cmake/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+SAMPLER_DIR=/opt/sampler
+{
+  "reason": "Eiger node (AMD EPYC 7742, Zen2): option values that need CPU features this node lacks (tables of llama/filter_llama_performance_flags.py) would not run",
+  "host_has_avx512f": false,
+  "removed": {
+    "-march": {
+      "-march=x86-64-v4": [
+        "avx512bw",
+        "avx512cd",
+        "avx512dq",
+        "avx512f",
+        "avx512vl"
+      ]
+    },
+    "-mprefer-vector-width": {
+      "-mprefer-vector-width=512": [
+        "avx512f"
+      ]
+    },
+    "GGML_AVX512": {
+      "ON": [
+        "avx512bw",
+        "avx512cd",
+        "avx512dq",
+        "avx512f",
+        "avx512vl"
+      ]
+    },
+    "GGML_AVX512_BF16": {
+      "ON": [
+        "avx512_bf16",
+        "avx512bw",
+        "avx512cd",
+        "avx512dq",
+        "avx512f",
+        "avx512vl"
+      ]
+    },
+    "GGML_AVX512_VBMI": {
+      "ON": [
+        "avx512bw",
+        "avx512cd",
+        "avx512dq",
+        "avx512f",
+        "avx512vbmi",
+        "avx512vl"
+      ]
+    },
+    "GGML_AVX512_VNNI": {
+      "ON": [
+        "avx512_vnni",
+        "avx512bw",
+        "avx512cd",
+        "avx512dq",
+        "avx512f",
+        "avx512vl"
+      ]
+    }
+  },
+  "space_sizes": {
+    "-O": 5,
+    "-ffp-contract": 3,
+    "-finline-functions": 2,
+    "-fmath-errno": 2,
+    "-fslp-vectorize": 2,
+    "-fstrict-aliasing": 2,
+    "-funroll-loops": 2,
+    "-funsafe-math-optimizations": 2,
+    "-fvectorize": 2,
+    "-march": 4,
+    "-mcpu": 1,
+    "-mprefer-vector-width": 2,
+    "CMAKE_BUILD_TYPE": 1,
+    "CMAKE_CUDA_ARCHITECTURES": 3,
+    "CMAKE_CXX_COMPILER": 1,
+    "CMAKE_C_COMPILER": 1,
+    "GGML_ACCELERATE": 1,
+    "GGML_AVX": 2,
+    "GGML_AVX2": 2,
+    "GGML_AVX512": 1,
+    "GGML_AVX512_BF16": 1,
+    "GGML_AVX512_VBMI": 1,
+    "GGML_AVX512_VNNI": 1,
+    "GGML_AVX_VNNI": 1,
+    "GGML_BLAS": 1,
+    "GGML_BMI2": 2,
+    "GGML_CPU_REPACK": 2,
+    "GGML_CUDA": 2,
+    "GGML_CUDA_FA": 2,
+    "GGML_CUDA_FA_ALL_QUANTS": 2,
+    "GGML_CUDA_FORCE_CUBLAS": 2,
+    "GGML_CUDA_FORCE_MMQ": 2,
+    "GGML_CUDA_GRAPHS": 2,
+    "GGML_CUDA_NO_VMM": 2,
+    "GGML_F16C": 2,
+    "GGML_FMA": 2,
+    "GGML_LLAMAFILE": 2,
+    "GGML_LTO": 2,
+    "GGML_METAL": 1,
+    "GGML_NATIVE": 2,
+    "GGML_OPENMP": 2,
+    "GGML_SSE42": 2,
+    "GGML_VULKAN": 1,
+    "cuda:-O": 3,
+    "cuda:-finline-functions": 2,
+    "cuda:-funroll-loops": 2,
+    "gpu_compiler": 1
+  }
+}
+llama.cpp live options: {'source': '/opt/llama.cpp'}
+== llama.cpp on AMD EPYC 7742 64-Core Processor (cpu): 25 steps, model gaussian-process, pretrained none
+   results: /out/data/active-20261216T090838828991Z
+
+-- build 1/25 (random): -O1 -ffp-contract=on -finline-functions -fmath-errno -fslp-vectorize -fno-strict-aliasing -fno-unroll-loops -funsafe-math-optimizations -fvectorize -march=native -mprefer-vector-width=256 -DCMAKE_BUILD_TYPE=Release -DGGML_AVX=OFF -DGGML_AVX2=ON -DGGML_AVX512=OFF -DGGML_AVX512_BF16=OFF -DGGML_AVX512_VBMI=OFF -DGGML_AVX512_VNNI=OFF -DGGML_AVX_VNNI=OFF -DGGML_BLAS=OFF -DGGML_BMI2=ON -DGGML_CPU_REPACK=OFF -DGGML_CUDA=OFF -DGGML_F16C=ON -DGGML_FMA=ON -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=ON -DGGML_SSE42=ON -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O1 -ffp-contract=on -finline-functions -fmath-errno -fslp-vectorize -fno-strict-aliasing -fno-unroll-loops -funsafe-math-optimizations -fvectorize -march=native -mprefer-vector-width=256' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O1 -ffp-contract=on -finline-functions -fmath-errno -fslp-vectorize -fno-strict-aliasing -fno-unroll-loops -funsafe-math-optimizations -fvectorize -march=native -mprefer-vector-width=256' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_AVX=OFF -DGGML_AVX2=ON -DGGML_AVX512=OFF -DGGML_AVX512_BF16=OFF -DGGML_AVX512_VBMI=OFF -DGGML_AVX512_VNNI=OFF -DGGML_AVX_VNNI=OFF -DGGML_BLAS=OFF -DGGML_BMI2=ON -DGGML_CPU_REPACK=OFF -DGGML_CUDA=OFF -DGGML_F16C=ON -DGGML_FMA=ON -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=ON -DGGML_SSE42=ON -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   best so far: 55.031 tokens/s
+
+-- build 2/25 (random): -Oz -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -funsafe-math-optimizations -fvectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -Oz -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -funsafe-math-optimizations -fvectorize -march=x86-64-v2 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -Oz -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -funsafe-math-optimizations -fvectorize -march=x86-64-v2 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   best so far: 58.643 tokens/s
+
+-- build 3/25 (model): -Oz -ffp-contract=off -fno-inline-functions -fno-math-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fvectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -Oz -ffp-contract=off -fno-inline-functions -fno-math-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fvectorize -march=x86-64-v2 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -Oz -ffp-contract=off -fno-inline-functions -fno-math-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fvectorize -march=x86-64-v2 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -Oz -ffp-contract=off -fno-inline-functions -fno-math-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fvectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (58.811 tokens/s estimated in 10.096860 s)
+   best so far: 58.811 tokens/s
+
+-- build 4/25 (model): -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.197 tokens/s estimated in 9.943492 s)
+   best so far: 59.197 tokens/s
+
+-- build 5/25 (model): -O3 -ffp-contract=fast -fno-inline-functions -fno-math-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=ON -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=fast -fno-inline-functions -fno-math-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=fast -fno-inline-functions -fno-math-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=ON -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.197 tokens/s estimated in 9.911388 s)
+   best so far: 59.197 tokens/s
+
+-- build 6/25 (model): -O3 -ffp-contract=off -fno-inline-functions -fno-math-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=ON -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=off -fno-inline-functions -fno-math-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=off -fno-inline-functions -fno-math-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=ON -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O3 -ffp-contract=fast -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.392 tokens/s estimated in 10.017703 s)
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z-prediction-wzzhy9l3 -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=fast -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=fast -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z-prediction-wzzhy9l3 --target llama-bench -j 256
+   best so far: 59.197 tokens/s
+
+-- build 7/25 (model): -O3 -ffp-contract=fast -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
+   prediction: -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.163 tokens/s estimated in 9.993569 s)
+   best so far: 59.197 tokens/s
+
+-- build 8/25 (model): -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fstrict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v3 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=ON -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fstrict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v3 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fstrict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v3 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=ON -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.152 tokens/s estimated in 10.050839 s)
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z-prediction-2enrxlcx -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z-prediction-2enrxlcx --target llama-bench -j 256
+   best so far: 59.197 tokens/s
+
+-- build 9/25 (model): -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fstrict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fstrict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fstrict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=ON -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.197 tokens/s estimated in 10.127750 s)
+   best so far: 59.197 tokens/s
+
+-- build 10/25 (model): -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.234 tokens/s estimated in 9.995409 s)
+   best so far: 59.234 tokens/s
+
+-- build 11/25 (model): -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.426 tokens/s estimated in 9.970377 s)
+   best so far: 59.426 tokens/s
+
+-- build 12/25 (model): -Os -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -Os -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -Os -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.426 tokens/s estimated in 10.054868 s)
+   best so far: 59.426 tokens/s
+
+-- build 13/25 (model): -Os -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -Os -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -Os -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.426 tokens/s estimated in 10.075559 s)
+   best so far: 59.426 tokens/s
+
+-- build 14/25 (model): -Oz -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -Oz -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -Oz -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.426 tokens/s estimated in 9.960306 s)
+   best so far: 59.426 tokens/s
+
+-- build 15/25 (model): -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.426 tokens/s estimated in 10.011908 s)
+   best so far: 59.426 tokens/s
+
+-- build 16/25 (model): -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.426 tokens/s estimated in 10.015458 s)
+   best so far: 59.426 tokens/s
+
+-- build 17/25 (model): -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.426 tokens/s estimated in 10.018427 s)
+   best so far: 59.426 tokens/s
+
+-- build 18/25 (model): -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v3 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v3 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v3 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.426 tokens/s estimated in 10.014726 s)
+   best so far: 59.426 tokens/s
+
+-- build 19/25 (model): -O3 -ffp-contract=fast -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=fast -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=fast -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.426 tokens/s estimated in 10.000613 s)
+   best so far: 59.426 tokens/s
+
+-- build 20/25 (model): -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v3 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=ON -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v3 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O3 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v3 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=ON -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.426 tokens/s estimated in 9.991904 s)
+   best so far: 59.426 tokens/s
+
+-- build 21/25 (model): -Oz -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -Oz -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -Oz -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.426 tokens/s estimated in 9.990236 s)
+   best so far: 59.426 tokens/s
+
+-- build 22/25 (model): -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=native -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=native -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=native -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=native -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.556 tokens/s estimated in 10.028340 s)
+   best so far: 59.556 tokens/s
+
+-- build 23/25 (model): -Os -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=native -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -Os -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=native -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -Os -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=native -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=native -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.556 tokens/s estimated in 10.017856 s)
+   best so far: 59.556 tokens/s
+
+-- build 24/25 (model): -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=native -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=native -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O2 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=native -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=native -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.556 tokens/s estimated in 9.965347 s)
+   best so far: 59.556 tokens/s
+
+-- build 25/25 (model): -O1 -ffp-contract=fast -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake -S /opt/llama.cpp -B /var/tmp/dphpc-work/build/active-20261216T090838828991Z -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ '-DCMAKE_C_FLAGS_RELEASE=-g -DNDEBUG -O1 -ffp-contract=fast -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' '-DCMAKE_CXX_FLAGS_RELEASE=-g -DNDEBUG -O1 -ffp-contract=fast -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=x86-64-v2 -mprefer-vector-width=128' -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T090838828991Z --target llama-bench -j 256
+   prediction: -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=native -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF (59.556 tokens/s estimated in 9.993905 s)
+   best so far: 59.556 tokens/s
+
+best build (59.556 tokens/s): -O1 -ffp-contract=off -fno-inline-functions -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fno-unsafe-math-optimizations -fno-vectorize -march=native -mprefer-vector-width=128 -DCMAKE_BUILD_TYPE=Release -DGGML_BLAS=OFF -DGGML_CPU_REPACK=ON -DGGML_CUDA=OFF -DGGML_LLAMAFILE=OFF -DGGML_LTO=OFF -DGGML_METAL=OFF -DGGML_NATIVE=ON -DGGML_OPENMP=OFF -DGGML_VULKAN=OFF -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DGGML_CPU=ON -DGGML_HIP=OFF -DGGML_SYCL=OFF
+details: /out/data/active-20261216T090838828991Z/best.json
+done at 2026-12-16T09:54:09Z
+{
+  "steps": 25,
+  "config": {
+    "-O": "-O1",
+    "-ffp-contract": "-ffp-contract=off",
+    "-finline-functions": "-fno-inline-functions",
+    "-fmath-errno": "-fmath-errno",
+    "-fslp-vectorize": "-fno-slp-vectorize",
+    "-fstrict-aliasing": "-fno-strict-aliasing",
+    "-funroll-loops": "-funroll-loops",
+    "-funsafe-math-optimizations": "-fno-unsafe-math-optimizations",
+    "-fvectorize": "-fno-vectorize",
+    "-march": "-march=native",
+    "-mcpu": "default",
+    "-mprefer-vector-width": "-mprefer-vector-width=128",
+    "CMAKE_BUILD_TYPE": "Release",
+    "GGML_AVX": "default",
+    "GGML_AVX2": "default",
+    "GGML_AVX512": "default",
+    "GGML_AVX512_BF16": "default",
+    "GGML_AVX512_VBMI": "default",
+    "GGML_AVX512_VNNI": "default",
+    "GGML_AVX_VNNI": "default",
+    "GGML_BLAS": "OFF",
+    "GGML_BMI2": "default",
+    "GGML_CPU_REPACK": "ON",
+    "GGML_CUDA": "OFF",
+    "GGML_F16C": "default",
+    "GGML_FMA": "default",
+    "GGML_LLAMAFILE": "OFF",
+    "GGML_LTO": "OFF",
+    "GGML_METAL": "OFF",
+    "GGML_NATIVE": "ON",
+    "GGML_OPENMP": "OFF",
+    "GGML_SSE42": "default",
+    "GGML_VULKAN": "OFF",
+    "CMAKE_C_COMPILER": "clang",
+    "CMAKE_CXX_COMPILER": "clang++",
+    "GGML_CPU": "ON",
+    "GGML_HIP": "OFF",
+    "GGML_SYCL": "OFF",
+    "CMAKE_CUDA_ARCHITECTURES": "default"
+  },
+  "performance": 59.556250952539415,
+  "unit": "tokens/s",
+  "output_source": "active_sampling"
+}

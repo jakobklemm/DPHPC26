@@ -218,3 +218,33 @@ Every session beats both baselines. With pretraining all three seeds end at 0.18
 official single-precision build); without it 0.1311-0.1913 (mean 0.1694, 2.4x). Gaussian-process seed 42 stayed in
 double precision for all 25 builds. Of the 150 session builds, 118 are single and 32 double precision; the best
 double-precision build reaches 0.1634 traj/s, 2.8x the official double-precision build.
+
+## llama.cpp (CPU) on AMD EPYC 7742 (CSCS Eiger, 2 sockets, 128 cores)
+
+Six sessions in `llama/clean/` (`active-20261216T09*`), each on one Eiger node, run with the published images
+`llama-cpu-davide-no-hardware-random-forest-smac-forest` and `llama-cpu-davide-none-gaussian-process` through the
+CSCS Container Engine (`active-sampling/cscs-eiger/llama_eiger.sbatch`, job logs in `active-sampling/cscs-eiger/logs/`),
+25 steps, 2 initial, workload pp512 + tg128, Qwen2.5-3B Q4_K_M, llama.cpp 922f53e (the image's `LLAMA_COMMIT`;
+`build_commit` in `benchmark.json` reads `unknown`), 3 repetitions,
+128 threads (llama-bench default on this node), 256 compile jobs, metric tokens/s over the whole workload (higher is
+better). No exclusion needed: the training data has no runs from this CPU (the Ryzen 9 3900X runs have the same
+Zen 2 core but are another machine). Changes to the search space: the values that need AVX-512, which Zen 2 lacks
+(`-march=x86-64-v4`, `-mprefer-vector-width=512`, `GGML_AVX512*=ON`, from the tables of
+`llama/filter_llama_performance_flags.py`), are removed (recorded in each session's `space_override.json`). The six
+sessions ran at the same time on separate nodes on 2026-12-16 and took 41-61 minutes each. Run-to-run noise is low:
+median spread between the 3 repetitions 1.2%, above 10% in 9% of the tests (max 15.8%).
+
+No baselines on this CPU yet (no official or GPT-6.2 llama build measured on Eiger).
+
+| Pretrained | Local model | Seed | Session | Best (tok/s) | pp512 / tg128 of best | Best at step | Failed builds |
+|---|---|---|---|---|---|---|---|
+| no-hardware-random-forest | smac-forest | 0 | active-20261216T090323521608Z | 64.06 | 465.2 / 14.4 | 11 | 0 |
+| no-hardware-random-forest | smac-forest | 1 | active-20261216T090331498598Z | 58.61 | 448.2 / 13.1 | 2 | 0 |
+| no-hardware-random-forest | smac-forest | 42 | active-20261216T090657409140Z | 63.21 | 426.7 / 14.3 | 3 | 0 |
+| none | gaussian-process | 0 | active-20261216T090839546360Z | 61.51 | 449.7 / 13.8 | 4 | 0 |
+| none | gaussian-process | 1 | active-20261216T090838828991Z | 59.56 | 495.7 / 13.2 | 22 | 0 |
+| none | gaussian-process | 42 | active-20261216T090838183112Z | 60.84 | 398.9 / 13.9 | 12 | 0 |
+
+All six sessions end within 58.6-64.1 tok/s (first builds 48.7-62.1). tg128 (13-14 tok/s, memory-bound) makes up
+most of the workload time, so the metric moves little although pp512 varies more (399-496 tok/s among the best
+builds). Steps without a `benchmark.json` are predictions of an already measured build (`reused.json`), not failures.
