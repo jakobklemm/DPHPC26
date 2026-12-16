@@ -181,3 +181,40 @@ sessions started with 18-21% background CPU; the other four sessions started aft
 (thermal) once between sessions; the next session waited until it was back at 100%. Run-to-run noise is high on
 this laptop: median spread between the 5 measured runs 9.4%, more than 10% in 44% of the benchmarks (Ryzen 8845HS
 laptop data: 13.5% / 70%; desktop Ryzens 1-2%). The 2-4x gains are far above this noise.
+
+## MILC (`su3_rhmd_hisq`, CPU) on AMD EPYC 7742 (CSCS Eiger, 2 sockets, 128 cores)
+
+Six sessions in `milc/clean/` (`active-20261216T*`), each on one Eiger node, run with the published images
+`milc-cpu-davide-no-hardware-random-forest-smac-forest` and `milc-cpu-davide-none-gaussian-process` through the CSCS
+Container Engine (`active-sampling/cscs-eiger/milc_eiger.sbatch`, job logs in `active-sampling/cscs-eiger/logs/`),
+25 steps, 2 initial, workload 8^4 lattice, 1 trajectory of 10 MD steps, 5 measured runs, 128 OpenMP threads
+(physical cores), 256 compile jobs, metric trajectories/s (higher is better). No exclusion needed: the training data
+has no runs from this CPU (the Ryzen 9 3900X runs have the same Zen 2 core but are another machine). One change to
+the search space: `-march=x86-64-v4` removed, because Zen 2 has no AVX-512 and such builds would stop with SIGILL
+(recorded in each session's `space_override.json`). The six sessions ran at the same time on separate nodes on
+2026-12-16 and took 19-27 minutes each. Run-to-run noise is low: median spread between the 5 measured runs 2.5%,
+none above 10%.
+
+Baselines with `baselines/milc_baseline.py --device cpu` in the same image
+(`active-sampling/cscs-eiger/milc_eiger_baseline.sbatch`), same workload:
+
+- `baselines/results/milc/milc_official-clang_epyc-7742/`: official build, **0.0580 traj/s** (17.23 s)
+- `baselines/results/milc/milc_official-single-clang_epyc-7742/`: official build with `PRECISION=1`
+  (`official@single`), **0.0702 traj/s** (14.24 s)
+
+No GPT-6.2 config exists for this CPU. As on the i5, the official CPU build is MILC's Makefile default without
+OpenMP, so it runs on 1 thread (`n_threads` in `benchmark.json`); every best session build uses OpenMP on 128 threads.
+
+| Pretrained | Local model | Seed | Session | Best (traj/s) | vs. official single | vs. official double | Failed builds |
+|---|---|---|---|---|---|---|---|
+| no-hardware-random-forest | smac-forest | 0 | active-20261216T080230173563Z | 0.1847 | 2.6x | 3.2x | 0 |
+| no-hardware-random-forest | smac-forest | 1 | active-20261216T081133737094Z | 0.1846 | 2.6x | 3.2x | 0 |
+| no-hardware-random-forest | smac-forest | 42 | active-20261216T081135861684Z | 0.1847 | 2.6x | 3.2x | 0 |
+| none | gaussian-process | 0 | active-20261216T081155421599Z | 0.1857 | 2.6x | 3.2x | 0 |
+| none | gaussian-process | 1 | active-20261216T081154478714Z | 0.1913 | 2.7x | 3.3x | 0 |
+| none | gaussian-process | 42 | active-20261216T081154650947Z | 0.1311 | 1.9x | 2.3x | 0 |
+
+Every session beats both baselines. With pretraining all three seeds end at 0.1846-0.1847 traj/s (2.6x the
+official single-precision build); without it 0.1311-0.1913 (mean 0.1694, 2.4x). Gaussian-process seed 42 stayed in
+double precision for all 25 builds. Of the 150 session builds, 118 are single and 32 double precision; the best
+double-precision build reaches 0.1634 traj/s, 2.8x the official double-precision build.

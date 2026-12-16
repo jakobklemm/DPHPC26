@@ -1,0 +1,297 @@
+job 8444723 on nid002175 at 2026-12-16T08:11:17Z: tag=none-gaussian-process seed=1 steps=25 run=/ritom/scratch/cscs/tlemagnan/milc-eiger/runs/none-gaussian-process-seed1-8444723
+importing docker://ghcr.io#jakobklemm/dphpc26:milc-cpu-davide-none-gaussian-process
+[INFO] Querying registry for permission grant
+[INFO] Authenticating with user: <anonymous>
+[INFO] Authentication succeeded
+[INFO] Fetching image manifest list
+[INFO] Fetching image manifest
+[INFO] Downloading 12 missing layers...
+[INFO] Extracting image layers...
+[INFO] Converting whiteouts...
+[INFO] Creating squashfs filesystem...
+Parallel mksquashfs: Using 64 processors
+Creating 4.0 filesystem on /ritom/scratch/cscs/tlemagnan/milc-eiger/images/milc-cpu-davide-none-gaussian-process.sqsh.part-8444723, block size 131072.
+
+Exportable Squashfs 4.0 filesystem, zstd compressed, data block size 131072
+	uncompressed data, compressed metadata, compressed fragments,
+	compressed xattrs, compressed ids
+	duplicates are removed
+Filesystem size 1788404.88 Kbytes (1746.49 Mbytes)
+	86.19% of uncompressed filesystem size (2074953.89 Kbytes)
+Inode table size 379734 bytes (370.83 Kbytes)
+	26.11% of uncompressed inode table size (1454117 bytes)
+Directory table size 447488 bytes (437.00 Kbytes)
+	38.80% of uncompressed directory table size (1153257 bytes)
+Number of duplicate files found 4624
+Number of inodes 43160
+Number of files 38158
+Number of fragments 3394
+Number of symbolic links 1037
+Number of device nodes 0
+Number of fifo nodes 0
+Number of socket nodes 0
+Number of directories 3965
+Number of hard-links 5
+Number of ids (unique uids + gids) 1
+Number of uids 1
+	root (0)
+Number of gids 1
+	root (0)
+-rw-r-----+ 1 tlemagnan g34 1831337984 Dec 16 09:11 /ritom/scratch/cscs/tlemagnan/milc-eiger/images/milc-cpu-davide-none-gaussian-process.sqsh
+nproc=256
+Model name:                              AMD EPYC 7742 64-Core Processor
+Thread(s) per core:                      2
+Core(s) per socket:                      64
+Socket(s):                               2
+avx512f_cpus=0
+SigBlk:	0000000000000000
+ACTIVE_SAMPLING_APP=milc
+ACTIVE_SAMPLING_DEVICE=cpu
+LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu
+MILC_DATA=/opt/milc-data
+MILC_SRC=/opt/src/milc
+OUTPUT_DIR=/data
+PATH=/opt/venv/bin:/opt/cmake/bin:/usr/lib/llvm-22/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+SAMPLER_DIR=/opt/sampler
+{
+  "reason": "Eiger node (AMD EPYC 7742, Zen2) has no AVX-512 (no avx512f in /proc/cpuinfo); -march=x86-64-v4 builds would crash with SIGILL",
+  "host_has_avx512f": false,
+  "removed": {
+    "-march": [
+      "-march=x86-64-v4"
+    ]
+  },
+  "space_sizes": {
+    "-O": 5,
+    "-ffp-contract": 4,
+    "-finline-functions": 3,
+    "-flto": 4,
+    "-fmath-errno": 3,
+    "-fslp-vectorize": 3,
+    "-fstrict-aliasing": 3,
+    "-funroll-loops": 3,
+    "-fvectorize": 3,
+    "-g": 2,
+    "-march": 4,
+    "-mcpu": 1,
+    "-mprefer-vector-width": 4,
+    "GPU_FF": 1,
+    "GPU_FL": 2,
+    "GPU_FN_CG": 1,
+    "GPU_GA": 2,
+    "GPU_GF": 1,
+    "INLINE_C": 1,
+    "INLINE_C_GLOBAL": 2,
+    "INLINE_SSE": 1,
+    "INLINE_SSE_GLOBAL": 2,
+    "KS_MULTICG": 2,
+    "LDG256": 3,
+    "MIXED_PRECISION_GPU": 2,
+    "OMP": 2,
+    "PRECISION": 2,
+    "QUDA_64BIT_INDEXING": 2,
+    "QUDA_BLAS_PREFETCH_TYPE": 1,
+    "QUDA_BLAS_UNROLL_REDUCE": 2,
+    "QUDA_BLAS_UNROLL_STREAMING": 2,
+    "QUDA_DSLASH_DOUBLE_STORE": 2,
+    "QUDA_DSLASH_PREFETCH_DISTANCE_STAGGERED": 4,
+    "QUDA_DSLASH_PREFETCH_TYPE": 4,
+    "QUDA_FLUSH_DENORMALS": 2,
+    "QUDA_FPMP_FLOATFLOAT": 2,
+    "QUDA_FPMP_FLOATFLOAT_ACCURACY": 3,
+    "QUDA_GPU_ARCH": 3,
+    "QUDA_MAX_MULTI_BLAS_N": 3,
+    "QUDA_OPENMP": 2,
+    "QUDA_SHARED_MEMORY_SPILL": 2,
+    "QUDA_VECTORIZE_SINGLE": 2,
+    "WANTQUDA": 2,
+    "cuda:-O": 3,
+    "cuda:-ffp-contract": 3,
+    "cuda:-finline-functions": 2,
+    "cuda:-funroll-loops": 2,
+    "gpu_compiler": 1
+  }
+}
+milc live options: {'workers': 256, 'threads': 128}
+== milc on AMD EPYC 7742 64-Core Processor (cpu): 25 steps, model gaussian-process, pretrained none
+   results: /out/data/active-20261216T081154478714Z
+
+-- build 1/25 (random): -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fno-strict-aliasing -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=OFF -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=FAKE -DOMP=ON -DPRECISION=2 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=2 -DOMP=ON -DKS_MULTICG=FAKE -DINLINE_C=OFF -DINLINE_C_GLOBAL=OFF -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   best so far: 0.133 trajectories/s
+
+-- build 2/25 (random): -O1 -ffp-contract=off -fno-lto -fmath-errno -fno-slp-vectorize -fno-strict-aliasing -funroll-loops -fvectorize -march=x86-64-v3 -mprefer-vector-width=128 -DINLINE_C=OFF -DINLINE_C_GLOBAL=OFF -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=ON -DKS_MULTICG=FAKE -DOMP=OFF -DPRECISION=2 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=2 -DOMP=OFF -DKS_MULTICG=FAKE -DINLINE_C=OFF -DINLINE_C_GLOBAL=OFF -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=ON -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O1 -march=x86-64-v3 -mprefer-vector-width=128 -fvectorize -fno-slp-vectorize -funroll-loops -fno-strict-aliasing -ffp-contract=off -fmath-errno -fno-lto' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O1 -march=x86-64-v3 -mprefer-vector-width=128 -fvectorize -fno-slp-vectorize -funroll-loops -fno-strict-aliasing -ffp-contract=off -fmath-errno -fno-lto' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O1 -march=x86-64-v3 -mprefer-vector-width=128 -fvectorize -fno-slp-vectorize -funroll-loops -fno-strict-aliasing -ffp-contract=off -fmath-errno -fno-lto -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O1 -march=x86-64-v3 -mprefer-vector-width=128 -fvectorize -fno-slp-vectorize -funroll-loops -fno-strict-aliasing -ffp-contract=off -fmath-errno -fno-lto -o <OBJECT> -c <SOURCE>' -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   best so far: 0.133 trajectories/s
+
+-- build 3/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fno-math-errno -fno-strict-aliasing -fno-unroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=OFF -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=FAKE -DOMP=ON -DPRECISION=2 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=2 -DOMP=ON -DKS_MULTICG=FAKE -DINLINE_C=OFF -DINLINE_C_GLOBAL=OFF -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -fno-math-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -fno-math-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -fno-math-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -fno-math-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false -Wl,-mllvm,-unroll-runtime=false -Wl,-mllvm,-unroll-allow-partial=false -Wl,-mllvm,-unroll-full-max-count=0'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fno-strict-aliasing -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=OFF -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=FAKE -DOMP=ON -DPRECISION=2 -DWANTQUDA=OFF (0.133 trajectories/s estimated in 6.872336 s)
+   best so far: 0.133 trajectories/s
+
+-- build 4/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fno-math-errno -fno-strict-aliasing -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=OFF -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=FAKE -DOMP=ON -DPRECISION=2 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=2 -DOMP=ON -DKS_MULTICG=FAKE -DINLINE_C=OFF -DINLINE_C_GLOBAL=OFF -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -fno-math-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -fno-math-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -fno-math-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -fno-math-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fno-strict-aliasing -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=OFF -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=FAKE -DOMP=ON -DPRECISION=2 -DWANTQUDA=OFF (0.133 trajectories/s estimated in 6.749453 s)
+   best so far: 0.133 trajectories/s
+
+-- build 5/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fstrict-aliasing -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=OFF -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=FAKE -DOMP=ON -DPRECISION=2 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=2 -DOMP=ON -DKS_MULTICG=FAKE -DINLINE_C=OFF -DINLINE_C_GLOBAL=OFF -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -finline-functions -fstrict-aliasing -ffp-contract=fast -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -finline-functions -fstrict-aliasing -ffp-contract=fast -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -finline-functions -fstrict-aliasing -ffp-contract=fast -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -finline-functions -fstrict-aliasing -ffp-contract=fast -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fno-strict-aliasing -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=OFF -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=FAKE -DOMP=ON -DPRECISION=2 -DWANTQUDA=OFF (0.133 trajectories/s estimated in 6.626964 s)
+   best so far: 0.133 trajectories/s
+
+-- build 6/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -finline-functions -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -finline-functions -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -finline-functions -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -finline-functions -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.189 trajectories/s estimated in 6.505643 s)
+   best so far: 0.189 trajectories/s
+
+-- build 7/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.189 trajectories/s estimated in 6.575459 s)
+   best so far: 0.189 trajectories/s
+
+-- build 8/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fno-math-errno -fno-unroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -ffp-contract=fast -fno-math-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -ffp-contract=fast -fno-math-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -ffp-contract=fast -fno-math-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -ffp-contract=fast -fno-math-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false -Wl,-mllvm,-unroll-runtime=false -Wl,-mllvm,-unroll-allow-partial=false -Wl,-mllvm,-unroll-full-max-count=0'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fno-unroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.190 trajectories/s estimated in 6.569414 s)
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z-prediction-n1vnjb6k -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z-prediction-n1vnjb6k/lto/obj -Wl,-mllvm,-vectorize-loops=false -Wl,-mllvm,-unroll-runtime=false -Wl,-mllvm,-unroll-allow-partial=false -Wl,-mllvm,-unroll-full-max-count=0'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z-prediction-n1vnjb6k --target su3_rhmd_hisq -j 256
+   best so far: 0.189 trajectories/s
+
+-- build 9/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fstrict-aliasing -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.193 trajectories/s estimated in 6.630756 s)
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z-prediction-79usrgor -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z-prediction-79usrgor/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z-prediction-79usrgor --target su3_rhmd_hisq -j 256
+   best so far: 0.189 trajectories/s
+
+-- build 10/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fno-unroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.192 trajectories/s estimated in 6.612042 s)
+   best so far: 0.190 trajectories/s
+
+-- build 11/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.192 trajectories/s estimated in 6.575015 s)
+   best so far: 0.190 trajectories/s
+
+-- build 12/25 (model): -O2 -ffp-contract=on -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=on -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=on -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=on -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=on -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.192 trajectories/s estimated in 6.601617 s)
+   best so far: 0.190 trajectories/s
+
+-- build 13/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.190 trajectories/s estimated in 6.578911 s)
+   best so far: 0.190 trajectories/s
+
+-- build 14/25 (model): -O2 -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -funroll-loops -finline-functions -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.190 trajectories/s estimated in 6.586098 s)
+   best so far: 0.190 trajectories/s
+
+-- build 15/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=x86-64 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64 -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.190 trajectories/s estimated in 6.580991 s)
+   best so far: 0.190 trajectories/s
+
+-- build 16/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -funroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.191 trajectories/s estimated in 6.605873 s)
+   best so far: 0.191 trajectories/s
+
+-- build 17/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fstrict-aliasing -fno-unroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -fno-unroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -fno-unroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -fno-unroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -fno-unroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false -Wl,-mllvm,-unroll-runtime=false -Wl,-mllvm,-unroll-allow-partial=false -Wl,-mllvm,-unroll-full-max-count=0'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fno-unroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.191 trajectories/s estimated in 6.582480 s)
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z-prediction-jnjj5pgu -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -fno-unroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -fno-unroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -fno-unroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -fno-unroll-loops -finline-functions -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z-prediction-jnjj5pgu/lto/obj -Wl,-mllvm,-vectorize-loops=false -Wl,-mllvm,-unroll-runtime=false -Wl,-mllvm,-unroll-allow-partial=false -Wl,-mllvm,-unroll-full-max-count=0'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z-prediction-jnjj5pgu --target su3_rhmd_hisq -j 256
+   best so far: 0.191 trajectories/s
+
+-- build 18/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fno-strict-aliasing -fno-unroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -fno-unroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -fno-unroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -fno-unroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -fno-unroll-loops -finline-functions -fno-strict-aliasing -ffp-contract=fast -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false -Wl,-mllvm,-unroll-runtime=false -Wl,-mllvm,-unroll-allow-partial=false -Wl,-mllvm,-unroll-full-max-count=0'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.191 trajectories/s estimated in 6.562874 s)
+   best so far: 0.191 trajectories/s
+
+-- build 19/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fno-math-errno -fstrict-aliasing -funroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -funroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fno-math-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -funroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fno-math-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -funroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fno-math-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -funroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fno-math-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fno-unroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.191 trajectories/s estimated in 6.591026 s)
+   best so far: 0.191 trajectories/s
+
+-- build 20/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fno-unroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.191 trajectories/s estimated in 6.566753 s)
+   best so far: 0.191 trajectories/s
+
+-- build 21/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fstrict-aliasing -funroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -funroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -funroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -funroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -funroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.191 trajectories/s estimated in 6.600905 s)
+   best so far: 0.191 trajectories/s
+
+-- build 22/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fstrict-aliasing -fno-unroll-loops -fno-vectorize -march=x86-64-v2 -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=x86-64-v2 -fno-vectorize -fno-unroll-loops -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false -Wl,-mllvm,-unroll-runtime=false -Wl,-mllvm,-unroll-allow-partial=false -Wl,-mllvm,-unroll-full-max-count=0'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.191 trajectories/s estimated in 6.634572 s)
+   best so far: 0.191 trajectories/s
+
+-- build 23/25 (model): -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -fstrict-aliasing -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -finline-functions -fstrict-aliasing -ffp-contract=fast -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.191 trajectories/s estimated in 6.553758 s)
+   best so far: 0.191 trajectories/s
+
+-- build 24/25 (model): -O2 -ffp-contract=on -finline-functions -flto=full -fmath-errno -fstrict-aliasing -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -finline-functions -fstrict-aliasing -ffp-contract=on -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -fno-vectorize -finline-functions -fstrict-aliasing -ffp-contract=on -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -finline-functions -fstrict-aliasing -ffp-contract=on -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -fno-vectorize -finline-functions -fstrict-aliasing -ffp-contract=on -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj -Wl,-mllvm,-vectorize-loops=false'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=fast -finline-functions -flto=full -fmath-errno -funroll-loops -fno-vectorize -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.191 trajectories/s estimated in 6.509642 s)
+   best so far: 0.191 trajectories/s
+
+-- build 25/25 (model): -O2 -ffp-contract=on -finline-functions -flto=full -fmath-errno -fstrict-aliasing -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
++ cmake -G Ninja -S /opt/src/milc -B /var/tmp/dphpc-work/build/active-20261216T081154478714Z -DSUBDIR=ks_imp_rhmc -DMPP=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_AR=/usr/lib/llvm-22/bin/llvm-ar -DCMAKE_RANLIB=/usr/lib/llvm-22/bin/llvm-ranlib -DPRECISION=1 -DOMP=ON -DKS_MULTICG=HYBRID -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DWANTQUDA=OFF '-DCMAKE_C_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -finline-functions -fstrict-aliasing -ffp-contract=on -fmath-errno -flto=full' '-DCMAKE_CXX_FLAGS_RELEASE=-DNDEBUG -O2 -march=native -finline-functions -fstrict-aliasing -ffp-contract=on -fmath-errno -flto=full' '-DCMAKE_C_COMPILE_OBJECT=<CMAKE_C_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -finline-functions -fstrict-aliasing -ffp-contract=on -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_CXX_COMPILE_OBJECT=<CMAKE_CXX_COMPILER> <DEFINES> <INCLUDES> <FLAGS> -O2 -march=native -finline-functions -fstrict-aliasing -ffp-contract=on -fmath-errno -flto=full -o <OBJECT> -c <SOURCE>' '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -Wl,--lto-obj-path=/var/tmp/dphpc-work/build/active-20261216T081154478714Z/lto/obj'
++ cmake --build /var/tmp/dphpc-work/build/active-20261216T081154478714Z --target su3_rhmd_hisq -j 256
+   prediction: -O2 -ffp-contract=on -finline-functions -flto=full -fmath-errno -fstrict-aliasing -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF (0.191 trajectories/s estimated in 6.544450 s)
+   best so far: 0.191 trajectories/s
+
+best build (0.191 trajectories/s): -O2 -ffp-contract=on -finline-functions -flto=full -fmath-errno -fstrict-aliasing -march=native -DINLINE_C=OFF -DINLINE_C_GLOBAL=ON -DINLINE_SSE=OFF -DINLINE_SSE_GLOBAL=OFF -DKS_MULTICG=HYBRID -DOMP=ON -DPRECISION=1 -DWANTQUDA=OFF
+details: /out/data/active-20261216T081154478714Z/best.json
+done at 2026-12-16T08:31:15Z
+{
+  "steps": 25,
+  "config": {
+    "-O": "-O2",
+    "-ffp-contract": "-ffp-contract=on",
+    "-finline-functions": "-finline-functions",
+    "-flto": "-flto=full",
+    "-fmath-errno": "-fmath-errno",
+    "-fslp-vectorize": "default",
+    "-fstrict-aliasing": "-fstrict-aliasing",
+    "-funroll-loops": "default",
+    "-fvectorize": "default",
+    "-march": "-march=native",
+    "-mprefer-vector-width": "default",
+    "INLINE_C": "OFF",
+    "INLINE_C_GLOBAL": "ON",
+    "INLINE_SSE": "OFF",
+    "INLINE_SSE_GLOBAL": "OFF",
+    "KS_MULTICG": "HYBRID",
+    "OMP": "ON",
+    "PRECISION": "1",
+    "WANTQUDA": "OFF",
+    "QUDA_GPU_ARCH": "default"
+  },
+  "performance": 0.19130719248086211,
+  "unit": "trajectories/s",
+  "output_source": "active_sampling"
+}
