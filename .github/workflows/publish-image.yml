@@ -51,6 +51,14 @@ on:
         description: "Regex of hardware runs to exclude from training data"
         required: false
         default: ""
+      pretrain_exclude_percent:
+        description: "Percentage of pretraining samples to randomly exclude (0-100)"
+        required: false
+        default: "0"
+      pretrain_exclude_seed:
+        description: "Random seed for pretraining sample exclusion"
+        required: false
+        default: "0"
 
 permissions:
   contents: read
@@ -62,14 +70,18 @@ env:
   #   tag:          image tag suffix (published as llama-<variant>-<tag>)
   #   model:        local active-sampling model
   #   pretrained:   historical model fitted on llama/results/ in CI
-  #   exclude:      optional regex of training runs to exclude
+  #   exclude:                  optional regex of training runs to exclude
+  #   pretrain_exclude_percent: optional percentage (0-100) of pretraining samples to randomly exclude
+  #   pretrain_exclude_seed:    optional RNG seed for pretrain_exclude_percent
   IMAGES: >-
     [
-      {"variant": "cpu", "architecture": "amd64", "tag": "davide-none-gaussian-process",                    "model": "gaussian-process", "pretrained": "none"},
-      {"variant": "cpu", "architecture": "amd64", "tag": "davide-no-hardware-random-forest-smac-forest",                    "model": "smac-forest", "pretrained": "no-hardware-random-forest"},
+      {"variant": "cpu", "architecture": "amd64", "tag": "davide-none-gaussian-process", "model": "gaussian-process", "pretrained": "none"},
+      {"variant": "cpu", "architecture": "amd64", "tag": "davide-no-hardware-random-forest-smac-forest", "model": "smac-forest", "pretrained": "no-hardware-random-forest"},
+      {"variant": "cpu", "architecture": "amd64", "tag": "davide-no-hardware-random-forest-smac-forest-exclude-50-42", "model": "smac-forest", "pretrained": "no-hardware-random-forest", "pretrain_exclude_percent": 50, "pretrain_exclude_seed": 42},
 
-      {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-none-gaussian-process",                    "model": "gaussian-process", "pretrained": "none",                      "exclude": "1660ti"},
-      {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-no-hardware-random-forest-smac-forest", "model": "smac-forest",      "pretrained": "no-hardware-random-forest", "exclude": "1660ti"}
+      {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-none-gaussian-process", "model": "gaussian-process", "pretrained": "none", "exclude": "1660ti"},
+      {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-no-hardware-random-forest-smac-forest", "model": "smac-forest", "pretrained": "no-hardware-random-forest", "exclude": "1660ti"},
+      {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-no-hardware-random-forest-smac-forest-exclude-50-42",  "model": "smac-forest", "pretrained": "no-hardware-random-forest", "exclude": "1660ti", "pretrain_exclude_percent": 50, "pretrain_exclude_seed": 42}
     ]
 
 jobs:
@@ -87,6 +99,8 @@ jobs:
           INPUT_MODEL: ${{ inputs.local_model }}
           INPUT_PRETRAINED: ${{ inputs.pretrained_model }}
           INPUT_EXCLUDE: ${{ inputs.exclude }}
+          INPUT_PRETRAIN_EXCLUDE_PERCENT: ${{ inputs.pretrain_exclude_percent }}
+          INPUT_PRETRAIN_EXCLUDE_SEED: ${{ inputs.pretrain_exclude_seed }}
         run: |
           if [[ -n "$INPUT_TAG" ]]; then
             targets=$(jq -cn \
@@ -96,6 +110,8 @@ jobs:
               --arg model "$INPUT_MODEL" \
               --arg pretrained "$INPUT_PRETRAINED" \
               --arg exclude "$INPUT_EXCLUDE" \
+              --arg pretrain_exclude_percent "${INPUT_PRETRAIN_EXCLUDE_PERCENT:-0}" \
+              --arg pretrain_exclude_seed "${INPUT_PRETRAIN_EXCLUDE_SEED:-0}" \
               '[{
                 variant: $variant,
                 architecture: $arch,
@@ -103,13 +119,15 @@ jobs:
                 tag: $tag,
                 model: $model,
                 pretrained: $pretrained,
-                exclude: $exclude
+                exclude: $exclude,
+                pretrain_exclude_percent: ($pretrain_exclude_percent | tonumber),
+                pretrain_exclude_seed: ($pretrain_exclude_seed | tonumber)
               }]')
           else
             targets=$(jq -c '
               [
                 .[] |
-                {exclude: ""} + . + {
+                {exclude: "", pretrain_exclude_percent: 0, pretrain_exclude_seed: 0} + . + {
                   runner: (if .architecture == "amd64" then "ubuntu-24.04" else "ubuntu-24.04-arm" end)
                 }
               ]' <<< "$IMAGES")
@@ -160,6 +178,8 @@ jobs:
             LOCAL_MODEL=${{ matrix.target.model }}
             PRETRAINED_MODEL=${{ matrix.target.pretrained }}
             EXCLUDE=${{ matrix.target.exclude }}
+            PRETRAIN_EXCLUDE_PERCENT=${{ matrix.target.pretrain_exclude_percent }}
+            PRETRAIN_EXCLUDE_SEED=${{ matrix.target.pretrain_exclude_seed }}
           tags: |
             ${{ steps.image.outputs.name }}:llama-${{ matrix.target.variant }}-${{ matrix.target.tag }}
             ${{ steps.image.outputs.name }}:llama-${{ matrix.target.variant }}-${{ matrix.target.tag }}-sha-${{ github.sha }}

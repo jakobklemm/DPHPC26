@@ -17,6 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
+
 for candidate in (Path(__file__).resolve().parent.parent, Path("/workspace")):
     if (candidate / "ml").is_dir() and str(candidate) not in sys.path:
         sys.path.insert(0, str(candidate))
@@ -83,6 +85,18 @@ def apply_policy(space, policy, device):
     return space
 
 
+def exclude_samples(runs, percent, seed):
+    """Independently exclude each pretraining sample with probability `percent / 100`."""
+    if not percent:
+        return runs
+    rng = np.random.default_rng(seed)
+    keep = rng.random(len(runs)) >= (percent / 100.0)
+    kept = runs.loc[keep].reset_index(drop=True)
+    if kept.empty:
+        raise ValueError(f"excluding {percent}% of {len(runs)} samples with seed {seed} left 0 samples")
+    return kept
+
+
 def prepare(argv):
     parser = argparse.ArgumentParser(description="Generate pretrained weights and flag space for the image.")
     parser.add_argument("--app", choices=sorted(LIVE_APPS), default=APP,
@@ -96,12 +110,18 @@ def prepare(argv):
     parser.add_argument("--seed", type=int, default=SEARCH_SEED)
     parser.add_argument("--exclude", metavar="REGEX",
                         help="Exclude runs whose path, platform, or GPU matches REGEX (case-insensitive)")
+    parser.add_argument("--exclude-percent", type=float, default=0.0, metavar="PCT",
+                        help="Randomly exclude PCT%% of pretraining samples independently per sample (0-100, default: 0)")
+    parser.add_argument("--exclude-seed", type=int, default=0,
+                        help="Random seed for --exclude-percent (default: 0)")
     parser.add_argument("--data", nargs="+", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
 
     if args.model == "random" and args.pretrained != "none":
         parser.error("random sampling cannot correct a historical model")
+    if not (0.0 <= args.exclude_percent < 100.0):
+        parser.error("--exclude-percent must be in [0, 100)")
     exclude = args.exclude or None
     if exclude is not None:
         try:
@@ -120,9 +140,11 @@ def prepare(argv):
     space = apply_policy(space, policy, args.device)
     (args.output / "space.json").write_text(json.dumps(space, indent=2, sort_keys=True) + "\n")
 
+    train_runs = runs
     pretrained_file = None
     if args.pretrained != "none":
-        model = seeded(args.pretrained, args.seed)().fit(runs)
+        train_runs = exclude_samples(runs, args.exclude_percent, args.exclude_seed)
+        model = seeded(args.pretrained, args.seed)().fit(train_runs)
         pretrained_file = "pretrained.joblib"
         model.save(args.output / pretrained_file)
 
@@ -133,12 +155,18 @@ def prepare(argv):
         "pretrained_file": pretrained_file,
         "space_file": "space.json",
         "exclude": exclude,
+        **({"exclude_percent": args.exclude_percent, "exclude_seed": args.exclude_seed}
+           if args.exclude_percent else {}),
     }
     if policy.get(args.device):
         config["space_policy"] = {"device": args.device, **policy[args.device]}
     (args.output / "config.json").write_text(json.dumps(config, indent=2) + "\n")
+    exclude_random_summary = (
+        f", exclude_percent={args.exclude_percent} (seed={args.exclude_seed}, kept {len(train_runs)}/{len(runs)})"
+        if args.exclude_percent else ""
+    )
     print(f"Prepared {module.APPLICATION} sampler: model={args.model}, pretrained={args.pretrained}, "
-          f"arch={args.arch or 'all'}, exclude={exclude or 'none'}, "
+          f"arch={args.arch or 'all'}, exclude={exclude or 'none'}{exclude_random_summary}, "
           f"{len(runs)} builds across {runs['platform'].nunique()} platforms")
 
 
@@ -171,6 +199,10 @@ def run(argv):
     module, _ = LIVE_APPS[application]
     gpu_flag = "--gpus all " if DEVICE == "cuda" else ""
     exclude_line = f"  exclude:    {cfg['exclude']}\n" if cfg.get("exclude") else ""
+    exclude_random_line = (
+        f"  pretrain exclude: {cfg['exclude_percent']}% (seed {cfg['exclude_seed']})\n"
+        if cfg.get("exclude_percent") else ""
+    )
     parser = argparse.ArgumentParser(
         prog="sample",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -179,7 +211,7 @@ def run(argv):
             f"  device:     {DEVICE}\n"
             f"  model:      {cfg['model']} (default from config.json; override with --model)\n"
             f"  pretrained: {cfg['pretrained']}\n"
-            f"{exclude_line}\n"
+            f"{exclude_line}{exclude_random_line}\n"
             f"Usage:\n"
             f"  docker run --rm {gpu_flag}-v ./out:/data <image> [options]"
         ),
@@ -235,6 +267,8 @@ def run(argv):
             "model": args.model,
             "pretrained": cfg["pretrained"],
             **({"exclude": cfg["exclude"]} if cfg.get("exclude") else {}),
+            **({"exclude_percent": cfg["exclude_percent"], "exclude_seed": cfg["exclude_seed"]}
+               if cfg.get("exclude_percent") else {}),
             "steps": args.steps,
             "initial": args.initial,
             "seed": args.seed,
