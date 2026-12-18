@@ -12,6 +12,8 @@ ARG PRETRAIN_APPS="llama.cpp gromacs milc"
 ARG PRETRAIN_ON=
 ARG PRETRAIN_SEED=0
 ARG EXCLUDE=
+ARG PRETRAIN_EXCLUDE_PERCENT=0
+ARG PRETRAIN_EXCLUDE_SEED=0
 ARG APP_PROPERTIES=
 ARG ABSTRACT_FLAGS=
 
@@ -76,6 +78,8 @@ ARG PRETRAIN_APPS
 ARG PRETRAIN_ON
 ARG PRETRAIN_SEED
 ARG EXCLUDE
+ARG PRETRAIN_EXCLUDE_PERCENT
+ARG PRETRAIN_EXCLUDE_SEED
 ARG APP_PROPERTIES
 ARG ABSTRACT_FLAGS
 ENV GP_WARNINGS_LOG=/tmp/gp-warnings.log
@@ -102,6 +106,8 @@ RUN python /usr/local/bin/sample prepare \
     --arch "${TARGETARCH}" \
     --seed "${PRETRAIN_SEED}" \
     --exclude "${EXCLUDE}" \
+    --exclude-percent "${PRETRAIN_EXCLUDE_PERCENT:-0}" \
+    --exclude-seed "${PRETRAIN_EXCLUDE_SEED:-0}" \
     --data warpx/results \
     --output /opt/sampler
 

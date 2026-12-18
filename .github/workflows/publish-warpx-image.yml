@@ -71,6 +71,14 @@ on:
         description: "Regex of hardware runs to exclude from training data"
         required: false
         default: ""
+      pretrain_exclude_percent:
+        description: "Percentage of pretraining samples to randomly exclude (0-100)"
+        required: false
+        default: "0"
+      pretrain_exclude_seed:
+        description: "RNG seed for pretrain_exclude_percent"
+        required: false
+        default: "0"
       abstract_flags:
         description: "Optional abstract-flags folder (empty = generic ml/concepts.py rules)"
         required: false
@@ -91,6 +99,8 @@ env:
   #   pretrain_apps:  space-separated training apps (default: "llama.cpp gromacs milc")
   #   pretrain_on:    optional space-separated platform substrings to select for pretraining
   #   exclude:        optional regex of hardware runs to exclude from training data
+  #   pretrain_exclude_percent: optional percentage (0-100) of pretraining samples to randomly exclude
+  #   pretrain_exclude_seed:    optional RNG seed for pretrain_exclude_percent
   #
   # TODO: is this needed?
   #   abstract_flags: optional folder of LLM abstract flag files
@@ -99,9 +109,11 @@ env:
       {"variant": "cpu",  "architecture": "amd64", "tag": "ryzen-8845hs-none-gaussian-process", "model": "gaussian-process", "pretrained": "none"},
       {"variant": "cpu",  "architecture": "amd64", "tag": "ryzen-8845hs-a2", "model": "no-hardware-interactions",  "pretrained": "support-vector", "transfer": "application",   "pretrain_on": "8845HS"},
       {"variant": "cpu",  "architecture": "amd64", "tag": "ryzen-8845hs-a3", "model": "sparse-bayes", "pretrained": "no-hardware",    "transfer": "nothing-fixed", "exclude": "8845hs"},
+      {"variant": "cpu",  "architecture": "amd64", "tag": "ryzen-8845hs-a3-exclude-50-42", "model": "sparse-bayes", "pretrained": "no-hardware",    "transfer": "nothing-fixed", "exclude": "8845hs", "pretrain_exclude_percent": 50, "pretrain_exclude_seed": 42},
       {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-none-gaussian-process",       "model": "gaussian-process", "pretrained": "none"},
       {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-a2",       "model": "no-hardware-interactions",  "pretrained": "support-vector", "transfer": "application",   "pretrain_on": "1950X"},
-      {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-a3",       "model": "sparse-bayes", "pretrained": "no-hardware",    "transfer": "nothing-fixed", "exclude": "1660ti"}
+      {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-a3",       "model": "sparse-bayes", "pretrained": "no-hardware",    "transfer": "nothing-fixed", "exclude": "1660ti"},
+      {"variant": "cuda", "architecture": "amd64", "tag": "1660ti-a3-exclude-50-42", "model": "sparse-bayes", "pretrained": "no-hardware",    "transfer": "nothing-fixed", "exclude": "1660ti", "pretrain_exclude_percent": 50, "pretrain_exclude_seed": 42}
     ]
 
 jobs:
@@ -122,6 +134,8 @@ jobs:
           INPUT_PRETRAIN_APPS: ${{ inputs.pretrain_apps }}
           INPUT_PRETRAIN_ON: ${{ inputs.pretrain_on }}
           INPUT_EXCLUDE: ${{ inputs.exclude }}
+          INPUT_PRETRAIN_EXCLUDE_PERCENT: ${{ inputs.pretrain_exclude_percent }}
+          INPUT_PRETRAIN_EXCLUDE_SEED: ${{ inputs.pretrain_exclude_seed }}
           INPUT_ABSTRACT_FLAGS: ${{ inputs.abstract_flags }}
         run: |
           if [[ -n "$INPUT_TAG" ]]; then
@@ -135,6 +149,8 @@ jobs:
               --arg pretrain_apps "${INPUT_PRETRAIN_APPS:-llama.cpp gromacs milc}" \
               --arg pretrain_on "$INPUT_PRETRAIN_ON" \
               --arg exclude "$INPUT_EXCLUDE" \
+              --arg pretrain_exclude_percent "${INPUT_PRETRAIN_EXCLUDE_PERCENT:-0}" \
+              --arg pretrain_exclude_seed "${INPUT_PRETRAIN_EXCLUDE_SEED:-0}" \
               --arg abstract_flags "$INPUT_ABSTRACT_FLAGS" \
               '[{
                 variant: $variant,
@@ -147,6 +163,8 @@ jobs:
                 pretrain_apps: $pretrain_apps,
                 pretrain_on: $pretrain_on,
                 exclude: $exclude,
+                pretrain_exclude_percent: ($pretrain_exclude_percent | tonumber),
+                pretrain_exclude_seed: ($pretrain_exclude_seed | tonumber),
                 abstract_flags: $abstract_flags
               }]')
           else
@@ -158,6 +176,8 @@ jobs:
                   pretrain_apps: "llama.cpp gromacs milc",
                   pretrain_on: "",
                   exclude: "",
+                  pretrain_exclude_percent: 0,
+                  pretrain_exclude_seed: 0,
                   abstract_flags: ""
                 } + . + {
                   runner: (if .architecture == "amd64" then "ubuntu-24.04" else "ubuntu-24.04-arm" end)
@@ -213,6 +233,8 @@ jobs:
             PRETRAIN_APPS=${{ matrix.target.pretrain_apps }}
             PRETRAIN_ON=${{ matrix.target.pretrain_on }}
             EXCLUDE=${{ matrix.target.exclude }}
+            PRETRAIN_EXCLUDE_PERCENT=${{ matrix.target.pretrain_exclude_percent }}
+            PRETRAIN_EXCLUDE_SEED=${{ matrix.target.pretrain_exclude_seed }}
             ABSTRACT_FLAGS=${{ matrix.target.abstract_flags }}
           tags: |
             ${{ steps.image.outputs.name }}:warpx-${{ matrix.target.variant }}-${{ matrix.target.tag }}

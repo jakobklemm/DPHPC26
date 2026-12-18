@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import joblib
+import numpy as np
 
 for candidate in (Path(__file__).resolve().parent.parent, Path("/workspace")):
     if (candidate / "ml").is_dir() and str(candidate) not in sys.path:
@@ -33,6 +34,19 @@ from ml.transfer import (
     fit_pretrained,
     training_data,
 )
+
+
+def exclude_samples(runs, percent, seed):
+    """Independently exclude each pretraining sample with probability `percent / 100`."""
+    if not percent:
+        return runs
+    rng = np.random.default_rng(seed)
+    keep = rng.random(len(runs)) >= (percent / 100.0)
+    kept = runs.loc[keep].reset_index(drop=True)
+    if kept.empty:
+        raise ValueError(f"excluding {percent}% of {len(runs)} samples with seed {seed} left 0 samples")
+    return kept
+
 
 SAMPLER_DIR = Path(os.environ.get("SAMPLER_DIR", "/opt/sampler"))
 WARPX_SRC = Path(os.environ.get("WARPX_SRC", "/opt/src/warpx"))
@@ -101,6 +115,19 @@ def prepare(argv):
         help="Exclude runs whose path, platform, or GPU matches REGEX (case-insensitive)",
     )
     parser.add_argument(
+        "--exclude-percent",
+        type=float,
+        default=0.0,
+        metavar="PCT",
+        help="Randomly exclude PCT%% of pretraining samples independently per sample (0-100, default: 0)",
+    )
+    parser.add_argument(
+        "--exclude-seed",
+        type=int,
+        default=0,
+        help="Random seed for --exclude-percent (default: 0)",
+    )
+    parser.add_argument(
         "--data",
         nargs="+",
         default=["warpx/results"],
@@ -118,6 +145,8 @@ def prepare(argv):
     if args.model == "random" and args.pretrained != "none":
         parser.error("random sampling cannot correct a historical model")
 
+    if not (0.0 <= args.exclude_percent < 100.0):
+        parser.error("--exclude-percent must be in [0, 100)")
     exclude = (args.exclude or "").strip() or None
     if exclude is not None:
         try:
@@ -180,6 +209,7 @@ def prepare(argv):
                     f"(transfer={args.transfer}, apps={pretrain_apps or other_apps}, "
                     f"pretrain_on={pretrain_on or 'all'}, exclude={exclude or 'none'})"
                 )
+            history = exclude_samples(history, args.exclude_percent, args.exclude_seed)
             model = fit_pretrained(
                 args.transfer,
                 model_cls,
@@ -211,6 +241,7 @@ def prepare(argv):
                     "no WarpX pretraining runs left after filtering "
                     f"(pretrain_on={pretrain_on or 'all'}, exclude={exclude or 'none'})"
                 )
+            runs = exclude_samples(runs, args.exclude_percent, args.exclude_seed)
             model = fit_pretrained(
                 args.transfer,
                 model_cls,
@@ -246,6 +277,8 @@ def prepare(argv):
         "pretrained_file": pretrained_file,
         "space_file": "space.json",
         "exclude": exclude,
+        **({"exclude_percent": args.exclude_percent, "exclude_seed": args.exclude_seed}
+           if args.exclude_percent and pretrained_file else {}),
         "pretrain_apps": pretrain_apps,
         "pretrain_on": pretrain_on,
     }
@@ -253,7 +286,9 @@ def prepare(argv):
     print(
         f"Prepared WarpX sampler: model={args.model}, pretrained={args.pretrained}, "
         f"transfer={transfer or 'none (cold start)'}, arch={args.arch or 'all'}, "
-        f"exclude={exclude or 'none'}, history={history_summary}"
+        f"exclude={exclude or 'none'}"
+        + (f", exclude_percent={args.exclude_percent} (seed={args.exclude_seed})" if args.exclude_percent else "")
+        + f", history={history_summary}"
     )
 
 
@@ -270,6 +305,8 @@ def run(argv):
         extra_lines.append(f"  train on:   {', '.join(cfg['pretrain_on'])}")
     if cfg.get("exclude"):
         extra_lines.append(f"  exclude:    {cfg['exclude']}")
+    if has_pretrained and cfg.get("exclude_percent"):
+        extra_lines.append(f"  pretrain exclude: {cfg['exclude_percent']}% (seed {cfg['exclude_seed']})")
     extra_block = ("\n".join(extra_lines) + "\n") if extra_lines else ""
     pretrained_line = (
         f"  pretrained: {cfg['pretrained']} (disable with --no-pretrained)\n"
@@ -397,6 +434,8 @@ def run(argv):
             "pretrained": pretrained_name,
             **transfer_settings,
             **({"exclude": cfg["exclude"]} if cfg.get("exclude") else {}),
+            **({"exclude_percent": cfg["exclude_percent"], "exclude_seed": cfg["exclude_seed"]}
+               if cfg.get("exclude_percent") else {}),
             "steps": args.steps,
             "initial": args.initial,
             "seed": args.seed,
