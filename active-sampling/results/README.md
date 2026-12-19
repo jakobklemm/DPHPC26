@@ -80,6 +80,27 @@ Only baseline runs made with `milc_baseline.py` from f238a0049 on are valid for 
 (all official variants, LLM on 2080 Ti): before that fix, gcc's OpenMP library was linked next to clang's and pinned
 all OpenMP threads to one core. The cluster results here are the reruns with the fix.
 
+## MILC (`su3_rhmd_hisq` + QUDA) on GH200 (CSCS Daint)
+
+Six sessions in `milc/clean/`, run natively on one Daint node (4x GH200: Neoverse-V2 72-core CPU + H100, sm_90)
+with `docker/sample.py` (`ACTIVE_SAMPLING_APP=milc`, `ACTIVE_SAMPLING_DEVICE=cuda`) inside the
+`prgenv-gnu/26.9:v3` uenv (CUDA 13.4), one session per GH200 superchip, 25 steps, 2 initial, workload
+`cuda:16^4:10`, metric trajectories/s (higher is better). Pretrained weights from
+`active-sampling/student-cluster/train_local.py --app milc --exclude gh200 --arch arm64` (the MILC training data has
+no GH200 runs). GPU code is compiled by clang 22.1.8 in every build (`cuda_compiler` in each step's `build.json`).
+`platform` in `session.json` is `Neoverse-V2 + CUDA device`. 0 failed builds in all sessions.
+
+| GPU | Pretrained | Local model | Seed | Session | Best (traj/s) | Best `PRECISION` |
+|---|---|---|---|---|---|---|
+| GH200 | no-hardware-random-forest | smac-forest | 0 | active-20261217T053759861234Z | 0.8296 | 1 |
+| GH200 | no-hardware-random-forest | smac-forest | 1 | active-20261217T053759861235Z | 0.8337 | 1 |
+| GH200 | no-hardware-random-forest | smac-forest | 42 | active-20261217T053759861252Z | 0.8982 | 1 |
+| GH200 | none | gaussian-process | 0 | active-20261217T054359279107Z | 0.3174 | 2 |
+| GH200 | none | gaussian-process | 1 | active-20261217T054359279096Z | 0.2295 | 2 |
+| GH200 | none | gaussian-process | 42 | active-20261217T054359279086Z | 0.5025 | 2 |
+
+No baselines were run on GH200.
+
 ## GROMACS on Intel i5-1038NG7 (MacBook Pro 13" 2020, 16 GB)
 
 Six sessions in `gromacs/clean/`, run with the `docker/gromacs.cpu.Dockerfile` image
