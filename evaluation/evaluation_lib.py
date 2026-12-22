@@ -339,7 +339,10 @@ def measured_baselines(app, root=BASELINE_RESULTS):
                              file=_shown_path(f)))
     elif app == "warpx":
         for f in sorted(root.glob("warpx/warpx_*_*.json")):
+            # warpx_<source>_<hardware>[_single]: the precision suffix is not part of the hardware name
+            # (warpx_official_1660ti_single.json; the precision itself is read from the file or the source)
             _, source, hardware = f.stem.split("_", 2)
+            hardware = hardware.removesuffix("_single")
             result = json.loads(f.read_text())
             if any(result.get(k) != v for k, v in WARPX_WORKLOAD.items()):
                 print(f"{f.name}: other workload than the campaigns → left out")
