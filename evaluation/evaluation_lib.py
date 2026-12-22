@@ -21,7 +21,9 @@ import importlib.util
 import io
 import json
 import re
+import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import warnings
 import zipfile
 
@@ -31,6 +33,7 @@ import pandas as pd
 from IPython.display import HTML, Markdown, display
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.lines import Line2D
+from matplotlib.offsetbox import AnnotationBbox, HPacker, TextArea
 from matplotlib.patches import Patch, Rectangle
 from scipy.special import gammaln
 
@@ -407,10 +410,15 @@ def raw_runs(app, path=None):
     return pd.DataFrame(rows)
 
 
+def _pool_runs(pool, raw):
+    """Match the runs underlying each pooled build to their raw measurements."""
+    return (pool[["platform", "run_id"]].assign(run_id=pool.run_id.str.split(",")).explode("run_id")
+            .reset_index().merge(raw, on=["platform", "run_id"], how="left"))
+
+
 def attach_run_stats(pool, raw):
     """Per pool row: median build + benchmark seconds and noise of its runs, and the spread between repeats."""
-    ids = (pool[["platform", "run_id"]].assign(run_id=pool.run_id.str.split(",")).explode("run_id")
-           .reset_index().merge(raw, on=["platform", "run_id"], how="left"))
+    ids = _pool_runs(pool, raw)
     pool["seconds"] = ids.groupby("index").seconds.median()
     pool["noise"] = ids.groupby("index").noise.median()
     pool["repeat_cv"] = ids.groupby("index").performance.agg(lambda s: s.std() / s.mean() if s.count() > 1 else np.nan)
@@ -545,6 +553,40 @@ def figure_spread(pools, spreads):
     plt.show()
 
 
+def figure_measured_performance(pool, app):
+    """Absolute performance of the individual measurements behind the training pool."""
+    with quiet():
+        raw = raw_runs(app)
+    runs = _pool_runs(pool, raw).drop_duplicates(["platform", "run_id"]).dropna(subset=["performance"])
+    by_platform = runs.groupby("platform").performance
+    platforms = by_platform.median().sort_values().index
+    platform_names = pool.drop_duplicates("platform").set_index("platform").platform_name
+    colors = {"CPU": SERIES[0], "GPU": SERIES[1]}
+    labels = []
+    fig, ax = plt.subplots(figsize=(9.5, 4.2), layout="constrained")
+    for x, platform in enumerate(platforms):
+        performance = by_platform.get_group(platform)
+        device = "GPU" if " + " in platform_names[platform] else "CPU"
+        color = colors[device]
+        ax.vlines(x, performance.min(), performance.max(), color=color, lw=7, alpha=0.15, zorder=2)
+        ax.scatter(np.full(len(performance), x), performance, s=16, color=color,
+                   edgecolor=SURFACE, lw=0.35, alpha=0.78, zorder=3)
+        hardware = platform.split(" (", 1)[0]
+        labels.append(f"{hardware}\n({device})")
+    ax.set_xticks(range(len(platforms)), labels, fontsize=9)
+    ax.set_xlim(-0.55, len(platforms) - 0.45)
+    ax.margins(y=0.035)
+    ax.set_xlabel("hardware platform")
+    ax.set_ylabel(f"measured performance ({UNIT[app]})")
+    ax.set_title(f"{APP_NAME[app]} Training Data Distribution by Platform", **TITLE_STYLE)
+    style_axis(ax, "y")
+    handles = [Line2D([], [], ls="", marker="o", color=color, mec=SURFACE, mew=0.35, label=f"{device} run")
+               for device, color in colors.items()]
+    handles.append(Patch(color=NEUTRAL, alpha=0.45, label="minimum to maximum"))
+    fig.legend(handles=handles, loc="outside lower center", ncol=3, frameon=False, fontsize=10)
+    plt.show()
+
+
 def figure_histograms(pool, spread, app):
     """Share of the builds per 1 % bin, x-axis always 0–100 %, one panel per platform."""
     order = spread.index.tolist()[::-1]
@@ -598,6 +640,56 @@ def figure_near_best(pool, spread, app, zoom=90):
     fig.legend(handles=handles, loc="outside lower center", ncol=2, frameon=False)
     fig.suptitle(f"{APP_NAME[app]} near the best build: are the differences above the noise?", fontsize=14,
                  weight="bold")
+    plt.show()
+
+
+def excluded_llama_pools():
+    """The archived NVCC GB10 campaigns and the Vulkan campaigns excluded from training."""
+    nvcc_campaigns = ["gb10-subset500", "gb10-sweep", "gb10-sweep-extras",
+                      "gb10-sweep-repeat", "gb10-sweep-repeat-extras"]
+    before_nvcc_removal = "2e1d8d1b57cab8a434f91805da785c1df6aa4b7c"
+    with TemporaryDirectory() as directory, quiet():
+        archive = Path(directory) / "gb10-nvcc.zip"
+        subprocess.run(["git", "-C", str(REPO), "archive", "--format=zip", "-o", str(archive),
+                        before_nvcc_removal, *(f"llama/results/{name}" for name in nvcc_campaigns)], check=True)
+        nvcc = load_table([archive], app="llama.cpp")
+        vulkan = load_table([REPO / "llama" / "excluded-vulkan-data"], app="llama.cpp")
+    return {("NVCC", "NVIDIA GB10"): nvcc, ("Vulkan", "Ryzen 7 5800X + Radeon RX 6600 XT"): vulkan}
+
+
+def figure_llama_runtime_histograms(pools, *, title):
+    """Relative performance and absolute pp512/tg128 runtime for each pool on one platform."""
+    tokens = 512 + 128
+    peak_by_platform = pd.concat(pools.values()).groupby("platform").performance.max()
+    fig, axes = plt.subplots(len(pools), 1, figsize=(8.8, 6.2), sharex=True, layout="constrained", squeeze=False)
+    title_style = dict(fontsize=11, weight="bold", color=INK)
+    for ax, ((backend, hardware), pool) in zip(axes.flat, pools.items()):
+        runtime = tokens / pool.performance
+        reference = tokens / peak_by_platform.loc[pool.platform.iat[0]]
+        mean, median = runtime.mean(), runtime.median()
+        mean_pct, median_pct = 100 * reference / mean, 100 * reference / median
+        performance_pct = 100 * (reference / runtime)
+        ax.hist(performance_pct, bins=np.arange(101), weights=np.full(len(pool), 100 / len(pool)),
+                color="#9ecbf2", rwidth=0.94)
+        ax.axvline(mean_pct, color=INK, ls=":", lw=2)
+        ax.axvline(median_pct, color="#b74b13", ls="--", lw=1.8)
+        heading = HPacker(children=[
+            TextArea(f"{backend}:", textprops={**title_style, "style": "italic"}),
+            TextArea(f"{hardware} ({len(pool):,} builds)", textprops=title_style),
+        ], align="baseline", pad=0, sep=4)
+        ax.add_artist(AnnotationBbox(heading, (0, 1), xycoords="axes fraction", xybox=(0, 26),
+                                     boxcoords="offset points", box_alignment=(0, 0), frameon=False, pad=0))
+        ax.text(0, 1.035,
+                f"Mean: {mean_pct:.1f}% ({mean:.3f} s)    Median: {median_pct:.1f}% ({median:.3f} s)"
+                f"    Min: {runtime.min():.3f} s    Max: {runtime.max():.3f} s",
+                transform=ax.transAxes, ha="left", va="bottom", fontsize=10, color=INK2)
+        style_axis(ax, "both")
+    axes[-1, 0].set(xlim=(0, 100), xticks=np.arange(0, 101, 10),
+                    xlabel="Performance (% of the best measured build on this hardware)")
+    fig.supylabel("Measured builds in each bin (%)", fontsize=11)
+    fig.suptitle(title, fontsize=14, weight="bold")
+    fig.legend(axes[0, 0].lines, ["Mean runtime", "Median runtime"],
+               loc="outside lower center", ncol=2, frameon=False, fontsize=10)
     plt.show()
 
 
