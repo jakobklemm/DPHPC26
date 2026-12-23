@@ -17,8 +17,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import numpy as np
-
 for candidate in (Path(__file__).resolve().parent.parent, Path("/workspace")):
     if (candidate / "ml").is_dir() and str(candidate) not in sys.path:
         sys.path.insert(0, str(candidate))
@@ -85,18 +83,6 @@ def apply_policy(space, policy, device):
     return space
 
 
-def exclude_samples(runs, percent, seed):
-    """Independently exclude each pretraining sample with probability `percent / 100`."""
-    if not percent:
-        return runs
-    rng = np.random.default_rng(seed)
-    keep = rng.random(len(runs)) >= (percent / 100.0)
-    kept = runs.loc[keep].reset_index(drop=True)
-    if kept.empty:
-        raise ValueError(f"excluding {percent}% of {len(runs)} samples with seed {seed} left 0 samples")
-    return kept
-
-
 def prepare(argv):
     parser = argparse.ArgumentParser(description="Generate pretrained weights and flag space for the image.")
     parser.add_argument("--app", choices=sorted(LIVE_APPS), default=APP,
@@ -143,7 +129,17 @@ def prepare(argv):
     train_runs = runs
     pretrained_file = None
     if args.pretrained != "none":
-        train_runs = exclude_samples(runs, args.exclude_percent, args.exclude_seed)
+        if args.exclude_percent:
+            train_runs = app_options(
+                load_table(
+                    args.data,
+                    module.APPLICATION,
+                    skip_invalid_json=True,
+                    exclude=exclude,
+                    exclude_percent=args.exclude_percent,
+                    exclude_seed=args.exclude_seed,
+                )
+            )
         model = seeded(args.pretrained, args.seed)().fit(train_runs)
         pretrained_file = "pretrained.joblib"
         model.save(args.output / pretrained_file)
@@ -156,14 +152,15 @@ def prepare(argv):
         "space_file": "space.json",
         "exclude": exclude,
         **({"exclude_percent": args.exclude_percent, "exclude_seed": args.exclude_seed}
-           if args.exclude_percent else {}),
+           if args.exclude_percent and pretrained_file else {}),
     }
     if policy.get(args.device):
         config["space_policy"] = {"device": args.device, **policy[args.device]}
     (args.output / "config.json").write_text(json.dumps(config, indent=2) + "\n")
     exclude_random_summary = (
-        f", exclude_percent={args.exclude_percent} (seed={args.exclude_seed}, kept {len(train_runs)}/{len(runs)})"
-        if args.exclude_percent else ""
+        f", exclude_percent={args.exclude_percent} (seed={args.exclude_seed}, "
+        f"kept {len(train_runs)}/{len(runs)} builds)"
+        if args.exclude_percent and pretrained_file else ""
     )
     print(f"Prepared {module.APPLICATION} sampler: model={args.model}, pretrained={args.pretrained}, "
           f"arch={args.arch or 'all'}, exclude={exclude or 'none'}{exclude_random_summary}, "

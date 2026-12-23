@@ -10,7 +10,6 @@ import sys
 from pathlib import Path
 
 import joblib
-import numpy as np
 
 for candidate in (Path(__file__).resolve().parent.parent, Path("/workspace")):
     if (candidate / "ml").is_dir() and str(candidate) not in sys.path:
@@ -34,18 +33,6 @@ from ml.transfer import (
     fit_pretrained,
     training_data,
 )
-
-
-def exclude_samples(runs, percent, seed):
-    """Independently exclude each pretraining sample with probability `percent / 100`."""
-    if not percent:
-        return runs
-    rng = np.random.default_rng(seed)
-    keep = rng.random(len(runs)) >= (percent / 100.0)
-    kept = runs.loc[keep].reset_index(drop=True)
-    if kept.empty:
-        raise ValueError(f"excluding {percent}% of {len(runs)} samples with seed {seed} left 0 samples")
-    return kept
 
 
 SAMPLER_DIR = Path(os.environ.get("SAMPLER_DIR", "/opt/sampler"))
@@ -196,6 +183,8 @@ def prepare(argv):
                 live_warpx.APPLICATION,
                 applications=pretrain_apps or None,
                 exclude=exclude,
+                exclude_percent=args.exclude_percent,
+                exclude_seed=args.exclude_seed,
             )
             if pretrain_on:
                 history = history[
@@ -209,7 +198,6 @@ def prepare(argv):
                     f"(transfer={args.transfer}, apps={pretrain_apps or other_apps}, "
                     f"pretrain_on={pretrain_on or 'all'}, exclude={exclude or 'none'})"
                 )
-            history = exclude_samples(history, args.exclude_percent, args.exclude_seed)
             model = fit_pretrained(
                 args.transfer,
                 model_cls,
@@ -228,6 +216,8 @@ def prepare(argv):
                     live_warpx.APPLICATION,
                     skip_invalid_json=True,
                     exclude=exclude,
+                    exclude_percent=args.exclude_percent,
+                    exclude_seed=args.exclude_seed,
                 )
             )
             if pretrain_on:
@@ -241,7 +231,6 @@ def prepare(argv):
                     "no WarpX pretraining runs left after filtering "
                     f"(pretrain_on={pretrain_on or 'all'}, exclude={exclude or 'none'})"
                 )
-            runs = exclude_samples(runs, args.exclude_percent, args.exclude_seed)
             model = fit_pretrained(
                 args.transfer,
                 model_cls,
@@ -287,7 +276,8 @@ def prepare(argv):
         f"Prepared WarpX sampler: model={args.model}, pretrained={args.pretrained}, "
         f"transfer={transfer or 'none (cold start)'}, arch={args.arch or 'all'}, "
         f"exclude={exclude or 'none'}"
-        + (f", exclude_percent={args.exclude_percent} (seed={args.exclude_seed})" if args.exclude_percent else "")
+        + (f", exclude_percent={args.exclude_percent} (seed={args.exclude_seed})"
+           if args.exclude_percent and pretrained_file else "")
         + f", history={history_summary}"
     )
 
@@ -435,7 +425,7 @@ def run(argv):
             **transfer_settings,
             **({"exclude": cfg["exclude"]} if cfg.get("exclude") else {}),
             **({"exclude_percent": cfg["exclude_percent"], "exclude_seed": cfg["exclude_seed"]}
-               if cfg.get("exclude_percent") else {}),
+               if use_pretrained and cfg.get("exclude_percent") else {}),
             "steps": args.steps,
             "initial": args.initial,
             "seed": args.seed,

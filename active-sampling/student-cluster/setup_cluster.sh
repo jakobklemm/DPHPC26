@@ -15,6 +15,8 @@ WITH_CATBOOST=false
 FORCE_VENV=false
 PRETRAINED=""
 SEED=0
+EXCLUDE_PERCENT="${PRETRAIN_EXCLUDE_PERCENT:-0}"
+EXCLUDE_SEED="${PRETRAIN_EXCLUDE_SEED:-0}"
 GGUF_PATH="${GGUF_PATH:-/scratch/users/jklemm/qwen2.5-3b-instruct-q4_k_m.gguf}"
 PYTHON_BIN="${PYTHON_BIN:-/usr/bin/python3.12}"
 
@@ -33,6 +35,8 @@ Options:
   --with-catboost          Also install catboost (required when --pretrained is catboost/no-hardware-catboost)
   --force-venv             Recreate Python venvs even if they already exist
   --seed N                 Training seed (default: 0)
+  --exclude-percent PCT    Randomly exclude PCT% of raw pretraining runs (0-100, default: 0)
+  --exclude-seed N         Random seed for --exclude-percent (default: 0)
   -h, --help               Show this help
 EOF
 }
@@ -67,6 +71,14 @@ while [[ $# -gt 0 ]]; do
             SEED=${2:?--seed requires an integer}
             shift 2
             ;;
+        --exclude-percent)
+            EXCLUDE_PERCENT=${2:?--exclude-percent requires a number in [0, 100)}
+            shift 2
+            ;;
+        --exclude-seed)
+            EXCLUDE_SEED=${2:?--exclude-seed requires an integer}
+            shift 2
+            ;;
         -h|--help)
             usage
             exit 0
@@ -92,6 +104,36 @@ case "$PRETRAINED" in
         exit 2
         ;;
 esac
+
+if [[ ! "$EXCLUDE_PERCENT" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+    echo "setup_cluster.sh: --exclude-percent must be a number in [0, 100): $EXCLUDE_PERCENT" >&2
+    exit 2
+fi
+PCT_TAG="$(awk -v p="$EXCLUDE_PERCENT" 'BEGIN {
+    if (p < 0 || p >= 100) exit 1
+    if (p == 0) exit 0
+    s = sprintf("%.10f", p)
+    sub(/\.?0+$/, "", s)
+    print s
+}')" || {
+    echo "setup_cluster.sh: --exclude-percent must be in [0, 100): $EXCLUDE_PERCENT" >&2
+    exit 2
+}
+if [[ ! "$EXCLUDE_SEED" =~ ^-?[0-9]+$ ]]; then
+    echo "setup_cluster.sh: --exclude-seed must be an integer: $EXCLUDE_SEED" >&2
+    exit 2
+fi
+if [[ -n "$PCT_TAG" && "$PRETRAINED" == "none" ]]; then
+    echo "setup_cluster.sh: --exclude-percent cannot be used with --pretrained none" >&2
+    exit 2
+fi
+EXCLUDE_SUFFIX=""
+EXCLUDE_ARGS=""
+if [[ -n "$PCT_TAG" ]]; then
+    EXCLUDE_SUFFIX="-exclude-${PCT_TAG}-${EXCLUDE_SEED}"
+    EXCLUDE_ARGS=" --exclude-percent $EXCLUDE_PERCENT --exclude-seed $EXCLUDE_SEED"
+fi
+WEIGHTS_NAME="${PRETRAINED}${EXCLUDE_SUFFIX}"
 
 if [[ "$PRETRAINED" == *catboost* ]]; then
     WITH_CATBOOST=true
@@ -348,21 +390,23 @@ if [[ "$TARGET_ARCH" == "aarch64" || "$TARGET_ARCH" == "all" ]]; then
     DEVICES+=(gb10)
 fi
 
-echo "=== Training $APP_NAME pretrained='$PRETRAINED' on headnode for devices: ${DEVICES[*]} ==="
+echo "=== Training $APP_NAME pretrained='$WEIGHTS_NAME' on headnode for devices: ${DEVICES[*]} ==="
 for dev in "${DEVICES[@]}"; do
-    echo "--- Training $APP_NAME $dev / pretrained=$PRETRAINED ---"
+    echo "--- Training $APP_NAME $dev / pretrained=$WEIGHTS_NAME ---"
     "$TRAIN_PYTHON" "$SCRIPT_DIR/train_local.py" \
         --app "$APP_NAME" \
         --device "$dev" \
         --pretrained "$PRETRAINED" \
         --seed "$SEED" \
-        --output-dir "$APP_DIR/weights/$dev/$PRETRAINED"
+        --exclude-percent "$EXCLUDE_PERCENT" \
+        --exclude-seed "$EXCLUDE_SEED" \
+        --output-dir "$APP_DIR/weights/$dev/$WEIGHTS_NAME"
 done
 
 echo
 echo "Cluster setup complete under $BASE_DIR"
-echo "  weights: $APP_DIR/weights/<device>/$PRETRAINED/pretrained-$PRETRAINED.joblib"
+echo "  weights: $APP_DIR/weights/<device>/$WEIGHTS_NAME/pretrained-$PRETRAINED.joblib"
 if [[ "$APP" == "llama" ]]; then
     echo "  gguf:    $GGUF_PATH"
 fi
-echo "  submit:  ./active-sampling/student-cluster/submit.sh --app $APP --device <dev> --pretrained $PRETRAINED --model <arch>"
+echo "  submit:  ./active-sampling/student-cluster/submit.sh --app $APP --device <dev> --pretrained $PRETRAINED$EXCLUDE_ARGS --model <arch>"

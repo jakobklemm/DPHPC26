@@ -43,6 +43,14 @@ on:
         description: "Regex of hardware runs to exclude from training data"
         required: false
         default: ""
+      pretrain_exclude_percent:
+        description: "Percentage of pretraining samples to randomly exclude (0-100)"
+        required: false
+        default: "0"
+      pretrain_exclude_seed:
+        description: "Random seed for pretraining sample exclusion"
+        required: false
+        default: "0"
 
 permissions:
   contents: read
@@ -53,10 +61,12 @@ env:
   # exclude "1660ti" (not "1660": two unrelated MILC run ids contain 1660). Davide's laptop has no MILC data.
   IMAGES: >-
     [
-      {"variant": "cpu",  "tag": "davide-none-gaussian-process",                 "model": "gaussian-process", "pretrained": "none"},
-      {"variant": "cpu",  "tag": "davide-no-hardware-random-forest-smac-forest", "model": "smac-forest",      "pretrained": "no-hardware-random-forest"},
-      {"variant": "cuda", "tag": "1660ti-none-gaussian-process",                 "model": "gaussian-process", "pretrained": "none",                      "exclude": "1660ti"},
-      {"variant": "cuda", "tag": "1660ti-no-hardware-random-forest-smac-forest", "model": "smac-forest",      "pretrained": "no-hardware-random-forest", "exclude": "1660ti"}
+      {"variant": "cpu",  "tag": "davide-none-gaussian-process",                               "model": "gaussian-process", "pretrained": "none"},
+      {"variant": "cpu",  "tag": "davide-no-hardware-random-forest-smac-forest",               "model": "smac-forest",      "pretrained": "no-hardware-random-forest"},
+      {"variant": "cpu",  "tag": "davide-no-hardware-random-forest-smac-forest-exclude-50-42", "model": "smac-forest",      "pretrained": "no-hardware-random-forest", "pretrain_exclude_percent": 50, "pretrain_exclude_seed": 42},
+      {"variant": "cuda", "tag": "1660ti-none-gaussian-process",                               "model": "gaussian-process", "pretrained": "none",                      "exclude": "1660ti"},
+      {"variant": "cuda", "tag": "1660ti-no-hardware-random-forest-smac-forest",               "model": "smac-forest",      "pretrained": "no-hardware-random-forest", "exclude": "1660ti"},
+      {"variant": "cuda", "tag": "1660ti-no-hardware-random-forest-smac-forest-exclude-50-42", "model": "smac-forest",      "pretrained": "no-hardware-random-forest", "exclude": "1660ti", "pretrain_exclude_percent": 50, "pretrain_exclude_seed": 42}
     ]
 
 jobs:
@@ -73,6 +83,8 @@ jobs:
           INPUT_MODEL: ${{ inputs.local_model }}
           INPUT_PRETRAINED: ${{ inputs.pretrained_model }}
           INPUT_EXCLUDE: ${{ inputs.exclude }}
+          INPUT_PRETRAIN_EXCLUDE_PERCENT: ${{ inputs.pretrain_exclude_percent }}
+          INPUT_PRETRAIN_EXCLUDE_SEED: ${{ inputs.pretrain_exclude_seed }}
         run: |
           if [[ -n "$INPUT_TAG" ]]; then
             targets=$(jq -cn \
@@ -81,9 +93,19 @@ jobs:
               --arg model "$INPUT_MODEL" \
               --arg pretrained "$INPUT_PRETRAINED" \
               --arg exclude "$INPUT_EXCLUDE" \
-              '[{variant: $variant, tag: $tag, model: $model, pretrained: $pretrained, exclude: $exclude}]')
+              --arg pretrain_exclude_percent "${INPUT_PRETRAIN_EXCLUDE_PERCENT:-0}" \
+              --arg pretrain_exclude_seed "${INPUT_PRETRAIN_EXCLUDE_SEED:-0}" \
+              '[{
+                variant: $variant,
+                tag: $tag,
+                model: $model,
+                pretrained: $pretrained,
+                exclude: $exclude,
+                pretrain_exclude_percent: ($pretrain_exclude_percent | tonumber),
+                pretrain_exclude_seed: ($pretrain_exclude_seed | tonumber)
+              }]')
           else
-            targets=$(jq -c '[.[] | {exclude: ""} + .]' <<< "$IMAGES")
+            targets=$(jq -c '[.[] | {exclude: "", pretrain_exclude_percent: 0, pretrain_exclude_seed: 0} + .]' <<< "$IMAGES")
           fi
           echo "Resolved targets: $targets"
           echo "targets=$targets" >> "$GITHUB_OUTPUT"
@@ -136,6 +158,8 @@ jobs:
             LOCAL_MODEL=${{ matrix.target.model }}
             PRETRAINED_MODEL=${{ matrix.target.pretrained }}
             EXCLUDE=${{ matrix.target.exclude }}
+            PRETRAIN_EXCLUDE_PERCENT=${{ matrix.target.pretrain_exclude_percent }}
+            PRETRAIN_EXCLUDE_SEED=${{ matrix.target.pretrain_exclude_seed }}
           tags: |
             ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}
             ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}-sha-${{ github.sha }}

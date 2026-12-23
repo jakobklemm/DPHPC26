@@ -27,6 +27,7 @@ import zipfile
 from pathlib import Path
 
 import pandas as pd
+import numpy as np
 
 from . import load_gromacs, load_llama, load_milc, load_warpx
 from .validation import (COMMON_SCHEMA, architecture, catalog_errors, discovery_features, flag_catalog,
@@ -315,7 +316,7 @@ def parse_run(files, app=None):
 
 # reads all runs (optionally only of one application) into a dataframe
 def load_table(paths=None, app=None, *, skip_invalid_json=False, prompt=512, generate=128, exclude=None,
-               workload=None):
+               workload=None, exclude_percent=0.0, exclude_seed=0):
     """
     Select llama.cpp pp<prompt>/tg<generate> before aggregation (default 512/128).
     Exact phases are retained in `workload`. A live MILC run can select its benchmark by
@@ -381,12 +382,35 @@ def load_table(paths=None, app=None, *, skip_invalid_json=False, prompt=512, gen
         rows = [r for r in rows if r["application"] != "llama.cpp" or r.get("workload") == expected]
         if not any(r["application"] == "llama.cpp" for r in rows):
             raise ValueError(f"no llama.cpp runs match workload pp{prompt}/tg{generate}")
+
+    # deduplicate before filter
+    seen_runs = set()
+    unique_rows = []
+    for row in rows:
+        key = (row["application"], row["platform"], row["run_id"])
+        if key not in seen_runs:
+            seen_runs.add(key)
+            unique_rows.append(row)
+    rows = unique_rows
+
+    if exclude_percent:
+        rng = np.random.default_rng(exclude_seed)
+        keep = rng.random(len(rows)) >= (exclude_percent / 100.0)
+        kept_rows = [row for row, flag in zip(rows, keep) if flag]
+        print(
+            f"Randomly excluded {len(rows) - len(kept_rows)}/{len(rows)} raw runs "
+            f"({exclude_percent}%, seed={exclude_seed}; kept {len(kept_rows)})",
+            flush=True,
+        )
+        if not kept_rows:
+            raise ValueError(
+                f"excluding {exclude_percent}% of {len(rows)} raw runs with seed {exclude_seed} left 0 runs"
+            )
+        rows = kept_rows
+
     for application_name in sorted({r["application"] for r in rows}):
         flag_catalog(application_name)
     table = pd.DataFrame(rows)
-
-    # The same run can be found twice, e.g. as a zip and as its extracted folder.
-    table = table.drop_duplicates(["application", "platform", "run_id"])
 
     # An option missing from a run was not passed, so CMake used its default.
     # (Options of other applications are "default" everywhere and dropped before training.)

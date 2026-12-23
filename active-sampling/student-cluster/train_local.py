@@ -69,6 +69,13 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def format_exclude_suffix(percent: float, seed: int) -> str:
+    if not percent:
+        return ""
+    pct_tag = f"{percent:.10f}".rstrip("0").rstrip(".")
+    return f"-exclude-{pct_tag}-{seed}"
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -90,6 +97,19 @@ def parse_args(argv=None):
         metavar="REGEX",
         help="Case-insensitive regex of runs/platforms/GPUs to exclude from training "
              "(required unless --device is provided).",
+    )
+    parser.add_argument(
+        "--exclude-percent",
+        type=float,
+        default=0.0,
+        metavar="PCT",
+        help="Randomly exclude PCT%% of raw pretraining runs before aggregation/normalization (0-100, default: 0).",
+    )
+    parser.add_argument(
+        "--exclude-seed",
+        type=int,
+        default=0,
+        help="Random seed for --exclude-percent (default: 0).",
     )
     parser.add_argument(
         "--arch",
@@ -159,8 +179,10 @@ def parse_args(argv=None):
     if args.output is None and args.output_dir is None:
         slug_source = args.device or args.exclude
         slug = sanitize_slug(slug_source)
+        exclude_suffix = format_exclude_suffix(args.exclude_percent, args.exclude_seed)
         args.output = (
-            REPO_ROOT / "active-sampling" / "student-cluster" / "dist" / f"{folder}-weights-{slug}-{args.pretrained}.tar.gz"
+            REPO_ROOT / "active-sampling" / "student-cluster" / "dist"
+            / f"{folder}-weights-{slug}-{args.pretrained}{exclude_suffix}.tar.gz"
         )
     return args
 
@@ -182,6 +204,8 @@ def main(argv=None):
     print("\n=== Training Split Summary ===")
     print(f"application:         {args.app}")
     print(f"exclude regex:       {args.exclude!r}")
+    if args.exclude_percent:
+        print(f"exclude percent:     {args.exclude_percent}% (seed={args.exclude_seed})")
     print(f"target arch:         {args.arch or 'all'}")
     print(f"included builds:     {len(filtered_runs)} across {len(included_platforms)} platform(s):")
     for plat in included_platforms:
@@ -207,6 +231,8 @@ def main(argv=None):
                 "--pretrained", args.pretrained,
                 "--seed", str(args.seed),
                 "--exclude", args.exclude,
+                "--exclude-percent", str(args.exclude_percent),
+                "--exclude-seed", str(args.exclude_seed),
                 "--data", *args.data,
                 "--output", str(sampler_dir),
             ]

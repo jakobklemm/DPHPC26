@@ -36,6 +36,8 @@ GROMACS_CCCL="${GROMACS_CCCL:-/scratch/users/tlemagnan/clang-cuda-test/cccl-3.4.
 STEPS="${STEPS:-25}"
 INITIAL="${INITIAL:-2}"
 SEED="${SEED:-0}"
+PRETRAIN_EXCLUDE_PERCENT="${PRETRAIN_EXCLUDE_PERCENT:-0}"
+PRETRAIN_EXCLUDE_SEED="${PRETRAIN_EXCLUDE_SEED:-0}"
 LLAMA_COMMIT="${LLAMA_COMMIT:-922f53ed33365630999867c218fefef9a3d9fd22}"
 LLAMA_REPO="${LLAMA_REPO:-https://github.com/ggml-org/llama.cpp.git}"
 GGUF_NAME="${GGUF_NAME:-qwen2.5-3b-instruct-q4_k_m.gguf}"
@@ -45,7 +47,26 @@ GGUF_URL="${GGUF_URL:-https://dphpc.cdn.jeykey.net/qwen2.5-3b-instruct-q4_k_m.gg
 [[ -n "$DEVICE" ]] || die "missing CUDA device parameter (1080ti | 2080ti | 5060ti | gb10)"
 [[ -n "$PRETRAINED" ]] || die "missing PRETRAINED parameter (explicit pretrained architecture or 'none')"
 [[ -n "$MODEL" ]] || die "missing MODEL parameter (explicit online model architecture)"
-WEIGHTS_DIR="${WEIGHTS_DIR:-$APP_SCRATCH/weights/$DEVICE/$PRETRAINED}"
+if [[ ! "$PRETRAIN_EXCLUDE_PERCENT" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+    die "PRETRAIN_EXCLUDE_PERCENT must be a number in [0, 100): $PRETRAIN_EXCLUDE_PERCENT"
+fi
+PCT_TAG="$(awk -v p="$PRETRAIN_EXCLUDE_PERCENT" 'BEGIN {
+    if (p < 0 || p >= 100) exit 1
+    if (p == 0) exit 0
+    s = sprintf("%.10f", p)
+    sub(/\.?0+$/, "", s)
+    print s
+}')" || die "PRETRAIN_EXCLUDE_PERCENT must be in [0, 100): $PRETRAIN_EXCLUDE_PERCENT"
+[[ "$PRETRAIN_EXCLUDE_SEED" =~ ^-?[0-9]+$ ]] || die "PRETRAIN_EXCLUDE_SEED must be an integer: $PRETRAIN_EXCLUDE_SEED"
+if [[ -n "$PCT_TAG" && "$PRETRAINED" == "none" ]]; then
+    die "PRETRAIN_EXCLUDE_PERCENT cannot be used with PRETRAINED=none"
+fi
+EXCLUDE_SUFFIX=""
+if [[ -n "$PCT_TAG" ]]; then
+    EXCLUDE_SUFFIX="-exclude-${PCT_TAG}-${PRETRAIN_EXCLUDE_SEED}"
+fi
+WEIGHTS_NAME="${PRETRAINED}${EXCLUDE_SUFFIX}"
+WEIGHTS_DIR="${WEIGHTS_DIR:-$APP_SCRATCH/weights/$DEVICE/$WEIGHTS_NAME}"
 
 case "$DEVICE" in
     1080ti)
@@ -69,7 +90,7 @@ case "$DEVICE" in
         ;;
 esac
 
-OUTPUT_DIR="${OUTPUT_DIR:-$APP_SCRATCH/results/$DEVICE/${PRETRAINED}__${MODEL}}"
+OUTPUT_DIR="${OUTPUT_DIR:-$APP_SCRATCH/results/$DEVICE/${WEIGHTS_NAME}__${MODEL}}"
 
 REPO_DIR="${REPO_DIR:-}"
 for candidate in \
@@ -92,7 +113,7 @@ ACTUAL_ARCH="$(uname -m)"
 
 echo "=== Job Info ==="
 echo "job_id=${SLURM_JOB_ID:-local} node=$(hostname) arch=$ACTUAL_ARCH cpus=$(nproc) device=$DEVICE start=$(date -Is)"
-echo "app=$APP_NAME repo=$REPO_DIR weights=$WEIGHTS_DIR output=$OUTPUT_DIR steps=$STEPS initial=$INITIAL seed=$SEED pretrained=$PRETRAINED model=$MODEL"
+echo "app=$APP_NAME repo=$REPO_DIR weights=$WEIGHTS_DIR output=$OUTPUT_DIR steps=$STEPS initial=$INITIAL seed=$SEED pretrained=$PRETRAINED model=$MODEL exclude_percent=$PRETRAIN_EXCLUDE_PERCENT exclude_seed=$PRETRAIN_EXCLUDE_SEED"
 lscpu | grep -E "Model name|Architecture" || true
 nvidia-smi --query-gpu=name,compute_cap,driver_version,memory.total --format=csv,noheader
 clang++ --version | head -1
@@ -127,6 +148,25 @@ test -f "$WEIGHTS_DIR/space.json" || die "weights directory missing space.json: 
 if [[ "$PRETRAINED" != "none" ]]; then
     test -f "$WEIGHTS_DIR/pretrained-${PRETRAINED}.joblib" \
         || die "weights directory missing pretrained-${PRETRAINED}.joblib: $WEIGHTS_DIR (run setup_cluster.sh first)"
+    python3 - "$WEIGHTS_DIR/config.json" "$PRETRAIN_EXCLUDE_PERCENT" "$PRETRAIN_EXCLUDE_SEED" <<'PY' \
+        || die "weights directory exclusion settings do not match requested PRETRAIN_EXCLUDE_PERCENT/PRETRAIN_EXCLUDE_SEED"
+import json
+import sys
+from pathlib import Path
+
+cfg = json.loads(Path(sys.argv[1]).read_text())
+exp_pct = float(sys.argv[2])
+exp_seed = int(sys.argv[3])
+act_pct = float(cfg.get("exclude_percent") or 0.0)
+act_seed = int(cfg.get("exclude_seed") or 0) if act_pct else 0
+if act_pct != exp_pct or (exp_pct and act_seed != exp_seed):
+    print(
+        f"config.json mismatch: expected exclude_percent={exp_pct}, exclude_seed={exp_seed}; "
+        f"got exclude_percent={act_pct}, exclude_seed={act_seed}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+PY
 fi
 cp -r "$WEIGHTS_DIR/." "$JOB_TMP/sampler/"
 

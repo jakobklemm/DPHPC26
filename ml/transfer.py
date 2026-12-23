@@ -129,12 +129,15 @@ def transferable_options(application):
             | set(CLANG_CUDA_FLAGS))
 
 
-def training_data(paths, application, *, applications=None, prompt=512, generate=128, exclude=None):
+def training_data(paths, application, *, applications=None, prompt=512, generate=128, exclude=None,
+                  exclude_percent=0.0, exclude_seed=0):
     """Runs of the other applications, the history of application transfer.
 
     paths: folders/ZIPs (default: the results folders of the other applications).
     applications: only these applications (default: all except the target).
     exclude: regex exclude
+    exclude_percent: percentage [0, 100) to exclude
+    exclude_seed: RNG for exclude_percent
     """
     others = [app for app in (applications or APPS) if app != application]
     if not others:
@@ -143,7 +146,16 @@ def training_data(paths, application, *, applications=None, prompt=512, generate
     if not paths:
         raise ValueError(f"application transfer to {application}: no results of {', '.join(others)} found; "
                          f"pass their result folders with --pretrain-data")
-    table = load_table(paths, None, skip_invalid_json=True, prompt=prompt, generate=generate, exclude=exclude)
+    table = load_table(
+        paths,
+        None,
+        skip_invalid_json=True,
+        prompt=prompt,
+        generate=generate,
+        exclude=exclude,
+        exclude_percent=exclude_percent,
+        exclude_seed=exclude_seed,
+    )
     return table[table.application.isin(others)]
 
 

@@ -15,6 +15,8 @@ GGUF_PATH="${GGUF_PATH:-/scratch/users/jklemm/qwen2.5-3b-instruct-q4_k_m.gguf}"
 STEPS=25
 INITIAL=2
 SEED=0
+EXCLUDE_PERCENT="${PRETRAIN_EXCLUDE_PERCENT:-0}"
+EXCLUDE_SEED="${PRETRAIN_EXCLUDE_SEED:-0}"
 ACCOUNT="${ACCOUNT:-dphpc}"
 TIME_LIMIT=""
 OUTPUT_DIR=""
@@ -37,11 +39,14 @@ Options:
   --steps N            Active-sampling steps (default: 25)
   --initial N          Initial builds before local model takes over (default: 2)
   --seed N             Random seed (default: 0)
-  --weights-dir DIR    Pretrained weights directory (default: <base>[/<app>]/weights/<device>/<pretrained>)
+  --exclude-percent PCT
+                       Randomly exclude PCT% of raw pretraining runs (0-100, default: 0)
+  --exclude-seed N     Random seed for --exclude-percent (default: 0)
+  --weights-dir DIR    Pretrained weights directory (default: <base>[/<app>]/weights/<device>/<pretrained>[-exclude-<pct>-<seed>])
   --gguf-path PATH     llama only: path to GGUF model (default: /scratch/users/jklemm/qwen2.5-3b-instruct-q4_k_m.gguf)
   --account NAME       Slurm account (default: $ACCOUNT or dphpc)
   --time HH:MM:SS      Slurm time limit (default: 06:00:00 for gb10 (milc, gromacs: 10:00:00), 24:00:00 otherwise)
-  --output-dir DIR     Results folder (default: <base>[/<app>]/results/<device>/<pretrained>__<model>)
+  --output-dir DIR     Results folder (default: <base>[/<app>]/results/<device>/<pretrained>[-exclude-<pct>-<seed>]__<model>)
   --dry-run            Print the sbatch command without submitting
   -h, --help           Show this help
 EOF
@@ -89,6 +94,14 @@ while [[ $# -gt 0 ]]; do
             ;;
         --seed)
             SEED=${2:?--seed requires an integer}
+            shift 2
+            ;;
+        --exclude-percent)
+            EXCLUDE_PERCENT=${2:?--exclude-percent requires a number in [0, 100)}
+            shift 2
+            ;;
+        --exclude-seed)
+            EXCLUDE_SEED=${2:?--exclude-seed requires an integer}
             shift 2
             ;;
         --account)
@@ -173,8 +186,30 @@ if [[ "$MODEL" == "random" && "$PRETRAINED" != "none" ]]; then
     die "random online model requires --pretrained none (random sampling cannot correct a historical model)"
 fi
 
+if [[ ! "$EXCLUDE_PERCENT" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+    die "--exclude-percent must be a number in [0, 100): $EXCLUDE_PERCENT"
+fi
+PCT_TAG="$(awk -v p="$EXCLUDE_PERCENT" 'BEGIN {
+    if (p < 0 || p >= 100) exit 1
+    if (p == 0) exit 0
+    s = sprintf("%.10f", p)
+    sub(/\.?0+$/, "", s)
+    print s
+}')" || die "--exclude-percent must be in [0, 100): $EXCLUDE_PERCENT"
+[[ "$EXCLUDE_SEED" =~ ^-?[0-9]+$ ]] || die "--exclude-seed must be an integer: $EXCLUDE_SEED"
+if [[ -n "$PCT_TAG" && "$PRETRAINED" == "none" ]]; then
+    die "--exclude-percent cannot be used with --pretrained none"
+fi
+EXCLUDE_SUFFIX=""
+EXCLUDE_ARGS=""
+if [[ -n "$PCT_TAG" ]]; then
+    EXCLUDE_SUFFIX="-exclude-${PCT_TAG}-${EXCLUDE_SEED}"
+    EXCLUDE_ARGS=" --exclude-percent $EXCLUDE_PERCENT --exclude-seed $EXCLUDE_SEED"
+fi
+WEIGHTS_NAME="${PRETRAINED}${EXCLUDE_SUFFIX}"
+
 if [[ -z "$WEIGHTS_DIR" ]]; then
-    WEIGHTS_DIR="$APP_DIR/weights/$DEVICE/$PRETRAINED"
+    WEIGHTS_DIR="$APP_DIR/weights/$DEVICE/$WEIGHTS_NAME"
 fi
 
 [[ "$STEPS" =~ ^[1-9][0-9]*$ ]] || die "--steps must be a positive integer: $STEPS"
@@ -194,7 +229,7 @@ if [[ -z "$TIME_LIMIT" ]]; then
 fi
 
 if [[ -z "$OUTPUT_DIR" ]]; then
-    OUTPUT_DIR="$APP_DIR/results/$DEVICE/${PRETRAINED}__${MODEL}"
+    OUTPUT_DIR="$APP_DIR/results/$DEVICE/${WEIGHTS_NAME}__${MODEL}"
 fi
 
 LOG_DIR="$BASE_DIR/logs"
@@ -204,9 +239,9 @@ SBATCH_CMD=(
     --account="$ACCOUNT"
     --gpus="${DEVICE}:1"
     --time="$TIME_LIMIT"
-    --job-name="${JOB_PREFIX}-${DEVICE}-${PRETRAINED}-${MODEL}"
+    --job-name="${JOB_PREFIX}-${DEVICE}-${WEIGHTS_NAME}-${MODEL}"
     --output="$LOG_DIR/${JOB_PREFIX}-%j.out"
-    --export="ALL,SAMPLING_APP=$APP,REPO_DIR=$REPO_DIR,STEPS=$STEPS,INITIAL=$INITIAL,SEED=$SEED,PRETRAINED=$PRETRAINED,MODEL=$MODEL,OUTPUT_DIR=$OUTPUT_DIR,WEIGHTS_DIR=$WEIGHTS_DIR,GGUF_PATH=$GGUF_PATH"
+    --export="ALL,SAMPLING_APP=$APP,REPO_DIR=$REPO_DIR,STEPS=$STEPS,INITIAL=$INITIAL,SEED=$SEED,PRETRAINED=$PRETRAINED,MODEL=$MODEL,PRETRAIN_EXCLUDE_PERCENT=$EXCLUDE_PERCENT,PRETRAIN_EXCLUDE_SEED=$EXCLUDE_SEED,OUTPUT_DIR=$OUTPUT_DIR,WEIGHTS_DIR=$WEIGHTS_DIR,GGUF_PATH=$GGUF_PATH"
     "$REPO_DIR/active-sampling/student-cluster/active_sampling.sbatch"
     "$DEVICE"
     "$PRETRAINED"
@@ -220,10 +255,10 @@ if "$DRY_RUN"; then
 fi
 
 if [[ ! -f "$WEIGHTS_DIR/config.json" || ! -f "$WEIGHTS_DIR/space.json" ]]; then
-    die "pretrained weights not found in $WEIGHTS_DIR; run ./active-sampling/student-cluster/setup_cluster.sh --app $APP on the headnode first"
+    die "pretrained weights not found in $WEIGHTS_DIR; run ./active-sampling/student-cluster/setup_cluster.sh --app $APP --pretrained $PRETRAINED$EXCLUDE_ARGS on the headnode first"
 fi
 if [[ "$PRETRAINED" != "none" && ! -f "$WEIGHTS_DIR/pretrained-${PRETRAINED}.joblib" ]]; then
-    die "missing $WEIGHTS_DIR/pretrained-${PRETRAINED}.joblib; run ./active-sampling/student-cluster/setup_cluster.sh --app $APP on the headnode first"
+    die "missing $WEIGHTS_DIR/pretrained-${PRETRAINED}.joblib; run ./active-sampling/student-cluster/setup_cluster.sh --app $APP --pretrained $PRETRAINED$EXCLUDE_ARGS on the headnode first"
 fi
 
 mkdir -p "$LOG_DIR" "$OUTPUT_DIR"

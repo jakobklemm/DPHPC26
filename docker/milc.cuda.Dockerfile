@@ -15,6 +15,8 @@ ARG LOCAL_MODEL=gaussian-process
 ARG PRETRAINED_MODEL=hardware
 ARG PRETRAIN_SEED=0
 ARG EXCLUDE=
+ARG PRETRAIN_EXCLUDE_PERCENT=0
+ARG PRETRAIN_EXCLUDE_SEED=0
 
 FROM docker.io/library/ubuntu:24.04 AS sources
 ARG MILC_COMMIT
@@ -72,6 +74,8 @@ ARG LOCAL_MODEL
 ARG PRETRAINED_MODEL
 ARG PRETRAIN_SEED
 ARG EXCLUDE
+ARG PRETRAIN_EXCLUDE_PERCENT
+ARG PRETRAIN_EXCLUDE_SEED
 ENV GP_WARNINGS_LOG=/tmp/gp-warnings.log
 WORKDIR /workspace
 COPY ml/ ml/
@@ -87,6 +91,8 @@ RUN python /usr/local/bin/sample prepare \
     --arch "${TARGETARCH}" \
     --seed "${PRETRAIN_SEED}" \
     --exclude "${EXCLUDE}" \
+    --exclude-percent "${PRETRAIN_EXCLUDE_PERCENT:-0}" \
+    --exclude-seed "${PRETRAIN_EXCLUDE_SEED:-0}" \
     --data milc/results \
     --output /opt/sampler
 
