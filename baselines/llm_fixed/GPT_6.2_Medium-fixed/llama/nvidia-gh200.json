@@ -1,0 +1,37 @@
+{
+  "config": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_C_COMPILER": "clang",
+    "CMAKE_CXX_COMPILER": "clang++",
+    "CMAKE_CUDA_COMPILER": "nvcc",
+    "CMAKE_CUDA_ARCHITECTURES": "90",
+    "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -mcpu=neoverse-v2",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mcpu=neoverse-v2",
+    "GGML_NATIVE": "ON",
+    "GGML_CUDA": "ON",
+    "GGML_CUDA_GRAPHS": "ON",
+    "GGML_CUDA_FORCE_MMQ": "OFF",
+    "GGML_CUDA_FORCE_CUBLAS": "OFF",
+    "GGML_CUDA_FA": "ON",
+    "GGML_CUDA_FA_ALL_QUANTS": "OFF",
+    "GGML_CUDA_NO_PEER_COPY": "ON",
+    "GGML_CUDA_NO_VMM": "OFF",
+    "GGML_OPENMP": "ON",
+    "GGML_BLAS": "OFF",
+    "GGML_BACKEND_DL": "OFF",
+    "BUILD_SHARED_LIBS": "OFF",
+    "GGML_LTO": "OFF",
+    "LLAMA_BUILD_TOOLS": "ON",
+    "LLAMA_BUILD_TESTS": "OFF",
+    "LLAMA_BUILD_EXAMPLES": "OFF",
+    "LLAMA_BUILD_SERVER": "OFF",
+    "CMAKE_CUDA_FLAGS_RELEASE": "-O3 -DNDEBUG"
+  },
+  "fix": {
+    "from": "llm_baseline/GPT_6.2_Medium/llama/nvidia-gh200.json",
+    "set": {
+      "CMAKE_CUDA_FLAGS_RELEASE": "-O3 -DNDEBUG"
+    },
+    "why": "The config sets no CUDA flags, so baselines/llama_common.py forwards CMAKE_CXX_FLAGS_RELEASE (-mcpu=neoverse-v2) into the clang CUDA compile, where the SVE header arm_sve.h fails for the GPU side ('function return value cannot have __fp16 type'). The CUDA flags get the same -O3 -DNDEBUG without the CPU-only -mcpu. Everything else unchanged."
+  }
+}

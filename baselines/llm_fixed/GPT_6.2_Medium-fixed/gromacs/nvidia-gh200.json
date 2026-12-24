@@ -1,0 +1,31 @@
+{
+  "config": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_C_COMPILER": "clang",
+    "CMAKE_CXX_COMPILER": "clang++",
+    "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -mcpu=neoverse-v2",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mcpu=neoverse-v2",
+    "CMAKE_CUDA_HOST_COMPILER": "clang++",
+    "GMX_GPU": "CUDA",
+    "GMX_CLANG_CUDA": "OFF",
+    "GMX_CUDA_ARCHITECTURES": "90",
+    "GMX_SIMD": "ARM_SVE",
+    "GMX_DOUBLE": "OFF",
+    "GMX_MPI": "OFF",
+    "GMX_THREAD_MPI": "ON",
+    "GMX_OPENMP": "ON",
+    "GMX_GPU_FFT_LIBRARY": "cuFFT",
+    "GMX_FFT_LIBRARY": "fftw3",
+    "GMX_BUILD_OWN_FFTW": "ON",
+    "GMX_NVSHMEM": "OFF",
+    "GMX_USE_RDTSCP": "OFF",
+    "GMX_BUILD_FOR_COVERAGE": "OFF"
+  },
+  "fix": {
+    "from": "llm_baseline/GPT_6.2_Medium/gromacs/nvidia-gh200.json",
+    "removed": {
+      "GMX_BUILD_UNITTESTS": "OFF"
+    },
+    "why": "With GMX_BUILD_UNITTESTS=OFF, GROMACS 2026.4's CMake fails ('Cannot specify link libraries for target nblib-listed-forces-test which is not built by this project', api/nblib/listed_forces/tests/CMakeLists.txt). Unit tests are not part of the benchmarked gmx binary; removing the option (default ON) lets CMake configure. Everything else unchanged."
+  }
+}

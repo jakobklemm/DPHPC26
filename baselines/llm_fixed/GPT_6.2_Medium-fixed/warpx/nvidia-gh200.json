@@ -1,0 +1,48 @@
+{
+  "config": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_C_COMPILER": "clang",
+    "CMAKE_CXX_COMPILER": "clang++",
+    "CMAKE_CUDA_COMPILER": "nvcc",
+    "CMAKE_CUDA_HOST_COMPILER": "clang++",
+    "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -mcpu=neoverse-v2",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mcpu=neoverse-v2",
+    "CMAKE_CUDA_FLAGS_RELEASE": "-O3 -DNDEBUG -mcpu=neoverse-v2",
+    "CMAKE_CUDA_ARCHITECTURES": "90",
+    "AMReX_CUDA_ARCH": "9.0",
+    "WarpX_COMPUTE": "CUDA",
+    "WarpX_DIMS": "3",
+    "WarpX_PRECISION": "SINGLE",
+    "WarpX_PARTICLE_PRECISION": "SINGLE",
+    "WarpX_FASTMATH": "ON",
+    "AMReX_CUDA_FASTMATH": "ON",
+    "WarpX_IPO": "OFF",
+    "WarpX_MPI": "OFF",
+    "WarpX_MPI_THREAD_MULTIPLE": "OFF",
+    "WarpX_SIMD": "OFF",
+    "WarpX_EB": "OFF",
+    "WarpX_QED": "OFF",
+    "WarpX_FFT": "OFF",
+    "WarpX_OPENPMD": "OFF",
+    "WarpX_PYTHON": "OFF",
+    "WarpX_APP": "ON",
+    "WarpX_LIB": "ON",
+    "AMReX_TINY_PROFILE": "OFF",
+    "AMReX_ASSERTIONS": "OFF",
+    "AMReX_FPE": "OFF",
+    "BUILD_SHARED_LIBS": "OFF",
+    "BUILD_TESTING": "OFF"
+  },
+  "fix": {
+    "from": "llm_baseline/GPT_6.2_Medium/warpx/nvidia-gh200.json",
+    "replaced": {
+      "WarpX_IPO": "ON",
+      "CMAKE_CUDA_FLAGS_RELEASE": "-O3 -DNDEBUG -Xcompiler=-mcpu=neoverse-v2"
+    },
+    "set": {
+      "WarpX_IPO": "OFF",
+      "CMAKE_CUDA_FLAGS_RELEASE": "-O3 -DNDEBUG -mcpu=neoverse-v2"
+    },
+    "why": "WarpX_IPO=ON stops AMReX's CMake ('Interprocedural optimization is not available, set AMReX_IPO=OFF') with clang as CUDA compiler. CMAKE_CUDA_FLAGS_RELEASE used nvcc syntax (-Xcompiler=-mcpu=neoverse-v2); clang compiles CUDA host code itself, so the host flag is passed directly. Everything else unchanged."
+  }
+}

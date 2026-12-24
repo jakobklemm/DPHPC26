@@ -1,0 +1,37 @@
+{
+  "config": {
+    "COMPILER": "gnu",
+    "MY_CC": "clang",
+    "MY_CXX": "clang++",
+    "ARCH_FLAG": "-mcpu=neoverse-v2",
+    "OPT": "-O3",
+    "MPP": false,
+    "OMP": false,
+    "PRECISION": 2,
+    "OFFLOAD": "cuda",
+    "WANTQUDA": true,
+    "WANT_FN_CG_GPU": true,
+    "WANT_FL_GPU": true,
+    "WANT_FF_GPU": true,
+    "WANT_GF_GPU": true,
+    "WANT_EIG_GPU": false,
+    "WANT_MIXED_PRECISION": 2,
+    "WANT_MIXED_PRECISION_GPU": 2,
+    "WANT_MULTIGRID": false,
+    "QUDA_GPU_ARCH": "sm_90",
+    "QUDA_VERBOSITY": "SILENT",
+    "QUDA_MPI": "OFF",
+    "WANTQPHIX": false,
+    "WANTGRID": false,
+    "WANTQOP": false,
+    "CTIME": "",
+    "CDEBUG": ""
+  },
+  "fix": {
+    "from": "llm_baseline/GPT_6.2_Medium/milc/nvidia-gh200.json",
+    "removed": {
+      "ARCH": "arm64"
+    },
+    "why": "ARCH=arm64 means Apple Silicon in MILC's Makefile: with COMPILER=gnu, libraries/Make_vanilla adds the macOS-only flag '-arch arm64', which gcc on Linux rejects ('unrecognized command-line option -arch'); the config's ARCH_FLAG=-mcpu=neoverse-v2 does not reach the libraries. Everything else unchanged."
+  }
+}

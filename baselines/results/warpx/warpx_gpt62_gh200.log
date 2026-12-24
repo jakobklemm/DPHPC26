@@ -1,0 +1,96 @@
+-- The C compiler identification is Clang 22.1.8
+-- The CXX compiler identification is Clang 22.1.8
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /ritom/scratch/cscs/dbuehler/active-sampling-daint/LLVM-22.1.8-Linux-ARM64/bin/clang - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /ritom/scratch/cscs/dbuehler/active-sampling-daint/LLVM-22.1.8-Linux-ARM64/bin/clang++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Compiling local AMReX ...
+-- AMReX source path: /ritom/scratch/cscs/dbuehler/active-sampling-daint/src/amrex
+-- The CUDA compiler identification is Clang 22.1.8
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /ritom/scratch/cscs/dbuehler/active-sampling-daint/LLVM-22.1.8-Linux-ARM64/bin/clang++ - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- CMake version: 3.31.12
+-- AMReX installation directory: /usr/local
+-- Build type set by user to 'Release'.
+-- Building AMReX with AMReX_SPACEDIM = 3
+-- Configuring AMReX with the following options enabled: 
+--    AMReX_PRECISION = DOUBLE
+--    AMReX_GPU_BACKEND = CUDA
+--    AMReX_GPU_MAX_THREADS = 256
+--    AMReX_GPU_RDC
+--    AMReX_FASTMATH
+--    AMReX_LINEAR_SOLVERS
+--    AMReX_LINEAR_SOLVERS_INCFLO
+--    AMReX_LINEAR_SOLVERS_EM
+--    AMReX_PARTICLES
+--    AMReX_PARTICLES_PRECISION = DOUBLE
+--    AMReX_PIC
+--    AMReX_IPO
+--    AMReX_TINY_PROFILE
+CMake Warning at /ritom/scratch/cscs/dbuehler/active-sampling-daint/src/amrex/Tools/CMake/AMReXCUDAArchs.cmake:148 (message):
+  Both CMAKE_CUDA_ARCHITECTURES and the deprecated
+  AMReX_CUDA_ARCH/AMREX_CUDA_ARCH were given; using the
+  CMAKE_CUDA_ARCHITECTURES value from the command line (90).
+Call Stack (most recent call first):
+  /ritom/scratch/cscs/dbuehler/active-sampling-daint/src/amrex/CMakeLists.txt:101 (include)
+
+
+-- Enabled CUDA options:
+CMake Warning at /ritom/scratch/cscs/dbuehler/active-sampling-daint/src/amrex/Tools/CMake/AMReXCUDAOptions.cmake:42 (message):
+  AMReX_CUDA_LTO is ON but device LTO is not supported by this toolchain;
+  disabling it.
+
+  CMake doesn't support IPO for current CUDA compiler
+Call Stack (most recent call first):
+  /ritom/scratch/cscs/dbuehler/active-sampling-daint/src/amrex/CMakeLists.txt:116 (include)
+
+
+--    CUDA architectures: 90
+--    AMReX_CUDA_FASTMATH
+--    AMReX_CUDA_LTO
+--    AMReX_CUDA_MAXREGCOUNT = 255
+--    AMReX_CUDA_WARN_CAPTURE_THIS
+--    AMReX_CUDA_SHOW_LINENUMBERS
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found CUDAToolkit: /user-environment/env/default/include;/user-environment/env/default/include/cccl (found version "13.4.59")
+CMake Error at /ritom/scratch/cscs/dbuehler/active-sampling-daint/src/amrex/Tools/CMake/AMReX_Config.cmake:146 (message):
+  Interprocedural optimization is not available, set AMReX_IPO=OFF
+Call Stack (most recent call first):
+  /ritom/scratch/cscs/dbuehler/active-sampling-daint/src/amrex/Src/CMakeLists.txt:116 (configure_amrex)
+
+
+-- Configuring incomplete, errors occurred!
+Traceback (most recent call last):
+  File "/ritom/scratch/cscs/dbuehler/active-sampling-daint/unblock_sigchld.py", line 12, in <module>
+    runpy.run_path(sys.argv[0], run_name="__main__")
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 292, in run_path
+  File "<frozen runpy>", line 97, in _run_module_code
+  File "<frozen runpy>", line 87, in _run_code
+  File "/ritom/scratch/cscs/dbuehler/active-sampling-daint/dphpc26/baselines/warpx_local.py", line 519, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/ritom/scratch/cscs/dbuehler/active-sampling-daint/dphpc26/baselines/warpx_local.py", line 500, in main
+    return build_and_bench(
+        baseline=args.baseline,
+    ...<12 lines>...
+        dry_run=args.dry_run,
+    )
+  File "/ritom/scratch/cscs/dbuehler/active-sampling-daint/dphpc26/baselines/warpx_local.py", line 367, in build_and_bench
+    subprocess.run(configure_cmd, check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/user-environment/linux-neoverse_v2/python-3.15.1-eg3ul6pm65wp6yurpopo6aygzfmsr34o/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ['cmake', '-G', 'Ninja', '-S', '/ritom/scratch/cscs/dbuehler/active-sampling-daint/src/warpx', '-B', '/tmp/dbuehler-bl-5697077-2/work/build', '-DWarpX_amrex_src=/ritom/scratch/cscs/dbuehler/active-sampling-daint/src/amrex', '-DWarpX_picsar_src=/ritom/scratch/cscs/dbuehler/active-sampling-daint/src/picsar', '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_C_FLAGS_RELEASE=-O3 -DNDEBUG -mcpu=neoverse-v2', '-DCMAKE_CXX_FLAGS_RELEASE=-O3 -DNDEBUG -mcpu=neoverse-v2', '-DAMReX_CUDA_ARCH=9.0', '-DWarpX_COMPUTE=CUDA', '-DWarpX_DIMS=3', '-DWarpX_FASTMATH=ON', '-DAMReX_CUDA_FASTMATH=ON', '-DWarpX_IPO=ON', '-DWarpX_MPI=OFF', '-DWarpX_MPI_THREAD_MULTIPLE=OFF', '-DWarpX_SIMD=OFF', '-DWarpX_EB=OFF', '-DWarpX_QED=OFF', '-DWarpX_FFT=OFF', '-DWarpX_OPENPMD=OFF', '-DWarpX_PYTHON=OFF', '-DWarpX_APP=ON', '-DWarpX_LIB=ON', '-DAMReX_ASSERTIONS=OFF', '-DAMReX_FPE=OFF', '-DBUILD_SHARED_LIBS=OFF', '-DBUILD_TESTING=OFF', '-DWarpX_PRECISION=DOUBLE', '-DWarpX_PARTICLE_PRECISION=DOUBLE', '-DCMAKE_C_COMPILER=clang', '-DCMAKE_CXX_COMPILER=clang++', '-DCMAKE_CUDA_COMPILER=/ritom/scratch/cscs/dbuehler/active-sampling-daint/LLVM-22.1.8-Linux-ARM64/bin/clang++', '-DCUDAToolkit_ROOT=/user-environment/env/default', '-DCMAKE_CUDA_ARCHITECTURES=90', '-DCMAKE_CUDA_FLAGS=--cuda-path=/user-environment/env/default --cuda-gpu-arch=sm_90 --no-offload-new-driver -Wno-unknown-cuda-version -I/user-environment/env/default/include/cccl', '-DCMAKE_CUDA_FLAGS_RELEASE=-O3 -DNDEBUG -Xcompiler=-mcpu=neoverse-v2', '-DWarpX_CCACHE=OFF', '-DAMReX_TINY_PROFILE=ON', '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld', '-DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld'] returned non-zero exit status 1.
