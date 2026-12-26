@@ -99,7 +99,27 @@ no GH200 runs). GPU code is compiled by clang 22.1.8 in every build (`cuda_compi
 | GH200 | none | gaussian-process | 1 | active-20261217T054359279096Z | 0.2295 | 2 |
 | GH200 | none | gaussian-process | 42 | active-20261217T054359279086Z | 0.5025 | 2 |
 
-No baselines were run on GH200.
+Baselines on GH200 are in `baselines/results/milc/` (`*_gh200`).
+
+## llama.cpp on GH200 (CSCS Daint)
+
+Six sessions in `llama/clean/`, run natively on one Daint node (4x GH200: Neoverse-V2 72-core CPU + H100, sm_90)
+with `docker/sample.py` (`ACTIVE_SAMPLING_APP=llama.cpp`, `ACTIVE_SAMPLING_DEVICE=cuda`) inside the
+`prgenv-gnu/26.3:v1` uenv (CUDA 13.1: clang 22 cannot link the device code of CUDA 13.4), one session per GH200
+superchip, 25 steps, 2 initial, workload pp512 + tg128, Qwen2.5-3B Q4_K_M, llama.cpp 922f53e with
+`llama/clang-cuda.patch`, `LLAMA_THREADS=72`. Pretrained weights from
+`active-sampling/student-cluster/train_local.py --app llama.cpp --exclude gh200 --arch arm64` (the llama.cpp training
+data has no GH200 runs). GPU code is compiled by clang 22.1.8 in every build. `platform` in `session.json` is
+`Neoverse-V2 + CUDA device`. 0 failed builds in all sessions. Baselines: `baselines/results/llama/*_gh200*.json`.
+
+| GPU | Pretrained | Local model | Seed | Session | Best (tok/s) |
+|---|---|---|---|---|---|
+| GH200 | no-hardware-random-forest | smac-forest | 0 | active-20261226T042017066007Z | 1817.1 |
+| GH200 | no-hardware-random-forest | smac-forest | 1 | active-20261226T042017066218Z | 1816.6 |
+| GH200 | no-hardware-random-forest | smac-forest | 42 | active-20261226T042017066411Z | 1886.1 |
+| GH200 | none | gaussian-process | 0 | active-20261226T041933917948Z | 1953.0 |
+| GH200 | none | gaussian-process | 1 | active-20261226T041933917492Z | 1752.6 |
+| GH200 | none | gaussian-process | 42 | active-20261226T041933917740Z | 1835.7 |
 
 ## GROMACS on Intel i5-1038NG7 (MacBook Pro 13" 2020, 16 GB)
 
