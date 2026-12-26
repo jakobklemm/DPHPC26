@@ -172,6 +172,12 @@ WORKDIR /workspace
 COPY ml/ ml/
 COPY gromacs/flags.json gromacs/
 COPY --chmod=755 docker/sample.py /usr/local/bin/sample
+# Baseline mode (baselines/gromacs_local.py): the documented build or an LLM config, same toolchain and benchmark
+#   docker run --rm -v ./out:/data --entrypoint gromacs_baseline <image> --baseline
+COPY baselines/gromacs_slurm.py baselines/llama_slurm.py baselines/llama_common.py baselines/
+COPY baselines/llm_fixed/GPT_6.2_Medium-fixed/gromacs/ baselines/llm_fixed/GPT_6.2_Medium-fixed/gromacs/
+COPY llm_baseline/GPT_6.2_Medium/gromacs/ llm_baseline/GPT_6.2_Medium/gromacs/
+COPY --chmod=755 baselines/gromacs_local.py /usr/local/bin/gromacs_baseline
 
 # writable for any user, so the image also runs with --user $(id -u):$(id -g)
 RUN mkdir -p /data /var/tmp/dphpc-work && chmod 1777 /data /var/tmp/dphpc-work \
@@ -183,7 +189,9 @@ RUN mkdir -p /data /var/tmp/dphpc-work && chmod 1777 /data /var/tmp/dphpc-work \
     && clang --version && clang++ --version && ld.lld --version && cmake --version && nvcc --version \
     && test -f "${SAMPLER_DIR}/config.json" \
     && test -f "${SAMPLER_DIR}/space.json" \
-    && /usr/local/bin/sample --help
+    && /usr/local/bin/sample --help \
+    && /usr/local/bin/gromacs_baseline --baseline --dry-run --cuda-arch 75 \
+    && /usr/local/bin/gromacs_baseline --custom --config llm_baseline/GPT_6.2_Medium/gromacs/nvidia-rtx-2080-ti.json --dry-run --cuda-arch 75
 
 ENTRYPOINT ["/usr/local/bin/sample"]
 CMD []

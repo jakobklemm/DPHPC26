@@ -21,6 +21,8 @@ Measured so far (2026-12-11):
 - **GROMACS**: no results in `results/` yet.
 
 Machine-readable versions: `milc.json`, `gromacs.json` (commands per toolchain, per-GPU values, sources).
+GROMACS baselines in the GROMACS Docker images, with the images' toolchain and inputs: `gromacs_local.py`
+(`gromacs_baseline` in the image, see `docker/README.md`, "Baselines in the image").
 Versions as in the campaigns: MILC `551dc479` (develop), QUDA `af7e150` (develop), GROMACS 2026.4; CUDA 12.8 on the
 x86 nodes (1080 Ti, 2080 Ti, 5060 Ti; 12.8 is the newest CUDA with Pascal), CUDA 13.1.1 on GB10.
 

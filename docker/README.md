@@ -142,6 +142,39 @@ Same options and output as the MILC images (`--steps`, `--seed`, `--initial`, `-
 OpenMP threads, default: physical cores, as the campaigns), `GROMACS_WORKERS` (parallel compile jobs, default: all
 CPUs).
 
+### Baselines in the image
+
+`gromacs_baseline` (`baselines/gromacs_local.py`) builds and benchmarks one baseline with the image's toolchain,
+GROMACS source, FFTW tarball, CCCL headers and benchmark input, so it runs in exactly the setup of the image's
+sessions. Same builds as `baselines/gromacs_slurm.py`: `--baseline` is the documented build (`baselines/README.md`,
+"GROMACS 2026.4"), `--custom --config <json>` an LLM config with its options unchanged (CUDA image: plus only the
+switches clang needs to compile CUDA). Same benchmark as the image's sessions (CPU `water_0048.tpr`, 2000 steps;
+CUDA `water_0096.tpr`, 50000 steps GPU-resident; 1 warmup + 3 measured runs, ns/day), same `GROMACS_THREADS` and
+`GROMACS_WORKERS` defaults.
+
+```bash
+# CPU image: official build (clang; --toolchain gcc for the system gcc) and the GPT-6.2 config
+docker run --rm -v "$PWD/gromacs-out:/data" --entrypoint gromacs_baseline <cpu image> \
+  --baseline --device i5-1038ng7
+docker run --rm -v "$PWD/gromacs-out:/data" --entrypoint gromacs_baseline <cpu image> \
+  --custom --config llm_baseline/GPT_6.2_Medium/gromacs/intel-i5-1038ng7.json --device i5-1038ng7 --name gpt-6-2-medium
+
+# CUDA image: official clang and nvcc builds, GPT-6.2 config; the CUDA architecture is read from GPU 0
+docker run --rm --gpus all -v "$PWD/gromacs-out:/data" --entrypoint gromacs_baseline <cuda image> \
+  --baseline --toolchain nvcc --device 1660ti
+docker run --rm --gpus all -v "$PWD/gromacs-out:/data" --entrypoint gromacs_baseline <cuda image> \
+  --custom --config llm_baseline/GPT_6.2_Medium/gromacs/nvidia-gtx-1660-ti.json --device 1660ti --name gpt-6-2-medium
+```
+
+The configs in the image are in `/workspace/llm_baseline/GPT_6.2_Medium/gromacs/` and
+`/workspace/baselines/llm_fixed/GPT_6.2_Medium-fixed/gromacs/`; `--config` also takes any other file in a mounted
+folder, or inline JSON. Output: `/data/gromacs-<name>-<device>-<UTC time>/` with `build.json` (CMake options, exact
+configure, build and mdrun commands, `gmx --version`), `benchmark.json`, `system.json`, `build.log` and
+`benchmark/<run>/md.log`, the layout of `baselines/results/gromacs/`. Without the `rdtscp` instruction (e.g. Docker
+Desktop on macOS) mdrun aborts on a default x86 build, so the script then adds `GMX_USE_RDTSCP=OFF` where the build
+does not set it and records it in `build.json` `forced_options`. Other options: `--name`, `--threads`, `--workers`,
+`--cuda-arch`, `--environment` (text for `system.json`), `--output`, `--keep-build`, `--dry-run` (print the commands).
+
 ### What is inside
 
 | | CPU image | CUDA image |
