@@ -222,3 +222,24 @@ sessions started with 18-21% background CPU; the other four sessions started aft
 (thermal) once between sessions; the next session waited until it was back at 100%. Run-to-run noise is high on
 this laptop: median spread between the 5 measured runs 9.4%, more than 10% in 44% of the benchmarks (Ryzen 8845HS
 laptop data: 13.5% / 70%; desktop Ryzens 1-2%). The 2-4x gains are far above this noise.
+
+## MILC ablation (50% of the pretraining runs excluded) on GB10 (student cluster)
+
+Folder `ablation/<percent>_<exclusion seed>/milc/`: `50_0` = 50% of the raw training runs dropped with exclusion seed 0,
+`50_1` = with exclusion seed 1 (`exclude_percent`, `exclude_seed` in `session.json`). Same setup as the twelve MILC
+sessions above (`no-hardware-random-forest` + `smac-forest`, 25 steps, 2 initial, workload `cuda:16^4:10`, own GPU
+excluded first, clang 22.1.8 for the GPU code), weights trained with
+`setup_cluster.sh --app milc --pretrained no-hardware-random-forest --exclude-percent 50 --exclude-seed <0|1>` from the
+`milc/results` of master 982c49727. The cut is per raw run, before repeated builds are averaged, so a little more
+than half of the distinct builds stays: for GB10, seed 0 kept 1368/2791 raw runs (49.0%) = 981/1800 builds (54.5%),
+seed 1 kept 1373/2791 raw runs (49.2%) = 997/1800 builds (55.4%). The dropped runs depend on the data snapshot:
+new runs in `milc/results` change the subset of a seed. 0 failed builds in all sessions.
+
+| Sampling seed | Exclusion seed | Session | Best (traj/s) |
+|---|---|---|---|
+| 0 | 0 | 50_0/milc/active-20261227T203447132635Z | 0.1817 |
+| 1 | 0 | 50_0/milc/active-20261228T032439403782Z | 0.1826 |
+| 0 | 1 | 50_1/milc/active-20261228T000151553215Z | 0.1913 |
+| 1 | 1 | 50_1/milc/active-20261228T062103090728Z | 0.1926 |
+
+Full training data, same GPU and models (table above): 0.1926 (seed 0), 0.1920 (seed 1), 0.1824 (seed 42).
