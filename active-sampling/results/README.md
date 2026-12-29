@@ -121,6 +121,28 @@ data has no GH200 runs). GPU code is compiled by clang 22.1.8 in every build. `p
 | GH200 | none | gaussian-process | 1 | active-20261226T041933917492Z | 1752.6 |
 | GH200 | none | gaussian-process | 42 | active-20261226T041933917740Z | 1835.7 |
 
+## GROMACS on GH200 (CSCS Daint)
+
+Six sessions in `gromacs/clean/`, run natively on Daint nodes (4x GH200: Neoverse-V2 72-core CPU + H100, sm_90)
+with `docker/sample.py` (`ACTIVE_SAMPLING_APP=gromacs`, `ACTIVE_SAMPLING_DEVICE=cuda`) inside the
+`prgenv-gnu/26.9:v3` uenv (CUDA 13.4), one session per GH200 superchip, 25 steps, 2 initial, workload
+`cuda:water_0096.tpr:50000`, 72 threads, metric ns/day (higher is better). Pretrained weights from
+`active-sampling/student-cluster/train_local.py --app gromacs --exclude gh200 --arch arm64` (the GROMACS training
+data has no GH200 runs). GPU code is compiled by clang 22.1.8 in every build. `platform` in `session.json` is
+`Neoverse-V2 + CUDA device`. 0 failed builds in all sessions.
+
+| GPU | Pretrained | Local model | Seed | Session | Best (ns/day) |
+|---|---|---|---|---|---|
+| GH200 | no-hardware-random-forest | smac-forest | 0 | active-20261228T133401039130Z | 539.5 |
+| GH200 | no-hardware-random-forest | smac-forest | 1 | active-20261228T133401038949Z | 438.0 |
+| GH200 | no-hardware-random-forest | smac-forest | 42 | active-20261228T133401039003Z | 531.7 |
+| GH200 | none | gaussian-process | 0 | active-20261228T133356192314Z | 332.6 |
+| GH200 | none | gaussian-process | 1 | active-20261228T133356192244Z | 497.1 |
+| GH200 | none | gaussian-process | 42 | active-20261228T133356192191Z | 233.3 |
+
+Baselines (`baselines/results/gromacs/*_gh200`): official clang 535.6, official nvcc 499.5, GPT-6.2 LLM (fixed)
+491.8 ns/day.
+
 ## GROMACS on Intel i5-1038NG7 (MacBook Pro 13" 2020, 16 GB)
 
 Six sessions in `gromacs/clean/`, run with the `docker/gromacs.cpu.Dockerfile` image
