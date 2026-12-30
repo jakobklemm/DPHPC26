@@ -277,3 +277,37 @@ in all sessions.
 | 2080 Ti | 1 | 1 | 50_1/milc/2080ti/active-20261229T114528958513Z | 0.2307 | 0.2493 |
 
 Full-data sessions: the table of the twelve MILC sessions above (seed 42 there: GB10 0.1824, 2080 Ti 0.2546).
+
+## GROMACS ablation (50% of the pretraining runs excluded) on Intel i5-1038NG7 (MacBook Pro 13" 2020, 16 GB)
+
+Folder `ablation/<percent>_<exclusion seed>/gromacs/i5-1038ng7/`: `50_0` = 50% of the raw training runs dropped
+with exclusion seed 0, `50_1` = with exclusion seed 1 (`exclude_percent`, `exclude_seed` in `session.json`). Same
+setup as the GROMACS sessions on this laptop above (`no-hardware-random-forest` + `smac-forest`, 25 steps,
+2 initial, `water_0048.tpr`, 1 warmup + 3 measured runs, 8 threads, this CPU excluded from the training data, the
+same `-finline-functions`-only space and the same two `rdtscp` workarounds from `gromacs/i5-1038ng7-setup/`),
+with the pretrained weights unchanged from the images
+`ghcr.io/jakobklemm/dphpc26:gromacs-cpu-davide-no-hardware-random-forest-smac-forest-exclude-50-<0|1>`
+(`sha256:4703a834…` and `sha256:a28b27cf…`). The four sessions ran one after another, (sampling seed, exclusion
+seed) = (0,0), (1,0), (0,1), (1,1), on 2026-12-29/30. No SIGILL in any session.
+
+| Sampling seed | Exclusion seed | Session | Best (ns/day) | vs. baseline | Failed builds | Full data, same sampling seed |
+|---|---|---|---|---|---|---|
+| 0 | 0 | 50_0/gromacs/i5-1038ng7/active-20261229T083310354809Z | 14.76 | +57% | 20 | 14.10 |
+| 1 | 0 | 50_0/gromacs/i5-1038ng7/active-20261229T162034135422Z | 15.50 | +65% | 0 | 15.69 |
+| 0 | 1 | 50_1/gromacs/i5-1038ng7/active-20261229T220742367408Z | 14.91 | +58% | 3 | 14.10 |
+| 1 | 1 | 50_1/gromacs/i5-1038ng7/active-20261230T052149492237Z | 15.37 | +63% | 4 | 15.69 |
+
+Baseline: official clang build, **9.41 ns/day**. Full-data sessions: the GROMACS table above (seed 42 there: 13.86).
+With half of the data the best builds stay within 1-6% of the full-data results (above them for sampling seed 0,
+below for seed 1).
+
+All 27 failed builds are `-flto=full` links killed for lack of memory in the 6 GB Docker VM, as in the full-data
+sessions; they count as steps. In session (0,0) the model kept proposing `-flto=full` configurations after step 9:
+23 of its 25 builds asked for `-flto=full`, 20 failed, and steps 10-25 produced no new measurement (its best,
+14.76, is from step 7, itself a `-flto=full` build that linked). Session (1,0) linked all 4 of its `-flto=full`
+builds.
+
+Measurement conditions: 60 W charger, battery 100%, CPU speed limit 100% at every start. Sessions (0,0) and (0,1)
+started on a quiet machine (20-26% background CPU); (1,0) and (1,1) started after the 20-minute wait with 63-64%
+background CPU (Docker VM, Avira scan service). In 11 of 73 benchmarked steps the three measured runs differ by
+more than 10%.
