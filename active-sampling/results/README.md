@@ -311,3 +311,35 @@ Measurement conditions: 60 W charger, battery 100%, CPU speed limit 100% at ever
 started on a quiet machine (20-26% background CPU); (1,0) and (1,1) started after the 20-minute wait with 63-64%
 background CPU (Docker VM, Avira scan service). In 11 of 73 benchmarked steps the three measured runs differ by
 more than 10%.
+
+## GROMACS ablation (50% of the pretraining runs excluded) on GB10 and RTX 2080 Ti (student cluster)
+
+Folder `ablation/<percent>_<exclusion seed>/gromacs/<gpu>/`: `50_0` = 50% of the raw training runs dropped with
+exclusion seed 0, `50_1` = with exclusion seed 1 (`exclude_percent`, `exclude_seed` in `session.json`). Same setup as
+the full-data GROMACS sessions on these GPUs in `gromacs/clean/` (`no-hardware-random-forest` + `smac-forest`, 25
+steps, 2 initial, workload `cuda:water_0096.tpr:50000`, 1 warmup + 3 measured runs, metric ns/day, own GPU excluded
+first), started with `active-sampling/student-cluster/submit.sh --app gromacs --device <gb10|2080ti> --pretrained
+no-hardware-random-forest --model smac-forest --seed <0|1> --exclude-percent 50 --exclude-seed <0|1>` from master
+e9934a0ab. The cut is per raw run, before repeated builds are averaged:
+
+| GPU | Exclusion seed | Raw runs kept |
+|---|---|---|
+| GB10 | 0 | 485/928 (52.3%) |
+| GB10 | 1 | 454/928 (48.9%) |
+| 2080 Ti | 0 | 526/995 (52.9%) |
+| 2080 Ti | 1 | 489/995 (49.1%) |
+
+| GPU | Sampling seed | Exclusion seed | Session | Node | Best (ns/day) | Failed builds | Full data, same sampling seed |
+|---|---|---|---|---|---|---|---|
+| GB10 | 0 | 0 | 50_0/gromacs/gb10/active-20261229T001749008179Z | spark03 | 251.1 | 0 | 250.2 |
+| GB10 | 1 | 0 | 50_0/gromacs/gb10/active-20261229T021047660372Z | spark03 | 250.8 | 0 | 251.9 |
+| GB10 | 0 | 1 | 50_1/gromacs/gb10/active-20261229T034743036503Z | spark03 | 251.2 | 0 | 250.2 |
+| GB10 | 1 | 1 | 50_1/gromacs/gb10/active-20261229T145355726150Z | spark03 | 250.6 | 1 | 251.9 |
+| 2080 Ti | 0 | 0 | 50_0/gromacs/2080ti/active-20261229T053859889783Z | node13 | 207.4 | 0 | 207.7 |
+| 2080 Ti | 1 | 0 | 50_0/gromacs/2080ti/active-20261229T100336974756Z | node13 | 208.3 | 0 | 208.4 |
+| 2080 Ti | 0 | 1 | 50_1/gromacs/2080ti/active-20261229T191320815136Z | node13 | 211.3 | 0 | 207.7 |
+| 2080 Ti | 1 | 1 | 50_1/gromacs/2080ti/active-20261229T233833882978Z | node13 | 194.1 | 0 | 208.4 |
+
+Full-data sessions in `gromacs/clean/`: GB10 seed 0 `active-20261209T112343939771Z` and seed 1
+`active-20261229T172236218451Z`, both on spark03 (seed 1 was first run on spark01: `active-20261210T012304009865Z`,
+228.4); 2080 Ti seed 0 `active-20261210T145543462870Z` and seed 1 `active-20261210T234127755874Z`, both on node13.
