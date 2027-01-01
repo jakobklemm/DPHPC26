@@ -375,3 +375,36 @@ Measurement conditions: CPU speed limit 100% at every start. (0,0) started after
 background CPU and the battery at 39% (60 W charger, charging). (1,0) started on a quiet machine (22%). (0,1)
 started after the wait with 63% background CPU; the charger was found disconnected during it (at 23:47), so part
 of it ran on battery. (1,1) ran on a 30 W charger (battery 81% at the start, 30% background CPU), by choice. In 24 of 100 benchmarked steps pp512 or tg128 varied by more than 10% between repetitions.
+
+## MILC ablation (50% of the pretraining runs excluded) on Intel i5-1038NG7 (MacBook Pro 13" 2020, 16 GB)
+
+Folder `ablation/<percent>_<exclusion seed>/milc/i5-1038ng7/`: `50_0` = 50% of the raw training runs dropped with
+exclusion seed 0, `50_1` = with exclusion seed 1 (`exclude_percent`, `exclude_seed` in `session.json`). Same setup as
+the MILC sessions on this laptop above (`no-hardware-random-forest` + `smac-forest`, 25 steps, 2 initial, 8^4
+lattice, 1 trajectory of 10 MD steps, 5 measured runs, 8 OpenMP threads), images
+`ghcr.io/jakobklemm/dphpc26:milc-cpu-davide-no-hardware-random-forest-smac-forest-exclude-50-<0|1>`
+(`sha256:cf9bd3e7…` and `sha256:5a1896fe…`, built 2026-12-27; same `space.json` as the full-data image). These images
+have `exclude: null`, which is correct here: `milc/results` has no runs from this CPU, so there is nothing to exclude.
+The four sessions ran one after another, (sampling seed, exclusion seed) = (0,0), (1,0), (0,1), (1,1), on
+2027-01-01. 0 failed builds in all sessions; all four best builds are single precision (`PRECISION=1`), OpenMP on,
+`KS_MULTICG=HYBRID`.
+
+Baselines as above: official single **0.0547**, LLM single 0.0541, official double 0.0306, LLM double 0.0396 traj/s.
+
+| Sampling seed | Exclusion seed | Session | Best (traj/s) | Best step | `-march` of best | vs. official single | vs. official double | Full data, same sampling seed |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 0 | 50_0/milc/i5-1038ng7/active-20270101T094441717579Z | 0.1301 | 20 | x86-64-v3 | 2.4x | 4.3x | 0.1185 |
+| 1 | 0 | 50_0/milc/i5-1038ng7/active-20270101T101341336493Z | 0.1256 | 11 | x86-64-v3 | 2.3x | 4.1x | 0.1217 |
+| 0 | 1 | 50_1/milc/i5-1038ng7/active-20270101T104203227047Z | 0.0939 | 11 | x86-64 | 1.7x | 3.1x | 0.1185 |
+| 1 | 1 | 50_1/milc/i5-1038ng7/active-20270101T114119164230Z | 0.0944 | 4 | x86-64 | 1.7x | 3.1x | 0.1217 |
+
+Full-data sessions: the MILC table on this laptop above (seed 42 there: 0.0923). All four ablation sessions beat
+every baseline. With exclusion seed 0 both sessions end slightly above the full-data ones (+10% and +3%, within the
+run-to-run noise); with exclusion seed 1 both end about 22% below. The difference follows the target ISA the
+pretrained model steers towards: every build of the two exclusion-seed-0 sessions used `-march=x86-64-v3`, while the
+exclusion-seed-1 sessions never benchmarked an `x86-64-v3` build and mostly stayed on plain `-march=x86-64`. The
+(0,1) session ran on a quiet machine, so its lower result is not a measurement artifact.
+
+Measurement conditions: Docker VM with 6 GB RAM and 8 CPUs, 60 W charger, battery 100% and CPU speed limit 100% at
+every start. (0,0), (1,0) and (0,1) started with 19-23% background CPU; (1,1) started after the 20-minute wait with
+70% background CPU. Median spread between the 5 measured runs 8.1%, more than 10% in 32 of 100 benchmarked steps.
