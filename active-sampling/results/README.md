@@ -343,3 +343,35 @@ e9934a0ab. The cut is per raw run, before repeated builds are averaged:
 Full-data sessions in `gromacs/clean/`: GB10 seed 0 `active-20261209T112343939771Z` and seed 1
 `active-20261229T172236218451Z`, both on spark03 (seed 1 was first run on spark01: `active-20261210T012304009865Z`,
 228.4); 2080 Ti seed 0 `active-20261210T145543462870Z` and seed 1 `active-20261210T234127755874Z`, both on node13.
+
+## llama.cpp ablation (50% of the pretraining runs excluded) on Intel i5-1038NG7 (MacBook Pro 13" 2020, 16 GB)
+
+Folder `ablation/<percent>_<exclusion seed>/llama/i5-1038ng7/`: `50_0` = 50% of the raw training runs dropped with
+exclusion seed 0, `50_1` = with exclusion seed 1 (`exclude_percent`, `exclude_seed` in `session.json`). Same setup as
+the llama sessions on this laptop above (`no-hardware-random-forest` + `smac-forest`, 25 steps, 2 initial, pp512 +
+tg128, Qwen2.5-3B Q4_K_M, llama.cpp 922f53e, this CPU excluded with `exclude = i5-1038ng7`), images
+`ghcr.io/jakobklemm/dphpc26:llama-cpu-davide-no-hardware-random-forest-smac-forest-exclude-50-<0|1>` as rebuilt by
+8d6fddb45 (`sha256:ccaa056f…` and `sha256:96236609…`; the first build of these tags had no `exclude`, so half of
+`llama/results/intel-i5-1038ng7/` was in the training data, and was not used). The four sessions ran one after
+another, (sampling seed, exclusion seed) = (0,0), (1,0), (0,1), (1,1), on 2026-12-31/2027-01-01. 0 failed builds,
+no SIGILL.
+
+Best = the session metric: 640 tokens over the total time of pp512 + tg128 (official baseline
+`llama_official_i5-1038ng7.json`: 51.02 / 10.07 tok/s = **28.14**; LLM baseline 95.06 / 15.23 = 46.41).
+
+| Sampling seed | Exclusion seed | Session | Best (tok/s) | Best step pp512 / tg128 | vs. official | Full data, same sampling seed |
+|---|---|---|---|---|---|---|
+| 0 | 0 | 50_0/llama/i5-1038ng7/active-20261231T173954910787Z | 47.96 | 96.56 / 15.92 | +70% | 31.28 |
+| 1 | 0 | 50_0/llama/i5-1038ng7/active-20261231T193646623919Z | 37.33 | 84.07 / 11.59 | +33% | 29.33 |
+| 0 | 1 | 50_1/llama/i5-1038ng7/active-20261231T220848594899Z | 45.77 | 95.13 / 14.88 | +63% | 31.28 |
+| 1 | 1 | 50_1/llama/i5-1038ng7/active-20270101T001611232258Z | 45.89 | 93.94 / 15.12 | +63% | 29.33 |
+
+Full-data sessions: the llama table above (seed 42 there: 31.49). They are not directly comparable: they ran with
+the Docker VM at 8 GB, the host swapping and tg128 often at 2-3 tok/s; these sessions ran with the VM at 6 GB
+(8 CPUs) and tg128 at 11.6-15.9 tok/s in the best steps. The higher numbers here most likely reflect the
+quieter machine more than the smaller training set.
+
+Measurement conditions: CPU speed limit 100% at every start. (0,0) started after the 20-minute wait with 60%
+background CPU and the battery at 39% (60 W charger, charging). (1,0) started on a quiet machine (22%). (0,1)
+started after the wait with 63% background CPU; the charger was found disconnected during it (at 23:47), so part
+of it ran on battery. (1,1) ran on a 30 W charger (battery 81% at the start, 30% background CPU), by choice. In 24 of 100 benchmarked steps pp512 or tg128 varied by more than 10% between repetitions.
