@@ -1,0 +1,62 @@
+{
+  "run_id": "milc_official-clang_epyc-7742_20261216T081314Z",
+  "variant": "official-clang",
+  "config_source": "baselines/milc.json (documented build, clang toolchain)",
+  "device": "cpu",
+  "hardware_name": "epyc-7742",
+  "status": "completed",
+  "makefile_variables": {
+    "COMPILER": "gnu",
+    "MY_CC": "clang",
+    "MY_CXX": "clang++"
+  },
+  "added_for_measurement": {},
+  "source_git": {
+    "milc": "551dc47950876bda2ff784dde86eff0d861b6997"
+  },
+  "host": {
+    "hostname": "nid001871",
+    "machine": "x86_64",
+    "physical_cores": 128,
+    "cpu": "AMD EPYC 7742 64-Core Processor"
+  },
+  "make_command_variables": {
+    "COMPILER": "gnu",
+    "MY_CC": "clang",
+    "MY_CXX": "clang++"
+  },
+  "compiler": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+  "build_command": [
+    "make",
+    "-j",
+    "1",
+    "su3_rhmd_hisq",
+    "COMPILER=gnu",
+    "MY_CC=clang",
+    "MY_CXX=clang++"
+  ],
+  "build_directory": "ks_imp_rhmc",
+  "build_time_seconds": 22.08220272278413,
+  "library_compiler": {
+    "name": "gcc",
+    "version": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
+  },
+  "sample_compile_command": "clang -c -O3 -g -std=c99  -Wall -Wno-unused-variable -Wno-unused-but-set-variable -DGAUSS_SMEAR_KS_TWOLINK -DSINGLE -DNERSC_TIME -DCGTIME -DFFTIME -DFLTIME -DGFTIME -DREMAP -DPRTIME -DIOTIME -DWMTIME  -DCG_OK -DREMAP_STDIO_APPEND    -DDBLSTORE_FN -DFEWSUMS -DD_FN_GATHER13  -DKS_MULTICG=HYBRID    -DKS_MULTIFF=FNMAT       -DMILC_CODE_VERSION=\\\"\"\"\\\" -DC_GLOBAL_INLINE  -DMILC_PRECISION=2     -D_FILE_OFFSET_BITS=64 -D_LARGEFILE64_SOURCE       -I.  -DMAX_MIXED   -DFN -DINT_ALG=INT_3G1F -DHISQ_REUNIT_ALLOW_SVD -DHISQ_REUNIT_SVD_REL_ERROR=1e-8 -DHISQ_REUNIT_SVD_ABS_ERROR=1e-8 -DHISQ_FF_MULTI_WRAPPER -DHISQ_FORCE_FILTER=5.0e-5           control.c",
+  "binary": {
+    "name": "su3_rhmd_hisq",
+    "size_bytes": 1406504,
+    "libraries": [
+      "libm.so.6",
+      "libc.so.6"
+    ]
+  },
+  "benchmark_command": [
+    "/tmp/milc-baseline-13781/milc/ks_imp_rhmc/su3_rhmd_hisq",
+    "bench.in"
+  ],
+  "threads": 1,
+  "lattice_file": "/opt/milc-data/lattice.l8888",
+  "benchmark_wall_seconds": 87.26085841516033,
+  "performance": 0.05802306370363769,
+  "unit": "trajectories/s"
+}
